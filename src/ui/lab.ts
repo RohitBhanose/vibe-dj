@@ -297,13 +297,11 @@ const scenarios = {
   },
 
   async clipping({ limiter = false } = {}) {
-    let clips = 0;
     const { left, engine } = await render(5, (e, graph) => {
       graph.limiter(limiter);
       for (const d of [0, 1] as const) { e.load(d, track(`t${d}`, 120, 0, 20), tone(200 + d * 37, 20, 0.9)); e.setKnob(d, 'gain', 0.7); e.play(d); }
     });
-    clips = engine.clips;
-    return { clips, peak: left.reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
+    return { clips: engine.clips, peak: left.reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
   },
 
   async headroom() {

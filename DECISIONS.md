@@ -14,3 +14,7 @@
 - The three decks (two and the hidden sandbox deck) share three reverb rooms instead of owning their own, to save CPU.
 - The mixer and the limiter look-ahead delay both decks by the same 3.2 ms. It cancels out between decks and is part of the output latency in tap drills.
 - Signalling in audio tests waits for an acknowledgement from the audio thread, never for a fixed time.
+- Beat phase: the onset recipe of section 5 locked some syncopated hip-hop half a beat out, so a second cue was added: on the true beat, kick and snare take turns, halfway between beats nothing does. All 12 practice tracks are now exact.
+- Drift: besides being over 45 ms off in 2 of 6 sections, the sections must also disagree with each other. Steady songs that lean on one off-beat were flagged before. A second look at 16 shorter sections catches tempos that swing back and forth.
+- The bar-start vote compares whole bars (at least 8 beats) instead of always 8 beats, so that 3, 6 and 7-beat bars work.
+- Practice tracks are composed again whenever they are loaded (about 2 s in a worker) instead of being stored, which would take over 800 MB.
