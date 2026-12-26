@@ -14,7 +14,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": false,
-    "types": ["node", "vite/client"],
+    "types": ["node", "vite/client", "electron-vite/node"],
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "tests", "*.ts"],

@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { app, dialog, shell, type BrowserWindow } from 'electron';
+import { NEW_PROGRESS, type Recording, type VibeApi } from '@/shared/model';
+import { AUDIO_TYPES, audioFilesIn, importFile, isAudio } from './importer';
+import mp3Worker from './mp3-worker?nodeWorker';
+import type { Stems } from './stems';
+import type { Store } from './store';
+import { WavWriter } from './wav';
+
+const SAMPLE_RATE = 44100;
+
+export const recordingPath = (folder: string, id: string): string => join(folder, 'recordings', `${id}.wav`);
+
+/** In tests the file dialogs answer from this variable, because nobody is there to click them. */
+const scripted = (): string | null => (process.env.VIBE_DJ_TEST ? process.env.VIBE_DJ_DIALOG ?? null : null);
+
+export function createApi(store: Store, stems: Stems, folder: string, window: () => BrowserWindow | null): VibeApi {
+  mkdirSync(join(folder, 'recordings'), { recursive: true });
+  const active = new Map<string, { writer: WavWriter; recording: Recording }>();
+  const filters = [{ name: 'Music', extensions: AUDIO_TYPES }];
+
+  const pickOpen = async (options: Electron.OpenDialogOptions): Promise<string[]> => {
+    const answer = scripted();
+    if (answer !== null) return answer.split('|').filter(Boolean);
+    const win = window();
+    const { canceled, filePaths } = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    return canceled ? [] : filePaths;
+  };
+  const pickSave = async (defaultName: string, extension: string): Promise<string | null> => {
+    const answer = scripted();
+    if (answer !== null) return answer;
+    const options = { defaultPath: join(app.getPath('music'), defaultName), filters: [{ name: extension.toUpperCase(), extensions: [extension] }] };
+    const win = window();
+    const { canceled, filePath } = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+    return canceled || !filePath ? null : filePath;
+  };
+
+  return {
+    async boot() {
+      const tracks = store.tracks().map((t) => (t.source.startsWith('practice:') ? t : { ...t, missing: !existsSync(t.source) }));
+      return {
+        tracks, lists: store.lists(), settings: store.settings(), progress: store.progress(), recordings: store.recordings(),
+        recovered: store.recovered, version: app.getVersion(), testing: Boolean(process.env.VIBE_DJ_TEST),
+      };
+    },
+    async saveTracks(tracks) { store.saveTracks(tracks); },
+    async removeTracks(ids) { store.removeTracks(ids); },
+    async saveWaveform(id, waveform) { store.saveWaveform(id, waveform); },
+    async loadWaveform(id) { return store.waveform(id); },
+    async saveLists(lists) { store.saveLists(lists); },
+    async saveSettings(settings) { store.saveSettings(settings); stems.trim(); },
+    async saveProgress(progress) { store.saveProgress(progress); },
+    async pickFiles() { return pickOpen({ title: 'Add songs', properties: ['openFile', 'multiSelections'], filters }); },
+    async pickFolder() {
+      const [picked] = await pickOpen({ title: 'Add a folder of songs', properties: ['openDirectory'] });
+      return picked ? audioFilesIn(picked) : [];
+    },
+    async importFiles(paths) {
+      const results = [];
+      for (const path of paths) results.push(await importFile(store, path));
+      return results;
+    },
+    async relocate(id) {
+      const track = store.track(id);
+      const [path] = await pickOpen({ title: `Find ${track?.title ?? 'the song'}`, properties: ['openFile'], filters });
+      if (!track || !path || !isAudio(path)) return null;
+      const taken = store.trackBySource(path);
+      if (taken && taken.id !== id) return null;
+      const moved = { ...track, source: path, missing: false };
+      store.saveTracks([moved]);
+      return moved;
+    },
+    async startRecording(name, gig) {
+      const id = randomUUID();
+      const recording: Recording = { id, name, gig, createdAt: Date.now(), duration: 0, timeline: { spans: [], moments: [], transitions: [], barSeconds: 2 } };
+      active.set(id, { writer: new WavWriter(recordingPath(folder, id), SAMPLE_RATE), recording });
+      return id;
+    },
+    async appendRecording(id, pcm) { active.get(id)?.writer.append(pcm); },
+    async finishRecording(id, timeline) {
+      const entry = active.get(id);
+      if (!entry) throw new Error('That recording is not running.');
+      active.delete(id);
+      const recording = { ...entry.recording, duration: entry.writer.finish(), timeline };
+      store.saveRecording(recording);
+      return recording;
+    },
+    async deleteRecording(id) {
+      store.removeRecording(id);
+      if (/^[\w-]+$/.test(id)) rmSync(recordingPath(folder, id), { force: true });
+    },
+    async exportRecording(id, format) {
+      const recording = store.recordings().find((r) => r.id === id);
+      if (!recording) return null;
+      const to = await pickSave(`${recording.name.replace(/[<>:"/\\|?*]/g, '')}.${format}`, format);
+      if (!to) return null;
+      const from = recordingPath(folder, id);
+      if (format === 'wav') copyFileSync(from, to);
+      else {
+        await new Promise<void>((done, fail) => {
+          const worker = mp3Worker({ workerData: { from, to, sampleRate: SAMPLE_RATE } });
+          worker.once('message', () => done());
+          worker.once('error', fail);
+        });
+      }
+      return to;
+    },
+    async pickSample() { return (await pickOpen({ title: 'Choose a sound', properties: ['openFile'], filters }))[0] ?? null; },
+    async stemStatus() { return stems.status(); },
+    async separate(id, pcm) { await stems.separate(id, pcm); },
+    async cancelSeparation() { stems.cancel(); },
+    async pauseSeparation(paused) { stems.pause(paused); },
+    async storeRoughStems(id, parts) { stems.storeRough(id, parts); },
+    async clearStems() { stems.clear(); },
+    async saveBackup() {
+      const to = await pickSave(`VIBE DJ backup ${new Date().toISOString().slice(0, 10)}.db`, 'db');
+      if (to) await store.backup(to);
+      return to;
+    },
+    async restoreBackup() {
+      const [from] = await pickOpen({ title: 'Choose a backup', properties: ['openFile'], filters: [{ name: 'VIBE DJ backup', extensions: ['db'] }] });
+      return from ? store.restore(from) : false;
+    },
+    async resetProgress() {
+      await store.backup(join(folder, 'backup', `before-reset-${Date.now()}.db`));
+      store.saveProgress(NEW_PROGRESS);
+    },
+    async showDataFolder() { await shell.openPath(folder); },
+  };
+}

@@ -82,11 +82,21 @@ function melody(song: Song, chords: Chord[], rhythm: string[], centre: number, r
   return notes;
 }
 
+/** A little silence before the first beat, different for every song, as in real files. */
+const firstBeatOf = (song: Song): number => 0.08 + new Random(song.seed + 9000).next() * 0.25;
+
+/** What a song will be like, without composing it. */
+export function outline(song: Song): { grid: Grid; duration: number; sections: Section[] } {
+  const sections = song.startsOnVocal ? VOCAL_FIRST : ARRANGEMENT;
+  const first = firstBeatOf(song);
+  return { sections, grid: simpleGrid(song.bpm, first, song.beatsPerBar), duration: first + (sections.length * BARS * song.beatsPerBar * 60) / song.bpm + 1.2 };
+}
+
 export function compose(song: Song): Composition {
   const random = new Random(song.seed);
   const perBar = song.beatsPerBar * 4;
   const step = 15 / song.bpm;
-  const first = 0.08 + random.next() * 0.25;
+  const first = firstBeatOf(song);
   const sections = song.startsOnVocal ? VOCAL_FIRST : ARRANGEMENT;
   const bars = sections.length * BARS;
   const duration = first + bars * perBar * step + 1.2;
