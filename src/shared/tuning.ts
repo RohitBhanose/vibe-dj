@@ -1,0 +1,50 @@
+/** Every threshold in one place. A changed number is logged in DECISIONS.md. */
+
+export const AUDIO = {
+  sampleRate: 44100,
+  /** Fade for the material that is leaving on any jump, stop or loop wrap. */
+  fadeOutMs: 5,
+  /** Fade for the material that arrives, short so that a kick on the cue point keeps its punch. */
+  fadeInMs: 2,
+  scratchSmoothMs: 4,
+  stemSmoothMs: 10,
+  backspinSeconds: 1.1,
+  backspinSpeed: 3.2,
+  brakeSeconds: 0.9,
+  keyLockBypass: 0.0004,
+  reportMs: 10,
+  /** Lead given to scheduled starts so that they land on an exact sample. */
+  startLead: 0.012,
+  nudgeBend: 0.03,
+  minLoopBeats: 1 / 32,
+  maxLoopBeats: 64,
+} as const;
+
+export const JUDGE = {
+  rateHz: 40,
+  audibleLevel: 0.06,
+  transitionEndSeconds: 0.3,
+  gapSeconds: 0.25,
+  effectTailSeconds: 3,
+  /** Both decks open for less than this is a cut passing through the middle, not a blend. */
+  sweepSeconds: 0.35,
+  beatmatch: { perfectMs: 8, zeroMs: 53 },
+  tempo: { perfect: 0.0005, zero: 0.01 },
+  phrasing: { exactBeats: 0.5, half: 80, quarter: 60, bar: 40 },
+  bass: { perfectBeats: 2, zeroBeats: 16, openGain: 0.5 },
+  loudness: { perfectDb: 2, zeroDb: 9 },
+  flow: { zeroSeconds: 2, abandonedPenalty: 50 },
+  jump: { tempoGap: 0.06, overlapBeats: 4 },
+  skillWeight: 0.25,
+} as const;
+
+export const TECHNIQUE = {
+  bassSwap: { tradeBeats: 2, minOverlapBeats: 4, barLineBeats: 1 },
+  cut: { maxOverlapBeats: 1 },
+  echoOut: { maxOverlapBeats: 4 },
+  filterFade: { minBeats: 4, closedAmount: 0.6 },
+  loopOut: { maxLoopBeats: 8, minRepeats: 2 },
+  backspin: { withinSeconds: 1.6 },
+  stemSwap: { minOverlapBeats: 4 },
+  tempoRide: { minChange: 0.03, minBeats: 16, maxStepPerBeat: 0.004 },
+} as const;
