@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 3 Desk (phases 0, 1 and 2 are done)
+**Phase:** 4 Judge (phases 0 to 3 are done)
 
 ## Done
 - Phase 0: repo, working rules, pinned packages, Electron window under Playwright, `npm run verify`
@@ -9,10 +9,11 @@
 - Phase 2: tempo, beatgrid, bar start, drift, key, loudness, waveform bands, 32 analysis tests
 - Phase 2: storage with backup and recovery, import with tags, stem separator (GPU, tested on a clip), rough split, stem queue
 - Phase 3: commands (`src/script`), control registry, pads, browser, grid editor, desk screen looked at in 1920x1080, 1536x816 (his laptop at 125%) and 1280x720
+- Phase 3: real app tests for every button, knob, jog wheel and shortcut, import, relocation, recovery, 2,000 tracks, 144 fps
 
 ## Next
-- Phase 3 tests in the real app: every control, every shortcut, import, 2,000 tracks
-- Phase 4: judge
+- Phase 4: unit tests of the judge and the coach
+- Phase 5: lessons, drills, demo hands, bots
 
 ## Known bugs
 - None known

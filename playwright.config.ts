@@ -8,6 +8,7 @@ export default defineConfig({
   reporter: [['list']],
   projects: [
     { name: 'audio', testDir: 'tests/audio', timeout: 90000, workers: 6, fullyParallel: true },
-    { name: 'e2e', testDir: 'tests/e2e', timeout: 120000, workers: 2, fullyParallel: false },
+    { name: 'seed', testDir: 'tests/e2e', testMatch: 'seed.setup.ts', timeout: 90000 },
+    { name: 'e2e', dependencies: ['seed'], testDir: 'tests/e2e', timeout: 120000, workers: 2, fullyParallel: false },
   ],
 });

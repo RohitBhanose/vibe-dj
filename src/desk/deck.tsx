@@ -126,9 +126,9 @@ function Pads({ deck }: { deck: DeckId }): ReactNode {
       )}
       {pages.length > 1 && (
         <div className="pad-pager">
-          <button type="button" aria-label="Previous pad page" onClick={() => desk.nextPadPage(deck, -1)}>‹</button>
+          <button type="button" className="press small" aria-label="Previous pad page" onClick={() => desk.nextPadPage(deck, -1)}>‹</button>
           <select aria-label={`Pad page of deck ${n}`} title={page.about} value={page.id} onChange={(e) => desk.setPadPage(deck, e.target.value as typeof page.id)}>{pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <button type="button" aria-label="Next pad page" data-control={`${n}.padpage`} onClick={() => desk.nextPadPage(deck, 1)}>›</button>
+          <Press id={`${n}.padpage`} className="small">›</Press>
         </div>
       )}
       {needsStems && <p className="pad-note">This song has no stems yet. Choose Make stems in the track details, or load a practice track.</p>}

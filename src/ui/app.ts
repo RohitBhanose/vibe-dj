@@ -5,6 +5,7 @@ import type { MeterReading } from '@/audio/backend';
 import { Controls } from '@/desk/controls';
 import { Desk } from '@/desk/desk';
 import { Library } from '@/desk/library';
+import { frames } from '@/desk/frame';
 import { GridEditor } from '@/desk/grid-editor';
 import { Loader } from '@/desk/loader';
 import { StemQueue } from '@/desk/stem-queue';
@@ -15,6 +16,8 @@ import { Outputs } from './outputs';
 import { Recorder } from './recorder';
 
 declare global { interface Window { vibe: VibeBridge } }
+
+export type View = { name: 'desk'; mode: 'free' | 'full' };
 
 /** Everything that lives as long as the window: sound, desk, collection and his progress. */
 export class App {
@@ -37,6 +40,8 @@ export class App {
   /** Takes every key first, for learning a new shortcut. */
   capture: ((event: KeyboardEvent) => boolean) | null = null;
   private mic: MediaStream | null = null;
+  readonly frames = frames;
+  view: View = { name: 'desk', mode: 'full' };
 
   private constructor(
     readonly bridge: VibeBridge, readonly ctx: AudioContext, readonly graph: AudioGraph, readonly engine: Engine,
@@ -117,6 +122,13 @@ export class App {
       this.graph.setSample(slot, buffer);
     }
     this.desk.changed();
+  }
+
+  /** Free play shows what he has unlocked, the full desk shows everything. */
+  openDesk(mode: 'free' | 'full'): void {
+    this.view = { name: 'desk', mode };
+    this.desk.showAll();
+    this.changed();
   }
 
   openGrid(deck: DeckId): void { this.grid = new GridEditor(this.desk, deck); this.changed(); }

@@ -36,7 +36,7 @@ describe('C5 command parser', () => {
       ["mute_stem 'guitar'", /"guitar" is not a stem.*'vocal'/], ['hot_cue 12', /There are 8/], ['beatjump', /needs a number of beats/], ["effect_active 'wobble'", /Choose 'echo'/],
       ["pad_page 'moon'", /no pad page/], ['pitch_range 12', /8, 16 and 50/], ['loop -0', /length above zero/],
     ];
-    for (const [text, answer] of cases) { desk.notice = null; desk.scripts.run(text); expect(desk.notice, text).toMatchObject({ tone: 'warn', text: expect.stringMatching(answer) as string }); }
+    for (const [text, answer] of cases) { desk.notice = null; desk.scripts.run(text); expect(desk.notice, text).toMatchObject({ tone: 'warn', text: expect.stringMatching(answer) as unknown }); }
   });
 });
 
