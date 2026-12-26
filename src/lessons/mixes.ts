@@ -1,7 +1,8 @@
 import type { Transition } from '@/judge/judge';
 import { PHRASE_BARS } from '@/shared/music';
 import { other, type DeckId } from '@/shared/types';
-import type { PutOptions, Stage } from './stage';
+import type { PutOptions } from './scene';
+import type { Stage } from './stage';
 import type { Play } from './types';
 
 export interface Fault { code: string; text: string }

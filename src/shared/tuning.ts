@@ -48,3 +48,20 @@ export const TECHNIQUE = {
   stemSwap: { minOverlapBeats: 4 },
   tempoRide: { minChange: 0.03, minBeats: 16, maxStepPerBeat: 0.004 },
 } as const;
+
+export const MIX = {
+  /** Scores from which a transition is marked green or red in the replay. */
+  goodScore: 80,
+  badScore: 50,
+  /** A song counts as played once the room has heard it this long. */
+  trackSeconds: 20,
+  mashupBeats: 16,
+  mashupMs: 45,
+} as const;
+
+export const GIG = {
+  /** The floor is empty after this much silence, and the night is over. */
+  emptySeconds: 30,
+  /** A blend that is still running at closing time may finish. */
+  overtimeSeconds: 60,
+} as const;

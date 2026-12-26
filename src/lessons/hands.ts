@@ -1,7 +1,7 @@
 import type { Engine } from '@/audio/engine';
 import { AUDIO } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
-import { practiceId, type Stage } from './stage';
+import { practiceId, type Scene } from './scene';
 
 /** What the hands are waiting for. */
 export type Wait = () => boolean;
@@ -30,9 +30,9 @@ export class Hands {
   private wait: Wait | null = null;
   readonly engine: Engine;
 
-  constructor(readonly s: Stage, script: (h: Hands, s: Stage) => Script, readonly manner: Manner = SHOWING) {
+  constructor(readonly s: Scene, script: (h: Hands) => Script, readonly manner: Manner = SHOWING) {
     this.engine = s.engine;
-    this.script = script(this, s);
+    this.script = script(this);
   }
 
   tick(): void {

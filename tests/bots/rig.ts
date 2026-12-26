@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import { Judge } from '@/judge/judge';
 import { Hands, type Manner, type Script } from '@/lessons/hands';
 import { DRILLS } from '@/lessons/curriculum';
-import { Stage, type Result } from '@/lessons/stage';
+import type { Result } from '@/lessons/scene';
+import { Stage } from '@/lessons/stage';
 import type { StarLevel, Track } from '@/shared/types';
 import { makeBench } from '../unit/bench';
 
@@ -22,7 +23,7 @@ export function wobbly(ms: number, seed = 7): Manner {
 
 export const GOOD = (seed: number): Manner => wobbly(7, seed);
 
-const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+export const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 export interface Outcome { result: Result | null; stage: Stage; seconds: number; hands: Hands }
 
@@ -37,7 +38,7 @@ export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner:
   const begun = stage.begin();
   await settle(); await begun;
   if (stage.problem) throw new Error(stage.problem);
-  const hands = new Hands(stage, script, manner);
+  const hands = new Hands(stage, (h) => script(h, stage), manner);
   let look = 0, seconds = 0;
   const limit = options.limit ?? 900;
   for (; seconds < limit && !stage.result; seconds += 0.005) {

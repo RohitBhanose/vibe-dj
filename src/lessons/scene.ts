@@ -1,0 +1,88 @@
+import type { Engine } from '@/audio/engine';
+import type { Controls } from '@/desk/controls';
+import type { Desk, Tone } from '@/desk/desk';
+import type { Library } from '@/desk/library';
+import type { Judge } from '@/judge/judge';
+import { timeAt } from '@/shared/music';
+import { SKILLS, type DeckId, type Skill } from '@/shared/types';
+
+/** The parts of the app a lesson or a gig works with. The tests build the same thing without a screen. */
+export interface Booth { desk: Desk; engine: Engine; controls: Controls; library: Library; judge: Judge }
+
+export interface Result { passed: boolean; code: string; text: string }
+export interface PutOptions {
+  /** Beat at which the song stands and to which Cue returns. */
+  beat?: number;
+  play?: boolean;
+  /** Set the tempo to that of the other deck. */
+  match?: boolean;
+  gain?: number;
+}
+
+/** He is only judged on what his desk already lets him control. */
+export const skillsAt = (level: number): Set<Skill> => new Set(level >= 4 ? SKILLS : (['beatmatch', 'tempo', 'phrasing', 'flow'] as Skill[]));
+
+export const practiceId = (slug: string): string => `practice-${slug}`;
+
+/** What a drill and a gig have in common: the booth, something to say, and an end. */
+export abstract class Scene {
+  line: { text: string; tone: Tone } | null = null;
+  result: Result | null = null;
+  ready = false;
+  problem: string | null = null;
+  version = 0;
+  readonly desk: Desk;
+  readonly engine: Engine;
+  readonly controls: Controls;
+  readonly library: Library;
+  readonly judge: Judge;
+  protected over = false;
+  protected readonly offs: (() => void)[] = [];
+  private readonly listeners = new Set<() => void>();
+
+  constructor(readonly booth: Booth, readonly random: () => number = Math.random) {
+    ({ desk: this.desk, engine: this.engine, controls: this.controls, library: this.library, judge: this.judge } = booth);
+  }
+
+  subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  changed(): void { this.version++; for (const l of this.listeners) l(); }
+
+  abstract begin(): Promise<void>;
+  abstract tick(): void;
+
+  /** Stop listening. The desk keeps whatever is playing until the next scene clears it. */
+  end(): void { this.over = true; for (const off of this.offs.splice(0)) off(); }
+
+  say(text: string, tone: Tone = 'info'): void { this.line = { text, tone }; this.changed(); }
+
+  protected finish(result: Result): void {
+    if (this.result) return;
+    this.result = result;
+    this.changed();
+  }
+
+  /** The deck the room is listening to. */
+  get room(): DeckId { return this.judge.current ?? (this.engine.level(1) > this.engine.level(0) ? 1 : 0); }
+
+  /** Puts a song on a deck as it comes out of its sleeve: no cues, flat mixer. */
+  async putTrack(deck: DeckId, id: string, { beat = 0, play = false, match = false, gain }: PutOptions = {}): Promise<void> {
+    const { engine, desk, library } = this;
+    if (!(await library.ready(id))) throw new Error('A practice song is missing. Close the app and open it again to make it new.');
+    if (this.over) return;
+    engine.eject(deck);
+    engine.resetDeck(deck);
+    if (!(await desk.load(deck, id, { force: true, fresh: true }))) throw new Error('A practice song could not be loaded. Try the drill again.');
+    if (this.over) return;
+    if (beat !== 0) { const time = timeAt(engine.grid(deck)!, beat); engine.seek(deck, time); engine.setCue(deck, time); }
+    if (gain !== undefined) engine.setKnob(deck, 'gain', gain);
+    if (match) engine.matchBpm(deck);
+    if (play) engine.play(deck);
+  }
+
+  pick<T>(list: readonly T[]): T { return list[Math.floor(this.random() * list.length)]!; }
+  shuffle<T>(list: readonly T[]): T[] {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(this.random() * (i + 1)); [out[i], out[j]] = [out[j]!, out[i]!]; }
+    return out;
+  }
+}

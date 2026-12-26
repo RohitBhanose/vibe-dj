@@ -1,0 +1,100 @@
+import { MixLog } from '@/judge/mix-log';
+import { Coach } from '@/judge/coach';
+import { GIG } from '@/shared/tuning';
+import type { Gear } from '@/desk/gear';
+import { Scene, skillsAt, type Booth } from './scene';
+
+export interface RuleState { ok: boolean; now: string }
+export interface Rule {
+  code: string;
+  text: string;
+  /** Where it stands during the night. */
+  state(run: GigRun): RuleState;
+  /** Said when the night ends and the rule was not met. */
+  missed(run: GigRun): string;
+}
+
+export interface Gig {
+  id: string;
+  stage: number;
+  /** The desk he plays it on. */
+  level: number;
+  title: string;
+  minutes: number;
+  brief: string;
+  hide?: Gear[];
+  rules: Rule[];
+}
+
+const songs = (atLeast: number): Rule => ({
+  code: 'too few songs', text: `Play ${atLeast} songs or more`,
+  state: ({ log }) => ({ ok: log.tracks.size >= atLeast, now: `${log.tracks.size} of ${atLeast}` }),
+  missed: ({ log }) => `The room heard ${log.tracks.size === 1 ? 'one song' : `${log.tracks.size} songs`}. This night needs at least ${atLeast}.`,
+});
+const gaps = (most: number): Rule => ({
+  code: 'silence', text: most === 0 ? 'No silence at all' : 'One silence at most',
+  state: ({ log }) => ({ ok: log.gaps.length <= most, now: log.gaps.length === 0 ? 'None so far' : String(log.gaps.length) }),
+  missed: ({ log }) => `The room went silent ${log.gaps.length === 1 ? 'once' : `${log.gaps.length} times`}. ${most === 0 ? 'Tonight allows none.' : 'Tonight allows one.'} Have the next song running before you let go.`,
+});
+const average = (points: number): Rule => ({
+  code: 'low score', text: `Average ${points} points per mix`,
+  state: ({ log }) => ({ ok: log.average >= points, now: log.transitions.length === 0 ? 'No mix yet' : String(Math.round(log.average)) }),
+  missed: ({ log }) => `Your mixes averaged ${Math.round(log.average)} points and the night needs ${points}. The replay shows which ones pulled it down.`,
+});
+
+export const GIGS: Gig[] = [
+  {
+    id: 'gig-1', stage: 1, level: 3, title: 'Bedroom session', minutes: 10,
+    brief: 'Friends on the bed, phone lamp on the ceiling. Ten minutes of music without letting it drop.',
+    rules: [songs(4), gaps(1), average(55)],
+  },
+];
+export const gigRules = { songs, gaps, average };
+
+/** A night in front of people: he plays what he likes for a fixed time, then the rules are read. */
+export class GigRun extends Scene {
+  readonly log: MixLog;
+  readonly minutes: number;
+  private readonly coach = new Coach();
+
+  constructor(booth: Booth, readonly gig: Gig, options: { random?: () => number; minutes?: number } = {}) {
+    super(booth, options.random);
+    this.minutes = options.minutes ?? gig.minutes;
+    this.log = new MixLog(booth.engine, booth.judge, booth.library, this.coach);
+    this.log.onNote = (t) => { this.say(t.sentence, t.score >= 60 ? 'good' : 'warn'); };
+  }
+
+  begin(): Promise<void> {
+    const { desk, judge, gig, engine } = this;
+    desk.clear();
+    desk.setGear(gig.level, gig.hide ?? []);
+    engine.setCrossfader(0);
+    judge.reset();
+    judge.skills = skillsAt(gig.level);
+    this.offs.push(judge.on('gap', ({ seconds }) => this.say(`${seconds.toFixed(1)} seconds of silence. Some people left the floor.`, 'warn')));
+    this.ready = true;
+    this.say('Load your first song on deck 1. The night starts with the first beat.');
+    return Promise.resolve();
+  }
+
+  override end(): void { super.end(); this.log.end(); }
+
+  /** Seconds since the first beat. */
+  get elapsed(): number { return this.log.startedAt === null ? 0 : this.engine.now() - this.log.startedAt; }
+  get remaining(): number { return Math.max(0, this.minutes * 60 - this.elapsed); }
+
+  tick(): void {
+    if (!this.ready || this.over || this.result) return;
+    this.log.tick();
+    if (this.log.startedAt === null) return;
+    if (this.judge.silence() >= GIG.emptySeconds) {
+      this.log.gaps.push({ from: this.engine.now() - this.judge.silence(), seconds: this.judge.silence() });
+      this.finish({ passed: false, code: 'empty floor', text: 'Half a minute without music, and the room went home. Keep the next song loaded, always.' });
+      return;
+    }
+    if (this.remaining > 0) return;
+    if (this.judge.running && this.elapsed < this.minutes * 60 + GIG.overtimeSeconds) return;
+    const missed = this.gig.rules.find((r) => !r.state(this).ok);
+    this.finish(missed ? { passed: false, code: missed.code, text: missed.missed(this) } : { passed: true, code: 'passed', text: `${this.log.tracks.size} songs, ${this.log.transitions.length} mixes, ${Math.round(this.log.average)} points on average.` });
+  }
+}
