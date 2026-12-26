@@ -1,0 +1,15 @@
+node_modules/
+out/
+dist/
+release/
+test-results/
+playwright-report/
+python/.venv/
+python/models/
+python/__pycache__/
+*.log
+.tmp/
+coverage/
+.cache/
+python/.uv-cache/
+python/.python-version.lock

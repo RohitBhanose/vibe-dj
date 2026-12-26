@@ -1,0 +1,25 @@
+[project]
+name = "vibe-dj-stems"
+version = "1.0.0"
+description = "Stem separation helper for VIBE DJ"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "demucs==4.1.0",
+  "torch==2.16.0",
+  "soundfile==0.13.1",
+  "numpy>=2.1,<3",
+]
+
+[tool.uv]
+package = false
+cache-dir = ".uv-cache"
+python-preference = "only-system"
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu132" }
