@@ -33,7 +33,7 @@ export const JUDGE = {
   phrasing: { exactBeats: 0.5, half: 80, quarter: 60, bar: 40 },
   bass: { perfectBeats: 2, zeroBeats: 16, openGain: 0.5 },
   loudness: { perfectDb: 2, zeroDb: 9 },
-  flow: { zeroSeconds: 2, abandonedPenalty: 50 },
+  flow: { zeroSeconds: 2, abandonedPenalty: 50, abandonedBeats: 8 },
   jump: { tempoGap: 0.06, overlapBeats: 4 },
   skillWeight: 0.25,
 } as const;
