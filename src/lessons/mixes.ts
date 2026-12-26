@@ -1,0 +1,66 @@
+import type { Transition } from '@/judge/judge';
+import { PHRASE_BARS } from '@/shared/music';
+import { other, type DeckId } from '@/shared/types';
+import type { PutOptions, Stage } from './stage';
+import type { Play } from './types';
+
+export interface Fault { code: string; text: string }
+
+export interface MixPlan {
+  /** Practice songs in the order they are handed to him. They start over when there are not enough. */
+  songs: string[];
+  goal: number;
+  allowed: number;
+  check(t: Transition): Fault | null;
+  good(t: Transition): string;
+  /** How the next song is put on its deck. */
+  next?: (index: number) => PutOptions;
+  /** Called when the next song lies ready. */
+  handed?: (deck: DeckId) => void;
+  tick?: () => void;
+}
+
+export const beatsText = (n: number): string => { const r = Math.round(n); return r === 1 ? '1 beat' : `${r} beats`; };
+
+/**
+ * Song after song: one plays, the next lies ready, and every finished transition is checked.
+ * The drill loads the songs so that his hands stay on the move he is learning.
+ */
+export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
+  const { engine, judge } = s;
+  s.aimFor(plan.goal, plan.allowed);
+  let used = 1;
+  const song = (): string => plan.songs[used++ % plan.songs.length]!;
+  const hand = async (deck: DeckId): Promise<void> => {
+    const index = used - 1;
+    await s.put(deck, song(), plan.next?.(index));
+    plan.handed?.(deck);
+  };
+  await s.put(0, plan.songs[0]!, { beat: PHRASE_BARS * 4, play: true });
+  engine.setCrossfader(0);
+  await hand(1);
+  let handing = false;
+  const renew = (deck: DeckId): void => { handing = true; void hand(deck).catch(() => { s.fail('song', 'The next song could not be loaded. Try the drill again.'); }).finally(() => { handing = false; s.at(0); }); };
+  return {
+    tick() {
+      if (handing) return;
+      // Nobody may be left in silence for long. The song before comes back and the try counts as a miss.
+      if (judge.silence() > 5) {
+        const room = s.room;
+        judge.reset();
+        s.miss('gap', 'The room went quiet for five seconds. The song is back. Start the next one before you let this one go.');
+        if (s.result) return;
+        engine.resetDeck(room); engine.setCrossfader(room);
+        if (engine.decks[room].track) engine.play(room);
+        renew(other(room));
+        return;
+      }
+      plan.tick?.();
+    },
+    transition(t) {
+      const fault = t.measures.silence > 0.25 ? { code: 'gap', text: `There was a hole of ${t.measures.silence.toFixed(1)} seconds between the songs. Let the new one start before the old one goes.` } : plan.check(t);
+      if (fault) s.miss(fault.code, fault.text); else s.good(plan.good(t));
+      if (!s.result) s.after(0.4, () => renew(t.from));
+    },
+  };
+}

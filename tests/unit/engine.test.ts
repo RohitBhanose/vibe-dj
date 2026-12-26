@@ -55,6 +55,15 @@ test('a command right after Play does not stop the deck, although it has not sou
   expect(engine.decks[0].playing).toBe(false);
 });
 
+test('stopping is announced once, however it happens', () => {
+  const { engine, run } = makeDesk();
+  const stops: string[] = [];
+  engine.on('act', ({ name }) => { if (name === 'stop') stops.push(name); });
+  engine.play(0); run(1); engine.pause(0); run(0.2); expect(stops).toHaveLength(1);
+  engine.play(0); run(1); engine.cueDown(0); engine.cueUp(0); run(0.2); expect(stops).toHaveLength(2);
+  engine.play(0); run(1); engine.stop(0); run(0.2); expect(stops).toHaveLength(3);
+});
+
 describe('A4 Sync', () => {
   test('starts in phase and matches the tempo, without touching the phrase', () => {
     const { engine, run } = makeDesk(120, 126);

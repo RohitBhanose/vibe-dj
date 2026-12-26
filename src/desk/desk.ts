@@ -49,6 +49,9 @@ export class Desk {
   host: Host = NO_HOST;
   version = 0;
 
+  /** Told about every pad, key and MIDI button that runs a command. */
+  readonly uses = new Set<(source: string, script: string, deck: DeckId) => void>();
+
   private readonly listeners = new Set<() => void>();
   private readonly tokens: [number, number] = [0, 0];
   private readonly fresh: [boolean, boolean] = [false, false];
@@ -218,6 +221,7 @@ export class Desk {
   hold(source: string, script: string, deck: DeckId = this.activeDeck, polite = false): void {
     this.letGo(source);
     this.held.set(source, this.scripts.run(script, { deck, polite }));
+    for (const told of this.uses) told(source, script, deck);
   }
 
   letGo(source: string): void {

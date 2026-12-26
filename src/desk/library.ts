@@ -90,6 +90,18 @@ export class Library {
     return keyed.map((x) => x.t);
   }
 
+  /** Resolves once the song has been listened to. False when it is not in the collection. */
+  async ready(id: string): Promise<boolean> {
+    if (this.tracks.get(id)?.analysis) return true;
+    if (!this.busy) return false;
+    return new Promise((resolve) => {
+      const stop = this.subscribe(() => {
+        const done = Boolean(this.tracks.get(id)?.analysis);
+        if (done || !this.busy) { stop(); resolve(done); }
+      });
+    });
+  }
+
   async waveform(track: Track): Promise<Waveform | null> {
     const held = this.waveforms.get(track.id);
     if (held) return held;
@@ -105,7 +117,10 @@ export class Library {
 
   /** First start: compose and analyse the practice tracks. */
   async preparePractice(): Promise<void> {
-    const missing = SONGS.filter((s) => !this.tracks.get(`practice-${s.slug}`)?.analysis);
+    // The songs of the very first drills come first, so that he can start while the rest is being made.
+    const order = ['chai-and-chrome', 'front-row-baraat', 'glass-garden'];
+    const rank = (slug: string): number => { const at = order.indexOf(slug); return at < 0 ? order.length : at; };
+    const missing = SONGS.filter((s) => !this.tracks.get(`practice-${s.slug}`)?.analysis).sort((a, b) => rank(a.slug) - rank(b.slug));
     if (missing.length === 0) return;
     const fresh = missing.map((s) => practiceTrack(s.slug));
     for (const t of fresh) this.put(t);

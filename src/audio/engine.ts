@@ -55,7 +55,9 @@ export interface EngineEvents {
   eject: { deck: DeckId };
   ended: { deck: DeckId };
   /** Something the judge needs to know that the snapshot does not show. */
-  act: { deck: DeckId; name: 'backspin' | 'brake' | 'echo out' | 'jump' | 'loop' | 'loop off' | 'stem' | 'play' | 'stop'; time: number };
+  act: { deck: DeckId; name: 'backspin' | 'brake' | 'echo out' | 'jump' | 'loop' | 'loop off' | 'stem' | 'play' | 'stop'; time: number; cue?: number };
+  /** A hand moving the record. */
+  scratch: { deck: DeckId; velocity: number; time: number };
   sample: { slot: number; time: number };
   meter: MeterReading;
 }
@@ -105,7 +107,7 @@ export class Engine {
   private saved: { crossfader: number; decks: { deck: Deck; position: number }[] } | null = null;
   private house: StripSettings | null = null;
   private readonly listeners: { [K in keyof EngineEvents]: Set<Listener<K>> } = {
-    change: new Set(), load: new Set(), eject: new Set(), ended: new Set(), act: new Set(), sample: new Set(), meter: new Set(),
+    change: new Set(), load: new Set(), eject: new Set(), ended: new Set(), act: new Set(), scratch: new Set(), sample: new Set(), meter: new Set(),
   };
 
   constructor(readonly backend: Backend) {
@@ -131,7 +133,7 @@ export class Engine {
   }
 
   private changed(deck: DeckId | null): void { this.emit('change', { deck }); }
-  private act(deck: DeckId, name: EngineEvents['act']['name']): void { this.emit('act', { deck, name, time: this.now() }); }
+  private act(deck: DeckId, name: EngineEvents['act']['name'], cue?: number): void { this.emit('act', { deck, name, time: this.now(), cue }); }
 
   now(): number { return this.backend.now(); }
 
@@ -386,6 +388,8 @@ export class Engine {
   private halt(id: DeckId, time: number): void {
     const deck = this.decks[id];
     const was = deck.playing;
+    // Set first: the report that answers must not look like a deck that stopped by itself.
+    deck.playing = false;
     this.startsAt[id] = 0;
     this.send(id, { type: 'loopOff', back: false });
     this.send(id, { type: 'pause', position: this.samples(time) });
@@ -591,11 +595,13 @@ export class Engine {
     this.send(id, { type: 'scratch', velocity });
     this.predict(id, { position, time: now, rate: velocity, mode: 'scratch' });
     this.decks[id].mode = 'scratch';
+    this.emit('scratch', { deck: id, velocity, time: now });
   }
 
   scratchEnd(id: DeckId): void {
     if (this.decks[id].mode !== 'scratch') return;
     this.send(id, { type: 'scratchEnd' });
+    this.emit('scratch', { deck: id, velocity: 0, time: this.now() });
     this.decks[id].mode = 'normal';
     this.predict(id, { position: this.samples(this.position(id)), time: this.now(), mode: 'normal', rate: this.decks[id].playing ? this.rate(id) : 0 });
   }
@@ -740,7 +746,7 @@ export class Engine {
     if (deck.playing && deck.hotCueHeld === null) {
       const at = this.now() + AUDIO.startLead;
       this.jumpAt(id, this.quantize ? this.keepPhase(id, cue.time, at) : cue.time, at);
-      this.act(id, 'jump');
+      this.act(id, 'jump', index);
     } else {
       this.startAt(id, cue.time, this.now());
       deck.hotCueHeld = index;
