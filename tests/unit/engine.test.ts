@@ -46,6 +46,15 @@ describe('A4 Cue', () => {
   });
 });
 
+test('a command right after Play does not stop the deck, although it has not sounded yet', () => {
+  const { engine, run } = makeDesk();
+  engine.play(0); engine.loop(0, 8); engine.setKeyLock(0, false);
+  expect(engine.decks[0]).toMatchObject({ playing: true, loop: { beats: 8 } });
+  run(1); expect(engine.decks[0].playing).toBe(true); expect(engine.position(0)).toBeCloseTo(1.188, 2);
+  engine.playPause(0); engine.playPause(0); engine.pause(0); run(0.1);
+  expect(engine.decks[0].playing).toBe(false);
+});
+
 describe('A4 Sync', () => {
   test('starts in phase and matches the tempo, without touching the phrase', () => {
     const { engine, run } = makeDesk(120, 126);

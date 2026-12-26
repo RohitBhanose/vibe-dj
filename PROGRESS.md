@@ -7,10 +7,12 @@
 - Phase 1: deck core and worklet, key lock, mixer graph, engine facade with all control behaviour, sandbox, 21 offline audio tests, 30 unit tests
 - Phase 1: 12 practice tracks with true stems (`src/pack`)
 - Phase 2: tempo, beatgrid, bar start, drift, key, loudness, waveform bands, 32 analysis tests
+- Phase 2: storage with backup and recovery, import with tags, stem separator (GPU, tested on a clip), rough split, stem queue
+- Phase 3: commands (`src/script`), control registry, pads, browser, grid editor, desk screen looked at in 1920x1080, 1536x816 (his laptop at 125%) and 1280x720
 
 ## Next
-- Phase 2 rest: import of files (decode in the page, tags in main), storage, analysis worker
-- Phase 3: desk
+- Phase 3 tests in the real app: every control, every shortcut, import, 2,000 tracks
+- Phase 4: judge
 
 ## Known bugs
 - None known

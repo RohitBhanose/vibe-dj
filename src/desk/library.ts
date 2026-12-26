@@ -15,7 +15,7 @@ export function practiceTrack(slug: string): Track {
   const song = SONGS.find((s) => s.slug === slug)!;
   const { duration } = outline(song);
   return {
-    id: `practice-${slug}`, source: `practice:${slug}`, title: song.title, artist: 'VIBE DJ practice set', genre: song.genre, duration,
+    id: `practice-${slug}`, source: `practice:${slug}`, title: song.title, artist: 'Practice set', genre: song.genre, duration,
     analysis: null, gridChecked: true, cue: null, hotCues: Array.from({ length: 8 }, () => null), savedLoops: Array.from({ length: 8 }, () => null),
     energy: null, tags: [], hasCover: false, missing: false, addedAt: 0,
   };

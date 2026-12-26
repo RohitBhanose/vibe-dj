@@ -18,3 +18,12 @@
 - Drift: besides being over 45 ms off in 2 of 6 sections, the sections must also disagree with each other. Steady songs that lean on one off-beat were flagged before. A second look at 16 shorter sections catches tempos that swing back and forth.
 - The bar-start vote compares whole bars (at least 8 beats) instead of always 8 beats, so that 3, 6 and 7-beat bars work.
 - Practice tracks are composed again whenever they are loaded (about 2 s in a worker) instead of being stored, which would take over 800 MB.
+- The two rhythm waveforms stand back to back on one line, so that matching kicks visibly meet at the seam.
+- Band colours in the waveforms are deep, clear and pale shades of the deck's own colour, because left is blue and right is coral and nothing else is saturated.
+- The deck being heard by the room refuses a new song with a sentence. A beginner's slip would otherwise cut the music.
+- Master volume joins with the mixer in level 4, preview volume with PFL in level 5, tempo range with the tempo slider, saved loops with loops in level 6. Section 7 does not list them.
+- N cuts the crossfader only once vinyl mode is unlocked and never while typing in the search box. Before that it is a letter for the search box like any other.
+- Tab goes search box, lists, songs, and then on to the rest of the page, so that every knob can still be reached.
+- Shift+Alt+pad key clears a pad, next to Shift-click, because the table has no key for it.
+- In drills the decks get a copy of the song without his cues, and nothing he sets there is saved.
+- Layout is also checked at 1536x816, which is what this laptop shows at its 125% scaling.

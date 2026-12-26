@@ -1,0 +1,77 @@
+import { DECKS } from '@/shared/types';
+import type { Desk } from './desk';
+import type { Library } from './library';
+import type { Loader } from './loader';
+
+export interface StemJob { id: string; title: string; state: 'waiting' | 'working' | 'failed'; progress: number; note: string }
+
+/** Songs waiting for their stems, one at a time, and never while the crowd is listening to a gig. */
+export class StemQueue {
+  jobs: StemJob[] = [];
+  paused = false;
+  version = 0;
+  private readonly listeners = new Set<() => void>();
+  private busy = false;
+
+  constructor(private readonly library: Library, private readonly loader: Loader, private readonly desk: Desk, private readonly bridge: { cancel(): Promise<void>; pause(on: boolean): Promise<void> }) {}
+
+  subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  private changed(): void { this.version++; for (const l of this.listeners) l(); }
+
+  has(id: string): boolean { return this.jobs.some((j) => j.id === id && j.state !== 'failed'); }
+
+  add(ids: string[]): number {
+    const fresh = ids.flatMap((id) => {
+      const track = this.library.get(id);
+      return track && !track.source.startsWith('practice:') && !this.loader.stems.ready[id] && !this.has(id) ? [track] : [];
+    });
+    this.jobs = [...this.jobs.filter((j) => !fresh.some((t) => t.id === j.id)), ...fresh.map((t): StemJob => ({ id: t.id, title: t.title, state: 'waiting', progress: 0, note: '' }))];
+    this.changed();
+    void this.work();
+    return fresh.length;
+  }
+
+  cancel(id: string): void {
+    const job = this.jobs.find((j) => j.id === id);
+    this.jobs = this.jobs.filter((j) => j.id !== id);
+    if (job?.state === 'working') void this.bridge.cancel();
+    this.changed();
+  }
+
+  cancelAll(): void {
+    const working = this.jobs.some((j) => j.state === 'working');
+    this.jobs = [];
+    if (working) void this.bridge.cancel();
+    this.changed();
+  }
+
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    void this.bridge.pause(on);
+    this.changed();
+    if (!on) void this.work();
+  }
+
+  private async work(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    for (;;) {
+      const job = this.paused ? undefined : this.jobs.find((j) => j.state === 'waiting');
+      const track = job && this.library.get(job.id);
+      if (!job) break;
+      if (!track) { this.jobs = this.jobs.filter((j) => j !== job); continue; }
+      job.state = 'working';
+      this.changed();
+      try {
+        await this.loader.makeStems(track, (progress, note) => { job.progress = progress; if (note) job.note = note; this.changed(); });
+        this.jobs = this.jobs.filter((j) => j !== job);
+        for (const deck of DECKS) if (this.desk.engine.decks[deck].track?.id === track.id) void this.desk.refresh(deck);
+      } catch (error) {
+        if (this.jobs.includes(job)) { job.state = 'failed'; job.note = error instanceof Error ? error.message.replace(/^Error invoking remote method '\w+': (Error: )?/, '') : String(error); }
+      }
+      this.changed();
+    }
+    this.busy = false;
+  }
+}

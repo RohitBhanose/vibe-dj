@@ -13,6 +13,8 @@ if (process.env.VIBE_DJ_DATA) app.setPath('userData', process.env.VIBE_DJ_DATA);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
+// Pictures for the tests are always taken at one pixel per pixel, whatever the scaling of this laptop is.
+if (process.env.VIBE_DJ_TEST && process.env.VIBE_DJ_SIZE) app.commandLine.appendSwitch('force-device-scale-factor', '1');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
 

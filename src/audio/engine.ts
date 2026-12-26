@@ -95,6 +95,8 @@ export class Engine {
 
   private readonly models: Model[] = [emptyModel(), emptyModel(), emptyModel()];
   private readonly sent = [0, 0, 0];
+  /** Audio time at which a deck that was told to play really starts. Reports from before that say nothing. */
+  private readonly startsAt = [0, 0, 0];
   private seq = 0;
   private readonly syncOffset: [number, number] = [0, 0];
   private glide: { to: number; speed: number } | null = null;
@@ -198,7 +200,7 @@ export class Engine {
   }
 
   private onReport(player: Player, report: DeckReport): void {
-    if (report.seq < this.sent[player]!) return;
+    if (report.seq < this.sent[player]! || report.time < this.startsAt[player]!) return;
     const m = this.models[player]!;
     m.position = report.position;
     m.rate = report.rate;
@@ -255,6 +257,7 @@ export class Engine {
     deck.savedLoops = track.savedLoops.map((l) => (l ? { ...l } : null));
     deck.cue = track.cue ?? this.firstBeat(track);
     this.audio[id] = audio;
+    this.startsAt[id] = 0;
     this.send(id, { type: 'load', parts: audio.parts, length: audio.length });
     this.send(id, { type: 'keyLock', on: deck.keyLock });
     this.send(id, { type: 'slip', on: deck.slip });
@@ -299,11 +302,24 @@ export class Engine {
     if (!deck.track) return;
     const wasPlaying = deck.playing;
     this.audio[id] = null;
+    this.startsAt[id] = 0;
     this.send(id, { type: 'unload' });
     this.predict(id, emptyModel());
     Object.assign(deck, { track: null, playing: false, loop: null, roll: null, hasStems: false, cueHeld: false, hotCueHeld: null });
     if (wasPlaying) this.act(id, 'stop');
     this.emit('eject', { deck: id });
+    this.changed(id);
+  }
+
+  /** Every knob, fader and switch of a deck back to where a fresh desk has it. */
+  resetDeck(id: DeckId): void {
+    const { track, hasStems, playing, mode, cue, hotCues, savedLoops } = this.decks[id];
+    Object.assign(this.decks[id], newDeck(id), { track, hasStems, playing, mode, cue, hotCues, savedLoops });
+    this.syncOffset[id] = 0;
+    this.send(id, { type: 'keyLock', on: true });
+    this.send(id, { type: 'slip', on: false });
+    this.send(id, { type: 'gate', on: false, amount: 0.6, beats: 0.75 });
+    this.applyStrip(id);
     this.changed(id);
   }
 
@@ -334,6 +350,7 @@ export class Engine {
 
   private startAt(id: DeckId, time: number, at: number): void {
     const deck = this.decks[id];
+    this.startsAt[id] = at;
     this.send(id, { type: 'play', position: this.samples(time) }, at);
     this.predict(id, { position: this.samples(time), time: at, playing: true, mode: 'normal', rate: this.rate(id) * (1 + deck.bend) });
     deck.playing = true;
@@ -369,6 +386,7 @@ export class Engine {
   private halt(id: DeckId, time: number): void {
     const deck = this.decks[id];
     const was = deck.playing;
+    this.startsAt[id] = 0;
     this.send(id, { type: 'loopOff', back: false });
     this.send(id, { type: 'pause', position: this.samples(time) });
     this.predict(id, { position: this.samples(time), time: this.now(), playing: false, rate: 0, mode: 'normal', loop: null, slip: null });
