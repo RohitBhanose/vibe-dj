@@ -71,7 +71,7 @@ describe('every drill is complete', () => {
     if (d.technique) expect(d.demo).toBeDefined();
   });
   test('the first explanation is under 60 words before he does something', () => {
-    for (const d of DRILLS) expect(`${d.why} ${d.aim(1)} ${d.steps[0]!.text}`.split(/\s+/).length).toBeLessThanOrEqual(60);
+    expect(DRILLS.map((d) => [d.id, `${d.why} ${d.aim(1)} ${d.steps[0]!.text}`.split(/\s+/).length] as const).filter(([, words]) => words > 60)).toEqual([]);
   });
   test('ids are unique and follow their level', () => {
     expect(new Set(DRILLS.map((d) => d.id)).size).toBe(DRILLS.length);

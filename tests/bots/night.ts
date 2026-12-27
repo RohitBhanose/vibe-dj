@@ -33,7 +33,10 @@ const story = ({ run, seconds, hands }: Night): string => `after ${seconds.toFix
 export function expectNight(night: Night, code: string): void { expect(night.run.result?.code, story(night)).toBe(code); }
 
 /** Songs four beats to the bar, one after the other, for as long as the night lasts. */
-export function* crate(random: () => number, only?: number): Generator<string, string, void> {
-  const all = SONGS.filter((s) => s.beatsPerBar === 4 && s.quieter === 0).map((s) => s.slug).slice(0, only);
+export function* crate(random: () => number, { only, from = 0 }: { only?: number; from?: number } = {}): Generator<string, string, void> {
+  const all = SONGS.filter((s) => s.beatsPerBar === 4 && s.quieter === 0 && s.bpm >= from).map((s) => s.slug).slice(0, only);
   for (let i = Math.floor(random() * all.length); ; i++) yield all[i % all.length]!;
 }
+
+/** The first song of the night. */
+export function* opening(h: Hands, song: string): Script { yield* h.load(0, song); yield* h.move('crossfader', 0, 0.3); yield* h.press('1.play'); yield* h.wait_(2); }

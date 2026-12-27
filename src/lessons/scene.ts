@@ -53,6 +53,9 @@ export abstract class Scene {
   /** Stop listening. The desk keeps whatever is playing until the next scene clears it. */
   end(): void { this.over = true; for (const off of this.offs.splice(0)) off(); }
 
+  /** Put something back when this is over, however it ends. */
+  atEnd(run: () => void): void { this.offs.push(run); }
+
   say(text: string, tone: Tone = 'info'): void { this.line = { text, tone }; this.changed(); }
 
   protected finish(result: Result): void {

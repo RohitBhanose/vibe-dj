@@ -1,9 +1,7 @@
 import { describe, test } from 'vitest';
 import { ready, syncedBlend } from '@/lessons/bedroom';
 import { other } from '@/shared/types';
-import { crate, expectNight, playGig, type NightBot } from './night';
-
-const opening = function* (h: Parameters<NightBot>[0], song: string): ReturnType<NightBot> { yield* h.load(0, song); yield* h.press('1.play'); yield* h.wait_(2); };
+import { crate, expectNight, opening, playGig } from './night';
 
 describe('D3 Gig 1', () => {
   test('a careful beginner with Sync passes', async () => {
@@ -15,7 +13,7 @@ describe('D3 Gig 1', () => {
   });
   test('two songs over and over are too few', async () => {
     expectNight(await playGig('gig-1', function* (h, run) {
-      const songs = crate(run.random, 2);
+      const songs = crate(run.random, { only: 2 });
       yield* opening(h, songs.next().value);
       for (;;) { yield* h.load(other(h.s.room), songs.next().value); yield* h.wait_(20); yield* syncedBlend(h, 24); }
     }), 'too few songs');

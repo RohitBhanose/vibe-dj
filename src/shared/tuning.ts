@@ -65,3 +65,12 @@ export const GIG = {
   /** A blend that is still running at closing time may finish. */
   overtimeSeconds: 60,
 } as const;
+
+export const CHAOS = {
+  /** Time to put a fault right. */
+  bars: 8,
+  /** Seconds of peace between two faults, at least and at most. */
+  pause: [25, 60],
+  /** Percent of tempo from where it was that counts as put back. */
+  tempoBack: 0.6,
+} as const;

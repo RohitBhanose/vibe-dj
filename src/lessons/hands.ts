@@ -1,4 +1,5 @@
 import type { Engine } from '@/audio/engine';
+import { mod } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
 import { practiceId, type Scene } from './scene';
@@ -100,6 +101,21 @@ export class Hands {
     this.pressed = false;
   }
 
+  /** Press on the next line of a deck. It counts seconds, so it also works on a deck that repeats a loop. */
+  *pressOnLine(id: string, deck: DeckId, size: number, ahead = 1, early = 0): Script {
+    const { engine } = this;
+    this.at = id;
+    const left = mod(-(engine.beat(deck)! + ahead), size) + ahead;
+    const due = engine.now() + (left * 60) / engine.bpm(deck)! - early + this.manner.error() - 0.002;
+    yield () => engine.now() >= due;
+    this.tapNow(id);
+    yield* this.wait_(0.1);
+    this.pressed = false;
+  }
+
+  /** Wait as long as some beats of a deck last, whatever its needle does. */
+  *beats(deck: DeckId, count: number): Script { yield* this.wait_((count * 60) / this.engine.bpm(deck)!); }
+
   *hold(id: string, ready: Wait): Script {
     yield* this.reach(id);
     const control = this.s.controls.get(id);
@@ -150,7 +166,10 @@ export class Hands {
   }
 
   /** Close what is left of a beat error with small turns of the jog wheel, as he does with the mouse wheel. */
-  *tighten(deck: DeckId, withinMs: number, forSeconds: number): Script {
+  *tighten(deck: DeckId, withinMs: number, forSeconds: number): Script { yield* this.keep(deck, withinMs, (calm) => calm >= forSeconds); }
+
+  /** The same for as long as it takes. `done` hears for how many seconds the beats have been together. */
+  *keep(deck: DeckId, withinMs: number, done: (calm: number) => boolean): Script {
     const wheel = this.s.controls.get(`${deck + 1}.jog`);
     yield* this.reach(`${deck + 1}.jog`);
     let good = this.engine.now();
@@ -163,7 +182,7 @@ export class Hands {
         good = now;
         if (now - last > 0.12) { last = now; wheel.turn(Math.sign(-offset) * Math.max(1, Math.min(6, Math.round(Math.abs(offset) / 4)))); }
       }
-      return now - good >= forSeconds;
+      return done(now - good);
     };
   }
 }

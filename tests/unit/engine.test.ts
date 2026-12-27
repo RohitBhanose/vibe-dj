@@ -196,3 +196,11 @@ test('a six-beat track counts six beats to the bar', () => {
   engine.load(0, track, audio);
   expect(timeAt(engine.grid(0)!, 6) - timeAt(engine.grid(0)!, 0)).toBeCloseTo(3.6, 6);
 });
+
+test('an ejected deck keeps no cues, loops or start point of the song that was on it', () => {
+  const { engine, run } = makeDesk();
+  engine.play(0); run(3); engine.setHotCue(0, 1); engine.setCue(0, 2); engine.savedLoop(0, 0); engine.loopIn(0);
+  engine.eject(0);
+  const { hotCues, savedLoops, cue, loopIn, track, playing } = engine.decks[0];
+  expect({ hotCues, savedLoops, cue, loopIn, track, playing }).toEqual({ hotCues: Array(8).fill(null), savedLoops: Array(8).fill(null), cue: 0, loopIn: null, track: null, playing: false });
+});

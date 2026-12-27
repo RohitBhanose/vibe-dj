@@ -15,7 +15,7 @@ export function GigCard(): ReactNode {
       <Crowd log={run.log} />
       <header>
         <Live className="gig-clock" label="Time left" read={() => (run.log.startedAt === null ? `${run.gig.minutes} minutes` : `${formatTime(Math.ceil(run.remaining))} left`)} />
-        <span className="quiet">{run.log.startedAt === null ? 'It starts with your first beat.' : run.log.transitions.length === 0 ? 'No mix yet' : `${run.log.transitions.length} ${run.log.transitions.length === 1 ? 'mix' : 'mixes'}`}</span>
+        <span className="quiet">{run.log.startedAt === null ? 'Starts with your first beat' : run.log.transitions.length === 0 ? 'No mix yet' : `${run.log.transitions.length} ${run.log.transitions.length === 1 ? 'mix' : 'mixes'}`}</span>
       </header>
       <ul className="rules">
         {run.gig.rules.map((r) => { const s = r.state(run); return <li key={r.code} className={s.ok ? 'ok' : ''}><span>{r.text}</span><strong>{s.now}</strong></li>; })}

@@ -21,7 +21,12 @@ export function Shell(): ReactNode {
     case 'desk': return (
       <DeskView
         name={view.mode === 'full' ? 'Full desk' : 'Free play'} onLeave={leave} strip={<CoachLine />}
-        extra={app.freeUntil !== null && <Live className="free-clock" label="Time left" read={() => (app.freeUntil === null ? '' : `${formatTime(Math.max(0, Math.ceil(app.freeUntil - app.engine.now())))} left`)} />}
+        extra={(
+          <>
+            {app.freeUntil !== null && <Live className="free-clock" label="Time left" read={() => (app.freeUntil === null ? '' : `${formatTime(Math.max(0, Math.ceil(app.freeUntil - app.engine.now())))} left`)} />}
+            {app.chaosOpen && <button type="button" className={`chaos ${app.chaos ? 'on' : ''}`} aria-pressed={app.chaos !== null} title="Random faults while you mix. Put each one right within eight bars." onClick={() => app.setChaos(!app.chaos)}>Chaos mode</button>}
+          </>
+        )}
       />
     );
     case 'replay': return <Replay key={view.id} id={view.id} gig={view.gig} />;

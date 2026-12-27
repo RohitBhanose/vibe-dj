@@ -8,7 +8,7 @@ import type { Stage } from './stage';
 export interface Step {
   text: string;
   /** Controls that glow at 1 star while this step is on. */
-  on?: string[];
+  on?: string[] | ((s: Stage) => string[]);
 }
 
 /** What a drill listens to while it runs. Everything is optional. */

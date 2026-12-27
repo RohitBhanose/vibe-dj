@@ -68,7 +68,7 @@ export function LessonCard(): ReactNode {
   const { drill, stage, phase, stars } = lessons;
   const [calibrating, setCalibrating] = useState(false);
   if (!drill) return null;
-  const taps = drill.steps.some((s) => s.on?.includes('tap'));
+  const taps = drill.steps.some((s) => Array.isArray(s.on) && s.on.includes('tap'));
   const needsEar = taps && app.settings.latency[app.latencyKey] === undefined;
 
   if (calibrating) return <section className="card"><Calibration onDone={() => setCalibrating(false)} /></section>;
@@ -83,12 +83,14 @@ export function LessonCard(): ReactNode {
         <h2>{lessons.shown ? 'Now you' : drill.title}</h2>
         <p className="why">{drill.why}</p>
         <p className="aim">{drill.aim(stars)}</p>
-        <StarPicker />
-        <div className="card-row">
-          {needsEar ? <button type="button" className="main" autoFocus onClick={() => setCalibrating(true)}>First, tune the tapping</button>
-            : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Start</button>}
-          {drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>{lessons.shown ? 'Watch again' : 'Watch me'}</button>}
-          {taps && !needsEar && <button type="button" className="plain" onClick={() => setCalibrating(true)}>Tune the tapping</button>}
+        <div className="brief-foot">
+          <StarPicker />
+          <div className="card-row">
+            {needsEar ? <button type="button" className="main" autoFocus onClick={() => setCalibrating(true)}>First, tune the tapping</button>
+              : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Start</button>}
+            {drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>{lessons.shown ? 'Watch again' : 'Watch me'}</button>}
+            {taps && !needsEar && <button type="button" className="plain" onClick={() => setCalibrating(true)}>Tune the tapping</button>}
+          </div>
         </div>
       </section>
     );
@@ -129,7 +131,7 @@ export function LessonCard(): ReactNode {
         {stage.goal > 1 && <span className="lamps" role="img" aria-label={`${stage.count} of ${stage.goal} done`}>{Array.from({ length: stage.goal }, (_, i) => <i key={i} className={i < stage.count ? 'on' : ''} />)}</span>}
         <span className="slips">{stage.misses === 0 ? `${stage.allowed} ${stage.allowed === 1 ? 'slip' : 'slips'} allowed` : `Slips: ${stage.misses} of ${stage.allowed}`}</span>
       </footer>
-      {stage.ready && (stars === 1 || demo) && <Glow ids={step.on ?? []} />}
+      {stage.ready && (stars === 1 || demo) && <Glow ids={typeof step.on === 'function' ? step.on(stage) : step.on ?? []} />}
     </section>
   );
 }

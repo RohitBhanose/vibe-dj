@@ -3,9 +3,12 @@ import type { Progress, Settings } from '@/shared/model';
 import { SKILLS, type Stars, type StarLevel } from '@/shared/types';
 import { BEDROOM } from './bedroom';
 import { GIGS, type Gig } from './gigs';
+import { EARS } from './ears';
+import { LOOPS } from './loops';
+import { MIXER } from './mixer';
 import type { Drill } from './types';
 
-export const DRILLS: Drill[] = [...BEDROOM];
+export const DRILLS: Drill[] = [...BEDROOM, ...MIXER, ...EARS, ...LOOPS];
 export { GIGS };
 
 export interface LevelInfo { n: number; title: string; line: string }

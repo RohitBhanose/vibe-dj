@@ -14,10 +14,11 @@ test('D4 a gig is recorded, replayed from two bars before a mark, and lights the
   await expect(page.getByRole('button', { name: /^Bedroom session/ })).toBeEnabled();
   const party = page.getByRole('region', { name: 'House party' });
   await expect(party).not.toHaveClass(/open/);
+  await expect(party.getByRole('button', { name: /Own the mixer/ })).toBeDisabled();
 
   // The same night, shortened to a minute and a half. The bots play it at full length.
   await page.evaluate(() => { const { lessons } = window.app; void lessons.openGig(lessons.gigById('gig-1')!, 1.65); });
-  await expect(page.locator('.card.gig')).toContainText('It starts with your first beat');
+  await expect(page.locator('.card.gig')).toContainText('Starts with your first beat');
   await page.evaluate(drive, { songs: ['front-row-baraat', 'glass-garden', 'last-local', 'lift-the-lights'], beats: 10, between: 9 });
   await expect(page.locator('.gig-end')).toHaveClass(/won/, { timeout: 60_000 });
   await shot(page, '05-replay');
@@ -45,6 +46,7 @@ test('D4 a gig is recorded, replayed from two bars before a mark, and lights the
 
   await page.getByRole('button', { name: 'To the map' }).click();
   await expect(party).toHaveClass(/open/);
+  await expect(party.getByRole('button', { name: /Own the mixer/ })).toBeEnabled();
   await expect.poll(() => page.evaluate(() => window.app.progress.lit)).toContain(2);
   await page.waitForTimeout(400);
   expect(errors).toEqual([]);

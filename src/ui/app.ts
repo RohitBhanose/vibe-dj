@@ -13,7 +13,8 @@ import { StemQueue } from '@/desk/stem-queue';
 import { Coach } from '@/judge/coach';
 import { Judge } from '@/judge/judge';
 import { MixLog } from '@/judge/mix-log';
-import { deskLevel } from '@/lessons/curriculum';
+import { Chaos } from '@/lessons/chaos';
+import { deskLevel, gigPassed } from '@/lessons/curriculum';
 import { skillsAt, type Booth } from '@/lessons/scene';
 import { makeSample } from '@/pack/samples';
 import type { BootData, Progress, Recording, Settings, VibeBridge } from '@/shared/model';
@@ -63,6 +64,8 @@ export class App {
   lastMix: string | null = null;
   /** Audio time at which free play in a session ends. */
   freeUntil: number | null = null;
+  /** Random faults while he mixes for himself, once Gig 2 is behind him. */
+  chaos: Chaos | null = null;
   private keepMix = false;
   private readonly coach = new Coach();
   private saving: ReturnType<typeof setTimeout> | null = null;
@@ -114,7 +117,7 @@ export class App {
     this.desk.tick();
     this.judge.tick();
     this.lessons.tick();
-    if (this.view.name === 'desk') this.mix?.tick();
+    if (this.view.name === 'desk') { this.mix?.tick(); this.chaos?.tick(); }
     this.grid?.tick();
     if (this.freeUntil !== null && this.engine.now() >= this.freeUntil && !this.judge.running) { this.freeUntil = null; void this.leaveDesk().then(() => this.lessons.nextStep()); }
     for (const tick of this.ticks) tick();
@@ -191,6 +194,7 @@ export class App {
   /** Off the desk. A mix with something in it is kept for a look back. */
   async leaveDesk(): Promise<Recording | null> {
     this.freeUntil = null;
+    this.setChaos(false);
     this.closeGrid();
     return this.endMix();
   }
@@ -219,6 +223,22 @@ export class App {
       if (left > 0) setTimeout(step, 20); else this.desk.clear();
     };
     step();
+  }
+
+  get chaosOpen(): boolean { return this.settings.openAll || gigPassed(this.progress, 2); }
+
+  setChaos(on: boolean): void {
+    if (on === (this.chaos !== null)) return;
+    this.chaos?.end();
+    const mark = (kind: 'good' | 'bad' | 'info', title: string, detail: string): void => { this.mix?.moments.push({ time: this.engine.now(), kind, title, detail }); };
+    this.chaos = on ? new Chaos(this.booth, {
+      strike: (f) => { this.desk.tell('Something just went wrong. Listen, and find it.', 'warn'); mark('info', 'Fault', f.what); },
+      hint: (f) => this.desk.tell(`${f.what} ${f.how}`, 'warn'),
+      saved: (f, seconds) => { this.desk.tell(`Saved after ${Math.max(1, Math.round(seconds))} seconds. ${this.chaos!.saved} so far tonight.`, 'good'); mark('good', 'Saved', f.what); },
+      lost: (f) => { this.desk.tell(`${f.what} Eight bars went by, so it has been put right for you.`, 'warn'); mark('bad', 'Fault not found', f.what); },
+    }) : null;
+    if (on) this.desk.tell('Chaos mode: things will break while you mix. You have eight bars to put each one right.');
+    this.changed();
   }
 
   // ---- mixes and recordings

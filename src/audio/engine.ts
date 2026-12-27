@@ -307,7 +307,8 @@ export class Engine {
     this.startsAt[id] = 0;
     this.send(id, { type: 'unload' });
     this.predict(id, emptyModel());
-    Object.assign(deck, { track: null, playing: false, loop: null, roll: null, hasStems: false, cueHeld: false, hotCueHeld: null });
+    const { cue, hotCues, savedLoops, loopIn } = newDeck(id);
+    Object.assign(deck, { track: null, playing: false, loop: null, roll: null, hasStems: false, cueHeld: false, hotCueHeld: null, cue, hotCues, savedLoops, loopIn });
     if (wasPlaying) this.act(id, 'stop');
     this.emit('eject', { deck: id });
     this.changed(id);

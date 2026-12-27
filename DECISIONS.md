@@ -36,3 +36,11 @@
 - A gig ends after 30 seconds of silence. Waiting for the clock in an empty room teaches nothing.
 - Gigs 2 to 4 also ask for a minimum number of songs (5, 8 and 12), so that one lucky mix cannot carry a night.
 - The lights of a venue go on when the gig before it is passed.
+- The Output button offers "Two outputs" only when a second device was chosen in the settings. A choice that sends nothing anywhere would be a dead button.
+- Level 5 hides Sync. The BPM numbers are hidden where the ear is being trained (5.2, 5.4 from two stars, 5.5) and the waveforms at three stars.
+- 5.3 and 5.4 have a time limit per round. Without one, waiting for luck would pass them.
+- 5.5 uses a tempo error of 0.2 to 0.35%, which drifts apart slowly enough to be held by hand and too fast to be ignored.
+- 6.5 is one long round, with cue 1 already set at one star, because finding the loop is the hard part.
+- More than 2 beats without any bass in the middle of a bass swap counts as a miss.
+- Chaos mode sits in free play and opens after Gig 2. A fault that is not put right within eight bars is put right by the coach, moving the room to the other deck also survives it, and a hint comes at half time.
+- An ejected deck forgets its cues and loops, so that nothing of the last song can be pressed on the next one.

@@ -1,5 +1,5 @@
 import type { Transition } from '@/judge/judge';
-import { PHRASE_BARS } from '@/shared/music';
+import { PHRASE_BARS, timeAt } from '@/shared/music';
 import { other, type DeckId } from '@/shared/types';
 import type { PutOptions } from './scene';
 import type { Stage } from './stage';
@@ -19,6 +19,8 @@ export interface MixPlan {
   /** Called when the next song lies ready. */
   handed?: (deck: DeckId) => void;
   tick?: () => void;
+  /** The songs run out in this drill. The one that is playing may never be left standing at its end. */
+  ending?: number;
 }
 
 /** How far the beat of the new song lies beside that of the old one. The live meter of the first star. */
@@ -59,6 +61,7 @@ export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
         s.miss('gap', 'The room went quiet for five seconds. The song is back. Start the next one before you let this one go.');
         if (s.result) return;
         engine.resetDeck(room); engine.setCrossfader(room);
+        if (plan.ending) engine.seek(room, timeAt(engine.grid(room)!, PHRASE_BARS * 4));
         if (engine.decks[room].track) engine.play(room);
         renew(other(room));
         return;

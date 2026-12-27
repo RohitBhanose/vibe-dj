@@ -14,6 +14,8 @@ export class Stage extends Scene {
   call: string | null = null;
   choices: string[] = [];
   gauge: Gauge | null = null;
+  /** The deck the current step is about, when it is not simply the one that waits. */
+  focus: DeckId | null = null;
   /** A practice song never runs out while he is still working, unless running out is the point. */
   endless = true;
   private handlers: Play = {};

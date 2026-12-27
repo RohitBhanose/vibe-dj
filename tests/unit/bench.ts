@@ -37,6 +37,7 @@ export function makeBench(extra: Track[] = []): { engine: Engine; sim: SimBacken
   const calls: [string, unknown[]][] = [];
   const boot: BootData = { tracks: [...practiceTracks(), ...extra], lists: [], settings: DEFAULT_SETTINGS, progress: NEW_PROGRESS, recordings: [], recovered: null, version: '1', testing: true };
   const library = new Library(fakeBridge(calls), null as never, boot);
+  engine.on('load', ({ deck, track }) => sim.setPeak(deck, track.analysis?.peak ?? 0));
   const desk = new Desk(engine, library, { load: (track) => Promise.resolve({ audio: silentAudio(track) }) });
   desk.showAll();
   const run = (seconds: number): void => { for (let left = seconds; left > 1e-9; left -= 0.01) { sim.advance(Math.min(0.01, left)); desk.tick(); } };

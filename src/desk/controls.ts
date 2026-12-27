@@ -100,7 +100,8 @@ export class Controls {
     shared('master', 'master', 'Master', () => engine.master, (v) => engine.setMaster(v), 0.5);
     shared('preview', 'preview', 'Preview', () => engine.previewLevel, (v) => engine.setPreviewLevel(v), 0.8);
     press('curve', 'curve', 'Crossfader curve', () => desk.setCurve(engine.curve === 'smooth' ? 'scratch' : 'smooth'), () => engine.curve === 'scratch');
-    press('output', 'output', 'Output', () => desk.setOutput(engine.output === 'split' ? 'speakers' : engine.output === 'speakers' ? 'two' : 'split'), () => engine.output !== 'speakers');
+    // Two outputs only makes sense once he has chosen a second device in the settings.
+    press('output', 'output', 'Output', () => desk.setOutput(engine.output === 'split' ? 'speakers' : engine.output === 'speakers' && desk.settings.previewDevice ? 'two' : 'split'), () => engine.output !== 'speakers');
     press('quantize', 'quantize', 'Quantize', () => engine.setQuantize(!engine.quantize), () => engine.quantize);
     press('record', 'record', 'Record', () => desk.toggleRecording(), () => desk.recording);
     press('sandbox', 'sandbox', 'Sandbox', () => desk.toggleSandbox(), () => engine.sandbox !== null);

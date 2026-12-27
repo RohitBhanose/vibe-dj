@@ -1,7 +1,8 @@
 import { MixLog } from '@/judge/mix-log';
-import { Coach } from '@/judge/coach';
+import { Coach, SKILL_NAMES } from '@/judge/coach';
 import { GIG } from '@/shared/tuning';
 import type { Gear } from '@/desk/gear';
+import type { Skill } from '@/shared/types';
 import { Scene, skillsAt, type Booth } from './scene';
 
 export interface RuleState { ok: boolean; now: string }
@@ -42,14 +43,33 @@ const average = (points: number): Rule => ({
   missed: ({ log }) => `Your mixes averaged ${Math.round(log.average)} points and the night needs ${points}. The replay shows which ones pulled it down.`,
 });
 
+/** The mean of one skill over the whole night. */
+const skill = (name: Skill, points: number): Rule => ({
+  code: name, text: `${SKILL_NAMES[name]} of ${points} on average`,
+  state: ({ log }) => { const value = log.skill(name); return { ok: value !== null && value >= points, now: value === null ? 'No mix yet' : String(Math.round(value)) }; },
+  missed: ({ log }) => {
+    const value = log.skill(name);
+    return value === null ? 'There was no mix to measure. Bring two songs together at least once.' : `${SKILL_NAMES[name]} came to ${Math.round(value)} and tonight needs ${points}. ${SKILL_ADVICE[name]}`;
+  },
+});
+const SKILL_ADVICE: Record<Skill, string> = {
+  beatmatch: 'Line the kicks up in your left ear before the room hears them.', tempo: 'Take longer over the tempo slider before you start the blend.',
+  phrasing: 'Start new songs when a phrase begins.', bass: 'One bassline at a time.', loudness: 'Set Gain while only you can hear the song.', flow: 'Keep the music going.',
+};
+
 export const GIGS: Gig[] = [
   {
     id: 'gig-1', stage: 1, level: 3, title: 'Bedroom session', minutes: 10,
     brief: 'Friends on the bed, phone lamp on the ceiling. Ten minutes of music without letting it drop.',
     rules: [songs(4), gaps(1), average(55)],
   },
+  {
+    id: 'gig-2', stage: 2, level: 6, title: 'House party', minutes: 15, hide: ['sync'],
+    brief: 'The sofa is against the wall and the kitchen is full. Fifteen minutes without Sync: your ears keep it together.',
+    rules: [songs(5), skill('beatmatch', 60), skill('loudness', 60)],
+  },
 ];
-export const gigRules = { songs, gaps, average };
+export const gigRules = { songs, gaps, average, skill };
 
 /** A night in front of people: he plays what he likes for a fixed time, then the rules are read. */
 export class GigRun extends Scene {
