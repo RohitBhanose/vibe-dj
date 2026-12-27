@@ -101,11 +101,14 @@ export function LessonCard(): ReactNode {
     );
   }
   if (phase === 'brief') {
+    // He expects to hear his own songs, so a drill that cannot use them tells him why.
+    const note = app.library.ownOnly ? drill.practice?.why : undefined;
     return (
-      <section className="card brief" aria-label="Drill">
+      <section className={`card brief ${note ? 'noted' : ''}`} aria-label="Drill">
         <div className="brief-head"><h2>{lessons.shown ? 'Now you' : drill.title}</h2>{fresh && <NewGear level={drill.level} />}</div>
         <p className="why">{drill.why}</p>
         <p className="aim">{drill.aim(stars)}</p>
+        {note && <p className="quiet">{note}</p>}
         <div className="brief-foot">
           <StarPicker />
           <div className="card-row">

@@ -2,6 +2,8 @@ import { outline } from '@/pack/compose';
 import { SONGS } from '@/pack/songs';
 import type { BootData, TrackList, VibeBridge } from '@/shared/model';
 import type { Track, Waveform } from '@/shared/types';
+import { timeAt } from '@/shared/music';
+import { OWN } from '@/shared/tuning';
 import { matches, parseRule } from './rules';
 import type { Loader } from './loader';
 
@@ -20,6 +22,18 @@ export function practiceTrack(slug: string): Track {
     analysis: null, gridChecked: true, cue: null, hotCues: Array.from({ length: 8 }, () => null), savedLoops: Array.from({ length: 8 }, () => null),
     energy: null, tags: [], hasCover: false, missing: false, addedAt: 0,
   };
+}
+
+/** Why a drill cannot be played with this song, or null when it can. */
+export function unfit(track: Track): string | null {
+  const { analysis } = track;
+  if (track.missing) return 'the file has moved';
+  if (!analysis) return 'it has not been measured yet';
+  const { grid } = analysis;
+  if (grid.beatsPerBar !== 4) return `it counts ${grid.beatsPerBar} beats to the bar`;
+  if (analysis.drifts && !track.gridChecked) return 'its tempo drifts';
+  if (grid.bpm < OWN.slowest || grid.bpm > OWN.fastest) return `${Math.round(grid.bpm)} BPM is too ${grid.bpm < OWN.slowest ? 'slow' : 'fast'}`;
+  return timeAt(grid, OWN.beats) > track.duration ? 'it is too short' : null;
 }
 
 /** His collection, held in memory and written through to the database. */
@@ -50,6 +64,27 @@ export class Library {
 
   get(id: string): Track | undefined { return this.tracks.get(id); }
 
+  /** What he chose in the settings. */
+  preferOwn = true;
+  private usableSongs: { version: number; songs: Track[] } | null = null;
+  /** His own songs that a drill can be played with. */
+  get usable(): Track[] {
+    if (this.usableSongs?.version !== this.version) this.usableSongs = { version: this.version, songs: [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:') && unfit(t) === null) };
+    return this.usableSongs.songs;
+  }
+  /** How many different songs the drill or the night that is running asks for. */
+  private need = 0;
+  ask(songs: number): void { if (songs !== this.need) { this.need = songs; this.emit(); } }
+  /** From here on the practice songs stay out of sight. */
+  get ownOnly(): boolean { return this.preferOwn && this.usable.length >= Math.max(OWN.enough, this.need); }
+  /** Why practice songs stand beside his own just now, or null when they do not. */
+  get filledUp(): string | null {
+    const own = this.usable.length;
+    return this.preferOwn && own >= OWN.enough && own < this.need ? `This one needs ${this.need} different songs, and ${own} of yours fit. Practice songs fill the rest of the list.` : null;
+  }
+  /** Everything he can see and pick. */
+  shown(): Track[] { const all = [...this.tracks.values()]; return this.ownOnly ? all.filter((t) => !t.source.startsWith('practice:')) : all; }
+
   /** Change a track and save it shortly after, together with other changes. */
   update(id: string, change: Partial<Track>): Track | undefined {
     const track = this.tracks.get(id);
@@ -76,10 +111,10 @@ export class Library {
     const list = this.lists.find((l) => l.id === listId);
     let found: Track[];
     if (list?.kind === 'list') found = list.trackIds.flatMap((id) => this.tracks.get(id) ?? []);
-    else if (list) { const rule = parseRule(list.rule); found = 'error' in rule ? [] : [...this.tracks.values()].filter((t) => matches(rule, t)); }
+    else if (list) { const rule = parseRule(list.rule); found = 'error' in rule ? [] : this.shown().filter((t) => matches(rule, t)); }
     else if (listId === 'practice') found = [...this.tracks.values()].filter((t) => t.source.startsWith('practice:'));
     else if (listId === 'mine') found = [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:'));
-    else found = [...this.tracks.values()];
+    else found = this.shown();
     const words = fold(search).split(/\s+/).filter(Boolean);
     if (words.length > 0) found = found.filter((t) => words.every((w) => this.index.get(t.id)!.includes(w) || String(Math.round(t.analysis?.grid.bpm ?? 0)) === w));
     if (sort === 'order') return down ? found.reverse() : found;

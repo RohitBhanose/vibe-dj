@@ -1,6 +1,8 @@
 import { phraseBeats, timeAt } from '@/shared/music';
-import { DECKS, type DeckId, type StarLevel } from '@/shared/types';
-import { practiceId, Scene, skillsAt, type Booth, type PutOptions } from './scene';
+import { OWN } from '@/shared/tuning';
+import { DECKS, other, type DeckId, type StarLevel } from '@/shared/types';
+import { Cast, practiceId } from './cast';
+import { Scene, skillsAt, type Booth, type PutOptions } from './scene';
 import type { Drill, Gauge, Play } from './types';
 
 /** One drill from the first press to the result. It runs on the audio clock, for him, for the demo and for bots. */
@@ -25,7 +27,14 @@ export class Stage extends Scene {
   private handlers: Play = {};
   private timers: { at: number; run: () => void }[] = [];
 
-  constructor(booth: Booth, readonly drill: Drill, readonly stars: StarLevel, random?: () => number) { super(booth, random); }
+  private readonly cast: Cast;
+
+  constructor(booth: Booth, readonly drill: Drill, readonly stars: StarLevel, random?: () => number) {
+    super(booth, random);
+    // Where he matches tempos by hand, the slider has to reach.
+    const limit = drill.level <= 2 ? OWN.apart : drill.level === 5 || drill.id === '12.2' ? OWN.byHand : OWN.mix;
+    this.cast = new Cast(booth.library, this.random, limit, drill.level <= 2, drill.far);
+  }
 
   async begin(): Promise<void> {
     const { desk, engine, judge, drill, stars } = this;
@@ -33,6 +42,7 @@ export class Stage extends Scene {
     desk.setGear(drill.level, drill.hide?.(stars) ?? []);
     judge.reset();
     judge.skills = skillsAt(drill.level);
+    if (drill.songs) this.needSongs(drill.songs);
     try { this.handlers = await drill.play(this); } catch (error) {
       if (this.over) return;
       this.problem = error instanceof Error ? error.message : String(error);
@@ -110,5 +120,17 @@ export class Stage extends Scene {
     this.finish({ passed, code, text });
   }
 
-  async put(deck: DeckId, slug: string, options: PutOptions = {}): Promise<void> { await this.putTrack(deck, practiceId(slug), options); }
+  override songFor(slug: string, deck: DeckId): string {
+    return this.drill.practice?.all ? practiceId(slug) : this.cast.id(slug, this.engine.decks[other(deck)].track?.id ?? null);
+  }
+
+  async put(deck: DeckId, slug: string, options: PutOptions = {}): Promise<void> {
+    for (;;) {
+      const id = options.known ? practiceId(slug) : this.songFor(slug, deck);
+      try { await this.putTrack(deck, id, { ...options, gain: this.cast.gain(slug, id, options.gain) }); return; } catch (error) {
+        // One of his files may have moved. Another song takes its place.
+        if (this.over || !this.cast.drop(id)) throw error;
+      }
+    }
+  }
 }

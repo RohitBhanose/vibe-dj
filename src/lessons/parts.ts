@@ -259,4 +259,5 @@ const liveMashup: Drill = {
   },
 };
 
-export const PARTS: Drill[] = [dropVocal, borrowVoice, fireOnTheOne, liveMashup];
+export const PARTS: Drill[] = [dropVocal, borrowVoice, fireOnTheOne, liveMashup]
+  .map((d) => ({ ...d, practice: { all: true, why: 'It plays practice songs, because the app has to know exactly where their voices begin.' } }));

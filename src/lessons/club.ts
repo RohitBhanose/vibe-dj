@@ -146,7 +146,8 @@ const spinBack: Drill = {
 
 const bigJump: Drill = {
   id: '7.4', level: 7, title: 'The big jump', skills: ['flow'], technique: true,
-  why: 'From 92 to 124 there is no blend that works. So do not blend: end one thing, and begin another.',
+  far: ['chai-and-chrome', 'lift-the-lights'],
+  why: 'Between 92 and 124 BPM no blend works. So do not blend: end one thing, and begin another.',
   aim: () => 'Jump from the slow song to the fast one. No blend, and no silence longer than 4 beats. Twice.',
   steps: [
     { text: 'Put the crossfader in the middle. Leave Sync off: the new song keeps its own tempo.', on: ['crossfader'] },
@@ -177,11 +178,12 @@ const bigJump: Drill = {
       },
       transition(t) {
         if (busy) return;
-        const quiet = (t.measures.silence * 92) / 60;
+        const own = (deck: DeckId): number => engine.decks[deck].track!.analysis!.grid.bpm;
+        const quiet = (t.measures.silence * own(t.from)) / 60;
         const bpm = engine.bpm(t.to)!;
         if (t.measures.overlapBeats > 1.05) s.miss('blend', `Both songs were heard for ${t.measures.overlapBeats.toFixed(1)} beats, and at these tempos that is a traffic accident. End the first one, then start.`);
         else if (quiet > 4) s.miss('gap', `Silence for ${beatsText(quiet)}. Four is a breath, more is a mistake.`);
-        else if (Math.abs(bpm - 124) > 4) s.miss('stretched', `The new song ran at ${Math.round(bpm)} BPM instead of 124. Sync bent it to the slow one. Leave Sync off for a jump.`);
+        else if (Math.abs(bpm / own(t.to) - 1) > 0.03) s.miss('stretched', `The new song ran at ${Math.round(bpm)} BPM instead of ${Math.round(own(t.to))}. Sync bent it to the slow one. Leave Sync off for a jump.`);
         else s.good('A clean jump. The room looked up, and then it moved.');
         again();
       },
@@ -202,11 +204,12 @@ const bigJump: Drill = {
   },
 };
 
-const RIDE = { from: 100, to: 108, beats: 64 };
+/** `rise` is how much faster the song becomes. */
+const RIDE = { rise: 0.08, beats: 64 };
 const tempoRide: Drill = {
   id: '7.5', level: 7, title: 'Tempo ride', skills: ['tempo'], technique: true,
   why: 'A night speeds up without anybody noticing. The slider moves so slowly that only the DJ knows.',
-  aim: (stars) => `Take the room from 100 to 108 BPM over 64 beats, never more than ${[0, 1.6, 1.2, 0.9][stars]}% within one bar.${stars === 3 ? ' Then back down.' : ''}`,
+  aim: (stars) => `Make the song 8% faster over 64 beats, such as from 100 to 108 BPM, never by more than ${[0, 1.6, 1.2, 0.9][stars]}% within one bar.${stars === 3 ? ' Then back down.' : ''}`,
   steps: [
     { text: 'Move the tempo slider of deck 1 down a little, bar by bar. The wheel makes the smallest steps.', on: ['1.pitch'] },
     { text: 'Hold it there for a bar.', on: ['1.bpm'] },
@@ -217,14 +220,19 @@ const tempoRide: Drill = {
     s.aimFor(s.by(1, 1, 2), s.by(3, 2, 2));
     await s.put(0, 'paper-boats', { beat: 32, play: true, gain: trimKnob(8) });
     engine.setCrossfader(0);
-    let [from, to] = [RIDE.from, RIDE.to];
+    const own = engine.bpm(0)!;
+    let [from, to] = [own, own * (1 + RIDE.rise)];
+    const name = (bpm: number): string => String(Math.round(bpm));
+    const announce = (): void => { s.call = `${name(from)} to ${name(to)} BPM`; s.changed(); };
+    announce();
     let trail: { time: number; bpm: number }[] = [];
     let began: number | null = null;
     let arrived: number | null = null;
     /** After a slip the slider stays where it starts for a moment, even if his hand is still on it. */
     let rest = 0;
-    const beatsSince = (time: number): number => ((engine.now() - time) * 104) / 60;
-    const back = (): void => { engine.setPitch(0, from - 100); trail = []; began = null; arrived = null; rest = engine.now() + 2; s.at(0); };
+    const beatsSince = (time: number): number => ((engine.now() - time) * (from + to)) / 2 / 60;
+    const start = (): number => (from / own - 1) * 100;
+    const back = (): void => { engine.setPitch(0, start()); trail = []; began = null; arrived = null; rest = engine.now() + 2; s.at(0); };
     s.gauge = {
       label: 'Compared with an even climb', unit: 'BPM', within: 1.2, range: 5, digits: 1, ends: ['Behind', 'Ahead'],
       read: () => { if (began === null) return null; const plan = from + (to - from) * Math.min(1, beatsSince(began) / RIDE.beats); return (engine.bpm(0)! - plan) * Math.sign(to - from); },
@@ -233,38 +241,39 @@ const tempoRide: Drill = {
       act({ deck, name }) { if (deck === 0 && name === 'stop') s.after(0.4, () => engine.play(0)); },
       tick() {
         const now = engine.now();
-        if (now < rest) { if (Math.abs(engine.decks[0].pitch - (from - 100)) > 1e-6) engine.setPitch(0, from - 100); return; }
+        if (now < rest) { if (Math.abs(engine.decks[0].pitch - start()) > 1e-6) engine.setPitch(0, start()); return; }
         const bpm = engine.bpm(0)!;
         while (trail.length > 0 && ((now - trail[0]!.time) * bpm) / 60 > 4) trail.shift();
         const step = trail.reduce((most, p) => Math.max(most, Math.abs(bpm / p.bpm - 1)), 0);
         trail.push({ time: now, bpm });
         if (began === null && Math.abs(bpm - from) > 0.15) began = now;
-        if (step > limit) { s.miss('obvious', `The tempo jumped by ${(step * 100).toFixed(1)}% within a bar, and people felt it in their knees. Back to ${from}. Smaller steps.`); back(); return; }
+        if (step > limit) { s.miss('obvious', `The tempo jumped by ${(step * 100).toFixed(1)}% within a bar, and people felt it in their knees. Back to ${name(from)}. Smaller steps.`); back(); return; }
         if (began === null) return;
         const beats = beatsSince(began);
         if (Math.abs(bpm - to) > 0.5) {
           arrived = null;
           s.at(0);
-          if (beats > 100) { s.miss('too slow', `100 beats and still at ${bpm.toFixed(1)} BPM. About one BPM every two bars gets you there. Back to ${from}.`); back(); }
+          if (beats > 100) { s.miss('too slow', `100 beats and still at ${bpm.toFixed(1)} BPM. About half a BPM in every bar gets you there. Back to ${name(from)}.`); back(); }
           return;
         }
         s.at(1);
         arrived ??= now;
         const took = beats - beatsSince(arrived);
-        if (took < 54) { s.miss('too fast', `There in ${beatsText(took)}. Spread it over 64, one BPM every two bars. Back to ${from}.`); back(); return; }
+        if (took < 54) { s.miss('too fast', `There in ${beatsText(took)}. Spread it over 64, half a BPM in every bar. Back to ${name(from)}.`); back(); return; }
         if (beatsSince(arrived) < 4) return;
-        s.good(`${from} to ${to} in ${beatsText(took)}, and nobody looked up.`);
+        s.good(`${name(from)} to ${name(to)} in ${beatsText(took)}, and nobody looked up.`);
         if (s.result) return;
         [from, to] = [to, from];
+        announce();
         trail = []; began = null; arrived = null;
         s.at(0);
       },
     };
   },
   *demo(h, s) {
-    h.say('One BPM every two bars. Slower than you think.');
+    h.say('Half a BPM in every bar. Slower than you think.');
     yield* h.glide('1.pitch', pitchAt(h, 0, 8), 0, 66);
-    h.say('108, and nobody noticed.');
+    h.say('Eight percent faster, and nobody noticed.');
     yield* h.beats(0, 6);
     if (s.goal === 1) return;
     h.say('And down again, just as slowly.');

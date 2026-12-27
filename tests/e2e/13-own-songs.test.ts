@@ -1,0 +1,136 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { DRILLS } from '@/lessons/curriculum';
+import { launch, ROOT, shot, type Running } from './harness';
+import { Player } from './player';
+
+const RATE = 22050;
+/** A plain song as a WAV file: kick on every beat, snare on 2 and 4, an open hat between them, and a new chord every bar. */
+function song(path: string, bpm: number, strength: number, beats = 300): void {
+  const total = Math.round((beats * 60 * RATE) / bpm + 0.2 * RATE);
+  const pcm = Buffer.alloc(44 + total * 2);
+  pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + total * 2, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
+  pcm.writeUInt32LE(RATE, 24); pcm.writeUInt32LE(RATE * 2, 28); pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36); pcm.writeUInt32LE(total * 2, 40);
+  const roots = [55, 43.65, 65.41, 49];
+  let noise = 1;
+  for (let i = 0; i < total; i++) {
+    const beat = ((i / RATE - 0.1) * bpm) / 60;
+    const n = Math.floor(beat), t = ((beat - n) * 60) / bpm;
+    noise = (noise * 16807) % 2147483647;
+    const hiss = noise / 1073741824 - 1;
+    const root = roots[Math.floor(Math.max(0, n) / 4) % 4]!;
+    const half = Math.max(0, t - 30 / bpm);
+    let x = n < 0 ? 0 : 0.6 * Math.exp(-t * 14) * Math.sin(2 * Math.PI * (50 * t + 6 * (1 - Math.exp(-t * 30))));
+    if (n >= 0 && n % 2 === 1) x += 0.3 * hiss * Math.exp(-t * 22);
+    if (half > 0) x += 0.12 * hiss * Math.exp(-half * 40);
+    if (n >= 0) x += 0.12 * Math.sin((2 * Math.PI * root * 2 * i) / RATE) + 0.07 * Math.sin((2 * Math.PI * root * 5 * i) / RATE) + 0.07 * Math.sin((2 * Math.PI * root * 6 * i) / RATE);
+    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x * strength)) * 32000), 44 + i * 2);
+  }
+  writeFileSync(path, pcm);
+}
+
+let run: Running;
+let files: string[] = [];
+/** Each test can also run alone. */
+const bring = (): Promise<unknown> => run.page.evaluate((paths) => window.app.importSongs(paths), files);
+test.beforeAll(async () => {
+  const folder = mkdtempSync(join(ROOT, '.tmp/data/songs-'));
+  files = ([['Sunset Road', 118, 1], ['Late Train', 120, 0.5], ['Rain Dance', 122.5, 0.8], ['Paper Moon', 125, 0.35], ['Jingle', 120, 0.8]] as const).map(([name, bpm, strength]) => {
+    const path = join(folder, `${name}.wav`);
+    song(path, bpm, strength, name === 'Jingle' ? 40 : 300);
+    return path;
+  });
+  run = await launch({ size: [1280, 720], at: 'map', env: { VIBE_DJ_DIALOG: files.join('|') } });
+});
+test.afterAll(async () => { expect(run.errors).toEqual([]); await run.app.close(); });
+
+const OWN = ['Late Train', 'Paper Moon', 'Rain Dance', 'Sunset Road'];
+const titles = (): Promise<string[]> => run.page.locator('.song .c-title').allTextContents().then((all) => all.map((t) => t.trim()).sort());
+
+test('B2 D1 he adds his own songs on the map, and the very first drill plays them and nothing else', async () => {
+  const { page } = run;
+  const p = new Player(page);
+  expect(await page.locator('header button, nav button').evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([]);
+  await shot(page, 'map-add-songs');
+  await p.button('Use my own songs');
+  await page.getByRole('button', { name: 'Choose files' }).click();
+  await expect(page.locator('.result')).toHaveText('5 songs added.', { timeout: 60_000 });
+  await expect(page.getByRole('dialog')).toContainText('The drills now play your own songs. 4 of 5 fit.');
+  await page.getByText('One song stays out of the drills').click();
+  await expect(page.getByText('Jingle: it is too short')).toBeVisible();
+  await shot(page, 'own-songs-added');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Use my own songs' })).toHaveCount(0);
+
+  await p.button('Make some sound');
+  await p.button('Start');
+  await p.step('Press Play on deck 1');
+  expect(await titles()).toEqual(['Jingle', ...OWN]);
+  const first = await page.locator('.deck-1 .deck-song strong').textContent();
+  expect(OWN).toContain(first);
+  await p.click('1.play');
+  await expect.poll(() => page.evaluate(() => window.app.meter.peaks[2])).toBeGreaterThan(0.05);
+  await p.step('Press Cue'); await p.click('1.cue');
+  await p.step('Pick another song');
+  await page.locator('.song').filter({ hasText: OWN.find((t) => t !== first)! }).click();
+  await p.click('2.load');
+  await p.step('Press Play on deck 2'); await p.click('2.play');
+  await p.step('Slide the crossfader');
+  await shot(page, 'own-songs-first-drill');
+  await p.crossfade(1); await p.won();
+});
+
+test('D1 the desk makes a quiet song of his as strong as a loud one while he has no Gain knob', async () => {
+  const { page } = run;
+  await bring();
+  await page.evaluate(() => window.app.lessons.open('3.2', 1));
+  await page.evaluate(() => { void window.app.lessons.start(); });
+  await page.waitForFunction(() => window.app.lessons.stage?.ready || window.app.lessons.stage?.problem, null, { timeout: 20_000 });
+  const decks = await page.evaluate(() => { const { engine } = window.app; return ([0, 1] as const).map((d) => ({ title: engine.decks[d].track!.title, loudness: engine.loudness(d) })); });
+  for (const d of decks) expect(OWN).toContain(d.title);
+  expect(decks[0]!.title).not.toBe(decks[1]!.title);
+  expect(Math.abs(decks[0]!.loudness - decks[1]!.loudness)).toBeLessThan(1);
+  await page.evaluate(() => window.app.home());
+});
+
+test('D1 the drills that need a practice song say why, and the card still fits at 1280x720', async () => {
+  const { page } = run;
+  await bring();
+  await page.evaluate(() => window.app.saveSettings({ openAll: true, latency: { [window.app.latencyKey]: 20 } }));
+  const wrong: string[] = [];
+  for (const drill of DRILLS.filter((d) => d.practice)) {
+    await page.evaluate((x) => window.app.lessons.open(x, 1), drill.id);
+    await expect(page.locator('.card')).toContainText(drill.practice!.why);
+    wrong.push(...await page.evaluate((x) => {
+      const card = document.querySelector('.card')!;
+      const edge = card.getBoundingClientRect();
+      return [...card.querySelectorAll('h2, p, .main')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < edge.top || b.bottom > edge.bottom; }).map((el) => `${x}: "${el.textContent}" does not fit in the card`);
+    }, drill.id));
+    if (drill.id === '8.1') await shot(page, 'own-songs-practice-note');
+  }
+  expect(wrong).toEqual([]);
+  await page.evaluate(() => window.app.home());
+});
+
+test('D1 "Learn with" in the settings brings the practice songs back, and his own again', async () => {
+  const { page } = run;
+  await bring();
+  const p = new Player(page);
+  const pick = async (name: string): Promise<void> => {
+    await p.button('Settings');
+    await page.getByRole('button', { name: 'Songs and stems' }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+    await shot(page, `learn-with-${name.toLowerCase().replace(' ', '-')}`);
+    await page.evaluate(() => { window.app.home(); window.app.lessons.open('1.3', 1); });
+    await p.button('Start');
+    await page.waitForFunction(() => window.app.lessons.stage?.ready, null, { timeout: 20_000 });
+  };
+  await pick('Practice songs');
+  expect((await titles()).length).toBeGreaterThan(5);
+  expect(OWN).not.toContain(await page.locator('.deck-1 .deck-song strong').textContent());
+  await page.evaluate(() => window.app.home());
+  await pick('My songs');
+  expect(OWN).toContain(await page.locator('.deck-1 .deck-song strong').textContent());
+  await page.evaluate(() => window.app.home());
+});

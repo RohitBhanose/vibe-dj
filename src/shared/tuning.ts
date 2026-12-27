@@ -100,3 +100,23 @@ export const CHAOS = {
 
 /** "Watch me": seconds until the drill comes back when the hands are finished without a result, or have not moved. */
 export const DEMO = { settle: 8, stuck: 90 } as const;
+
+/** His own songs in the drills. */
+export const OWN = {
+  /** With this many usable songs the practice songs leave the lists. */
+  enough: 4,
+  /** A drill needs this many beats: the first drop, some room after it, and the end that is looped. */
+  beats: 256,
+  slowest: 60,
+  fastest: 180,
+  /** How far two tempos may lie apart: when his hand has to match them, in a mix, and when they only follow each other. */
+  byHand: 0.04, mix: 0.06, apart: 0.12,
+  /** A song with this many others near its tempo can lead a drill. */
+  company: 3,
+  /** RMS of a practice song. While the desk has no Gain yet, his songs are brought to it. */
+  loudness: -14,
+  /** Its highest peak. */
+  peak: 0.62,
+  /** The most, in dB, that a drill turns everything down so that a quiet song of his can be brought up to the others. */
+  headroom: 8,
+} as const;

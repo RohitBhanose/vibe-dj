@@ -5,6 +5,7 @@ import type { Library } from '@/desk/library';
 import type { Judge } from '@/judge/judge';
 import { timeAt } from '@/shared/music';
 import { SKILLS, type DeckId, type Skill } from '@/shared/types';
+import { practiceId } from './cast';
 
 /** The parts of the app a lesson or a gig works with. The tests build the same thing without a screen. */
 export interface Booth { desk: Desk; engine: Engine; controls: Controls; library: Library; judge: Judge }
@@ -17,12 +18,12 @@ export interface PutOptions {
   /** Set the tempo to that of the other deck. */
   match?: boolean;
   gain?: number;
+  /** The drill has to know what happens inside the song, so it takes the practice song. */
+  known?: boolean;
 }
 
 /** He is only judged on what his desk already lets him control. */
 export const skillsAt = (level: number): Set<Skill> => new Set(level >= 4 ? SKILLS : (['beatmatch', 'tempo', 'phrasing', 'flow'] as Skill[]));
-
-export const practiceId = (slug: string): string => `practice-${slug}`;
 
 /** What a drill and a gig have in common: the booth, something to say, and an end. */
 export abstract class Scene {
@@ -55,6 +56,9 @@ export abstract class Scene {
   /** Stop listening. The desk keeps whatever is playing until the next scene clears it. */
   end(): void { this.over = true; for (const off of this.offs.splice(0)) off(); }
 
+  /** Practice songs join the list for as long as his own are too few for this. */
+  protected needSongs(count: number): void { this.library.ask(count); this.offs.push(() => this.library.ask(0)); }
+
   /** Put something back when this is over, however it ends. */
   atEnd(run: () => void): void { this.offs.push(run); }
 
@@ -66,17 +70,20 @@ export abstract class Scene {
     this.changed();
   }
 
+  /** The song that plays this part here. */
+  songFor(slug: string, _deck: DeckId): string { return practiceId(slug); }
+
   /** The deck the room is listening to. */
   get room(): DeckId { return this.judge.current ?? (this.engine.level(1) > this.engine.level(0) ? 1 : 0); }
 
   /** Puts a song on a deck as it comes out of its sleeve: no cues, flat mixer. */
   async putTrack(deck: DeckId, id: string, { beat = 0, play = false, match = false, gain }: PutOptions = {}): Promise<void> {
     const { engine, desk, library } = this;
-    if (!(await library.ready(id))) throw new Error('A practice song is missing. Close the app and open it again to make it new.');
+    if (!(await library.ready(id))) throw new Error('A song is missing. Close the app and open it again.');
     if (this.over) return;
     engine.eject(deck);
     engine.resetDeck(deck);
-    if (!(await desk.load(deck, id, { force: true, fresh: true }))) throw new Error('A practice song could not be loaded. Try the drill again.');
+    if (!(await desk.load(deck, id, { force: true, fresh: true }))) throw new Error('A song could not be loaded. Try the drill again.');
     if (this.over) return;
     if (beat !== 0) { const time = timeAt(engine.grid(deck)!, beat); engine.seek(deck, time); engine.setCue(deck, time); }
     if (gain !== undefined) engine.setKnob(deck, 'gain', gain);

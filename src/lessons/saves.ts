@@ -91,7 +91,7 @@ const tenSeconds: Drill = {
       yield* h.press(at(from, 'loop'));
       h.say('Now there is time to choose.');
       const on = h.engine.decks[from].track!.id;
-      yield* h.load(to, ['glass-garden', 'lift-the-lights', 'last-local'].find((x) => !on.endsWith(x))!);
+      yield* h.load(to, ['glass-garden', 'lift-the-lights', 'last-local'].find((x) => s.songFor(x, to) !== on)!);
       yield* syncOn(h, to);
       yield* h.pressOnLine(at(to, 'play'), from, 4, 2, AUDIO.startLead);
       h.say('And across, as if it had been planned.');
@@ -145,7 +145,7 @@ const lightsOut: Drill = {
 const planned = (s: Stage): string[] => { const { plan } = s.desk.settings; const order = orderOf(plan); return order.length >= SAVES.planSongs && PARTS.every((p) => plan[p].length > 0) ? order : []; };
 
 const planAndPace: Drill = {
-  id: '12.3', level: 12, title: 'Plan and pace', skills: ['flow'], library: true,
+  id: '12.3', level: 12, title: 'Plan and pace', skills: ['flow'], library: true, songs: SAVES.planSongs,
   why: 'A night is a story. It opens, it grows, it peaks, and somebody has to bring people home.',
   aim: (stars) => `Plan ${SAVES.planSongs} songs: an opening, a rise, a peak and a close. Then play them in that order, ${[0, 16, 32, 32][stars]} beats or more of each.${stars === 3 ? ' No detours.' : ''}`,
   steps: [
@@ -159,6 +159,7 @@ const planAndPace: Drill = {
     s.aimFor(SAVES.planSongs, s.by(2, 1, 0));
     s.endless = true;
     if (s.showing) { const { plan } = desk.settings; s.atEnd(() => { desk.setPlan(plan); desk.planOpen = false; }); }
+    if (s.library.filledUp) s.say(s.library.filledUp);
     let order: string[] = [];
     let place = -1;
     let since = 0;
@@ -208,9 +209,13 @@ const planAndPace: Drill = {
     const { desk, library } = s;
     h.say('Slow songs open, the big ones wait. Eight songs, four parts.');
     if (!desk.planOpen) yield* h.press('plan-open');
-    const songs = library.view('practice', '', 'bpm', false);
+    const own = library.preferOwn ? library.usable : [];
+    const fill = library.view('practice', '', 'bpm', false);
+    const all = [...own, ...(own.length < SAVES.planSongs ? fill.slice(0, own.length === 0 ? undefined : SAVES.planSongs - own.length) : [])].toSorted((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
+    // Eight of them, evenly from slow to fast.
+    const songs = Array.from({ length: SAVES.planSongs }, (_, i) => all[Math.round((i * (all.length - 1)) / (SAVES.planSongs - 1))]!);
     // Up to the peak by tempo, and a slower pair to say good night.
-    const story: Record<Part, number[]> = { opening: [1, 2], rise: [4, 6], peak: [10, 11], close: [8, 3] };
+    const story: Record<Part, number[]> = { opening: [0, 1], rise: [3, 4], peak: [6, 7], close: [5, 2] };
     for (const part of PARTS) for (const i of story[part]) {
       yield* h.reach('tracks');
       desk.browse({ selected: songs[i]!.id });
@@ -245,7 +250,7 @@ export function* repair(h: Hands, f: Fault): Script {
       const avoid = [engine.decks[0].track?.id, engine.decks[1].track?.id];
       // Under pressure, the nearest tempo is the safest song.
       const bpm = engine.bpm(other(f.deck)) ?? 120;
-      const song = [...s.library.tracks.values()].filter((t) => t.source.startsWith('practice:') && t.analysis?.grid.beatsPerBar === 4 && !avoid.includes(t.id))
+      const song = s.library.shown().filter((t) => t.analysis?.grid.beatsPerBar === 4 && !avoid.includes(t.id))
         .sort((a, b) => tempoGap(a.analysis!.grid.bpm, bpm) - tempoGap(b.analysis!.grid.bpm, bpm))[0]!;
       yield () => !s.desk.busy;
       yield* h.loadId(f.deck, song.id);

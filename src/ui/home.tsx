@@ -3,6 +3,7 @@ import { SKILL_NAMES } from '@/judge/coach';
 import {
   drillById, drillsOf, gigOf, gigOpen, LEVELS, levelComplete, levelOpen, nextUp, planSession, stageOpen, STAGES, starsOf, weekOf, WEEK_GOAL, type LevelInfo, type StageInfo,
 } from '@/lessons/curriculum';
+import { OWN } from '@/shared/tuning';
 import { SKILLS, type StarLevel } from '@/shared/types';
 import { useApp, useLibrary } from './app';
 import { Star, Stars } from './lesson-card';
@@ -107,6 +108,7 @@ const PLAN_NAMES = { free: 'Free play', replay: 'Look back at your best and weak
 
 function Today(): ReactNode {
   const app = useApp();
+  const library = useLibrary();
   const { lessons, progress } = app;
   const up = nextUp(progress);
   const first = Object.keys(progress.drills).length === 0;
@@ -127,6 +129,7 @@ function Today(): ReactNode {
         {up.kind === 'drill' && <button type="button" className="main large" autoFocus onClick={() => lessons.open(up.drill.id, up.stars)}>{first ? 'Make some sound' : 'Play it'}{!first && <Stars of={up.stars} size={15} />}</button>}
         {up.kind === 'gig' && <button type="button" className="main large" autoFocus onClick={() => { void lessons.openGig(up.gig); }}>Start the night</button>}
         {up.kind === 'done' && <><button type="button" className="main large" autoFocus onClick={() => app.open({ name: 'graduation' })}>Your big night</button><button type="button" className="soft large" onClick={() => app.open({ name: 'help', at: 'moving' })}>Where to go from here</button></>}
+        {first && library.usable.length < OWN.enough && <button type="button" className="soft large" onClick={() => app.openImport()}>Use my own songs</button>}
         {!first && (lessons.session
           ? <><button type="button" className="soft large" onClick={() => lessons.playStep()}>Carry on with the session</button><button type="button" className="plain" onClick={() => lessons.stopSession()}>End it</button></>
           : <button type="button" className="soft large" onClick={() => lessons.startSession()}>25-minute session</button>)}
@@ -151,6 +154,7 @@ export function Home(): ReactNode {
         <Week />
         {library.busy && <span className="busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
         <nav>
+          <button type="button" className="soft" title="Bring your own music. The drills use it from then on" onClick={() => app.openImport()}>Add songs</button>
           <button type="button" className="soft" title="The desk with everything you have unlocked" onClick={() => { void app.openDesk('free'); }}>Free play</button>
           <button type="button" className="soft" title="Every control at once, for exploring" onClick={() => { void app.openDesk('full'); }}>Full desk</button>
           {app.recordings.length > 0 && <button type="button" className="soft" onClick={() => app.show({ name: 'recordings' })}>Recordings</button>}

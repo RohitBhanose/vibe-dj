@@ -227,4 +227,5 @@ const transform: Drill = {
   },
 };
 
-export const SCRATCH: Drill[] = [baby, scribble, tear, chirp, transform];
+export const SCRATCH: Drill[] = [baby, scribble, tear, chirp, transform]
+  .map((d) => ({ ...d, practice: { all: true, why: 'It plays practice songs, because the app has to know exactly where their voices begin.' } }));

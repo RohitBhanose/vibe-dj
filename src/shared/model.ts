@@ -28,11 +28,13 @@ export interface Settings {
   samples: (string | null)[];
   /** The songs of his next night, in order. */
   plan: Plan;
+  /** Drills and lists use his own songs as soon as there are enough of them. */
+  ownSongs: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   output: 'split', mainDevice: '', previewDevice: '', curve: 'smooth', limiter: false, openAll: false, masterLevel: 0.5, previewLevel: 0.8,
-  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN,
+  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN, ownSongs: true,
 };
 
 export interface DrillRecord { stars: Stars; tries: number; lastPlayed: number }

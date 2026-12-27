@@ -128,7 +128,7 @@ export const FAULTS = Object.keys(KINDS) as FaultName[];
 /** Songs that are on neither deck and can be put on one at once. */
 function wrongFor(b: Booth, room: DeckId): string[] {
   const on = DECKS.map((d) => b.engine.decks[d].track?.id);
-  return [...b.library.tracks.values()].filter((t) => t.source.startsWith('practice:') && t.analysis && !on.includes(t.id) && t.id !== on[room]).map((t) => t.id);
+  return b.library.shown().filter((t) => t.analysis && !t.missing && !on.includes(t.id) && t.id !== on[room]).map((t) => t.id);
 }
 
 export interface ChaosHooks {

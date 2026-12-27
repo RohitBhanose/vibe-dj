@@ -48,6 +48,7 @@ export function* wheelTo(h: Hands, deck: DeckId, time: number): Script {
 
 const fixGrid: Drill = {
   id: '10.1', level: 10, title: 'Fix the grid', skills: ['beatmatch', 'phrasing'],
+  practice: { all: true, why: 'It plays a practice song, because only there the right answer is known for certain.' },
   why: 'Sync, loops and jumps all trust the beatgrid. When it is wrong, everything you press goes wrong with it.',
   aim: () => `This song has half its tempo and beat 1 in the wrong place. Repair it to within ${PREP.gridBpm} BPM and ${PREP.gridMs} ms, then mark it as checked.`,
   steps: [
@@ -110,7 +111,7 @@ const wanted = new WeakMap<Stage, Wanted>();
 
 /** Something to look for that a few songs of his collection have, but not most of them. */
 function ask(s: Stage, kind: 'bpm' | 'genre' | 'key', not: string | null): Wanted {
-  const songs = [...s.library.tracks.values()].filter((t) => t.analysis && !t.missing);
+  const songs = s.library.shown().filter((t) => t.analysis && !t.missing);
   let wish = wishFor(s.pick(songs.filter((t) => t.id !== not)), kind);
   // A request that half of the collection answers is no request.
   for (let i = 0; i < 12 && songs.filter((t) => wish.ok(t)).length > songs.length / 2; i++) wish = wishFor(s.pick(songs), i < 4 ? kind : 'bpm');
@@ -134,7 +135,7 @@ const findFast: Drill = {
     const { engine, desk } = s;
     const limit = s.by(25, 15, 10);
     s.aimFor(5, s.by(4, 3, 2));
-    if (![...s.library.tracks.values()].some((t) => t.analysis)) throw new Error('The songs are still being tuned. Try again in a minute.');
+    if (!s.library.shown().some((t) => t.analysis)) throw new Error('The songs are still being tuned. Try again in a minute.');
     desk.browse({ list: null, search: '', sort: 'title', down: false, selected: null });
     const kinds = s.shuffle(['bpm', 'genre', 'key', 'bpm'] as const);
     let round = 0, left = limit, last = engine.now();
@@ -159,7 +160,7 @@ const findFast: Drill = {
         // The clock waits while a song is on its way to the deck.
         if (!waiting && !desk.busy) left -= now - last;
         last = now;
-        if (!waiting && left <= 0) { const w = wanted.get(s)!; const fits = [...s.library.tracks.values()].find((t) => w.ok(t)); s.miss('too slow', `Time is up. ${fits?.title ?? 'A song'} would have done. Sort the list by what was asked, and look there first.`); later(); return; }
+        if (!waiting && left <= 0) { const w = wanted.get(s)!; const fits = s.library.shown().find((t) => w.ok(t)); s.miss('too slow', `Time is up. ${fits?.title ?? 'A song'} would have done. Sort the list by what was asked, and look there first.`); later(); return; }
         show();
       },
     };
@@ -176,11 +177,18 @@ const findFast: Drill = {
       yield* h.reach(by === 'genre' ? 'search' : `sort-${by}`);
       s.desk.browse(by === 'genre' ? { search: genre } : { sort: by, down: false });
       yield* h.wait_(0.4);
-      const song = [...s.library.tracks.values()].find((t) => w.ok(t))!;
+      const song = s.library.shown().find((t) => w.ok(t))!;
       yield* h.loadId(s.engine.decks[0].track ? 1 : 0, song.id);
       yield () => !wanted.has(s) || s.result !== null;
     }
   },
+};
+
+/** A rule that fits a few of the songs in the list, whatever he collects. */
+const aRule = (songs: Track[], around: number): string => {
+  const bpms = songs.flatMap((t) => t.analysis?.grid.bpm ?? []).sort((a, b) => a - b);
+  const middle = Math.round(bpms[Math.floor(bpms.length / 2)] ?? 120);
+  return `bpm ${middle - around}-${middle + around}`;
 };
 
 const crate: Drill = {
@@ -216,13 +224,13 @@ const crate: Drill = {
         const songs = (lists[0]?.trackIds ?? []).flatMap((id) => library.get(id) ?? []);
         const rated = songs.filter((t) => t.energy !== null).length;
         const folders = mine.filter((l) => l.kind === 'filter');
-        const full = folders.some((l) => { const rule = parseRule(l.rule); return !('error' in rule) && [...library.tracks.values()].some((t) => matches(rule, t)); });
+        const full = folders.some((l) => { const rule = parseRule(l.rule); return !('error' in rule) && library.shown().some((t) => matches(rule, t)); });
         const have = [lists.length > 0, songs.length >= 4, rated >= 3, full];
         const done = have.filter(Boolean).length;
         if (done !== s.count) { s.count = done; s.changed(); }
         s.at(Math.max(0, have.indexOf(false)));
         if (done === 4) { s.pass('One list packed, three songs weighed, and a folder that fills itself. It is all in your collection, ready for the weekend.'); return; }
-        if (folders.length > 0 && !full) tell(`No song fits the rule of ${folders[folders.length - 1]!.name}. Try a wider one, such as: bpm 110-125`);
+        if (folders.length > 0 && !full) tell(`No song fits the rule of ${folders[folders.length - 1]!.name}. Try this one: ${aRule(library.shown(), 5)}`);
         const left = limit - (engine.now() - begun);
         const call = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left)) % 60).padStart(2, '0')} left`;
         if (call !== s.call) { s.call = call; s.changed(); }
@@ -241,7 +249,7 @@ const crate: Drill = {
     const list = library.addList('Warm-up', 'list');
     yield* h.wait_(0.8);
     desk.browse({ sort: 'bpm', down: false });
-    const songs = library.view('practice', '', 'bpm', false).slice(0, 4);
+    const songs = library.view(library.ownOnly ? null : 'practice', '', 'bpm', false).slice(0, 4);
     h.say('Four songs, from slow to a little faster.');
     for (const song of songs) { yield* h.reach('tracks'); desk.browse({ selected: song.id }); yield* h.wait_(0.35); yield* h.reach('add-to-list'); library.addToList(list.id, [song.id]); yield* h.wait_(0.35); }
     desk.browse({ list: list.id });
@@ -250,7 +258,8 @@ const crate: Drill = {
     h.say('And a folder with a rule. New songs that fit will appear in it by themselves.');
     yield* h.reach('filter-add');
     yield* h.wait_(0.6);
-    library.addList('bpm 118-122', 'filter', 'bpm 118-122');
+    const rule = aRule(library.shown(), 2);
+    library.addList(rule, 'filter', rule);
     yield* h.wait_(0.5);
   },
 };

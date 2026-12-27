@@ -2,7 +2,7 @@ import type { Engine } from '@/audio/engine';
 import { mod } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
-import { practiceId, type Scene } from './scene';
+import type { Scene } from './scene';
 import type { Stage } from './stage';
 
 /** What the hands are waiting for. */
@@ -165,7 +165,7 @@ export class Hands {
   *glide(id: string, to: number, deck: DeckId, beats: number): Script { yield* this.move(id, to, (beats * 60) / this.engine.bpm(deck)!); }
 
   /** Pick a song in the list and put it on a deck. */
-  *load(deck: DeckId, slug: string): Script { yield* this.loadId(deck, practiceId(slug)); }
+  *load(deck: DeckId, slug: string): Script { yield* this.loadId(deck, this.s.songFor(slug, deck)); }
 
   *loadId(deck: DeckId, id: string): Script {
     this.at = 'tracks';
@@ -201,10 +201,13 @@ export class Hands {
   *keep(deck: DeckId, withinMs: number, done: (calm: number) => boolean): Script {
     const wheel = this.s.controls.get(`${deck + 1}.jog`);
     yield* this.reach(`${deck + 1}.jog`);
+    const { track } = this.engine.decks[deck];
     let good = this.engine.now();
     let last = 0;
     yield () => {
       const now = this.engine.now();
+      // The drill has already put on the next song.
+      if (this.engine.decks[deck].track !== track) return true;
       const offset = this.engine.beatOffsetMs(deck);
       if (offset === null) return false;
       if (Math.abs(offset) > withinMs) {

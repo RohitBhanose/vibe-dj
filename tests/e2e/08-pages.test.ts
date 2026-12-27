@@ -36,7 +36,7 @@ test('A5 the sound settings switch between Split, Speakers and two real devices,
   await page.getByRole('radio', { name: /^Speakers/ }).click();
   expect(await state()).toMatchObject({ output: 'speakers', saved: 'speakers' });
   // Without a preview there is nothing to try or to choose for it.
-  await expect(page.getByText('Your earphones')).toHaveCount(0);
+  await expect(page.getByText('Your earphones', { exact: true })).toHaveCount(0);
 
   await page.getByRole('radio', { name: /^Two outputs/ }).click();
   const room = page.getByLabel('The room plays on'), ear = page.getByLabel('Your earphones');

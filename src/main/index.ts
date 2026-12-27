@@ -101,7 +101,11 @@ function createWindow(): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   // The page may start itself again, after a backup was restored, and go nowhere else.
   win.webContents.on('will-navigate', (event) => { if (event.url !== win.webContents.getURL()) event.preventDefault(); });
-  win.once('ready-to-show', () => { if (!testing) win.maximize(); win.show(); });
+  win.once('ready-to-show', () => {
+    if (!testing) win.maximize();
+    // Test runs can stay out of the way while somebody works at the computer.
+    if (testing && process.env.VIBE_DJ_QUIET) win.showInactive(); else win.show();
+  });
   void win.loadURL(`app://vibe/${process.env.VIBE_DJ_PAGE ?? 'index.html'}`);
 }
 

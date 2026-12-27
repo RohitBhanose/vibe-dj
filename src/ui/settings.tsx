@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { KeyEditor } from '@/desk/editors';
 import { gigPassed } from '@/lessons/curriculum';
 import { SAMPLE_NAMES } from '@/pack/samples';
+import { OWN } from '@/shared/tuning';
 import type { CrossfaderCurve, OutputMode } from '@/shared/types';
 import { useApp, useDesk, useLibrary, type SettingsPage } from './app';
 import { Calibration } from './calibration';
@@ -123,6 +124,9 @@ function Music(): ReactNode {
     <>
       <Row name="Your songs" about={own.length === 0 ? 'Only the 12 practice songs so far. MP3, WAV, FLAC, M4A, AAC and OGG files work, and they stay where they are.' : `${own.length} of your own, ${checked} with a checked beatgrid, and 12 practice songs.`}>
         <button type="button" className="soft" onClick={() => app.openImport()}>Add songs</button>
+      </Row>
+      <Row name="Learn with" about={!app.settings.ownSongs ? 'The drills play the 12 practice songs, also when you have songs of your own.' : library.ownOnly ? `The drills play your own songs. ${library.usable.length} of ${own.length} fit. A few drills need a practice song and say why.` : `The drills use your songs once ${OWN.enough} of them fit: a steady tempo, four beats to the bar and about two minutes or more. So far ${library.usable.length === 0 ? 'none do' : library.usable.length === 1 ? 'one does' : `${library.usable.length} do`}.`}>
+        <Choice<'mine' | 'practice'> label="Learn with" value={app.settings.ownSongs ? 'mine' : 'practice'} options={[['mine', 'My songs'], ['practice', 'Practice songs']]} onChange={(v) => { void app.saveSettings({ ownSongs: v === 'mine' }); }} />
       </Row>
       <Row
         name="Stems" about={engine.kind === 'rough'

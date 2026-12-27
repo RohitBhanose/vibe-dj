@@ -43,7 +43,8 @@ test('E6 the music keeps its full speed when he works in another window or minim
   const inFront = await speed();
   for (const away of ['blur', 'minimize'] as const) {
     await app.evaluate(({ BrowserWindow }, what) => { BrowserWindow.getAllWindows()[0]![what](); }, away);
-    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFocused())).toBe(false);
+    // Windows takes a moment to hand the focus on.
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFocused())).toBe(false);
     await page.waitForTimeout(500);
     // Slowed down it takes five to six times as long.
     expect(await speed(), away).toBeLessThan(inFront * 2);

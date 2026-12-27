@@ -232,6 +232,7 @@ export function singsIn(slug: string, from: number, to: number): boolean {
 
 const noIntro: Drill = {
   id: '6.5', level: 6, title: 'No intro', skills: ['phrasing', 'flow'], technique: true,
+  practice: { all: false, why: 'Deck 2 plays a practice song, because the app has to know where its voice begins.' },
   why: 'Many Bollywood songs start with the voice at once. Loop a part without singing and you have an intro.',
   aim: (stars) => `Bring the new song in on an instrumental loop, for ${[0, 8, 16, 16][stars]} beats or more. Then let the loop go and slide across.`,
   steps: [
@@ -248,7 +249,7 @@ const noIntro: Drill = {
     await s.put(0, 'front-row-baraat', { beat: 128, play: true });
     engine.setCrossfader(0);
     const hand = async (): Promise<void> => {
-      await s.put(1, slug);
+      await s.put(1, slug, { known: true });
       // With help, cue 1 already stands where the drums play alone.
       if (s.stars === 1) engine.setHotCue(1, 0, timeAt(engine.grid(1)!, 32));
     };

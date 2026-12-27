@@ -11,6 +11,8 @@ export interface RuleState { ok: boolean; now: string }
 export interface Rule {
   code: string;
   text: string;
+  /** How many different songs it takes. */
+  songs?: number;
   /** Where it stands during the night. */
   state(run: GigRun): RuleState;
   /** Said when the night ends and the rule was not met. */
@@ -32,7 +34,7 @@ export interface Gig {
 }
 
 const songs = (atLeast: number): Rule => ({
-  code: 'too few songs', text: `Play ${atLeast} songs or more`,
+  code: 'too few songs', text: `Play ${atLeast} songs or more`, songs: atLeast,
   state: ({ log }) => ({ ok: log.tracks.size >= atLeast, now: `${log.tracks.size} of ${atLeast}` }),
   missed: ({ log }) => `The room heard ${log.tracks.size === 1 ? 'one song' : `${log.tracks.size} songs`}. This night needs at least ${atLeast}.`,
 });
@@ -137,6 +139,7 @@ export class GigRun extends Scene {
     engine.setCrossfader(0);
     judge.reset();
     judge.skills = skillsAt(gig.level);
+    this.needSongs(Math.max(...gig.rules.map((r) => r.songs ?? 0)));
     this.offs.push(judge.on('gap', ({ seconds }) => this.say(`${seconds.toFixed(1)} seconds of silence. Some people left the floor.`, 'warn')));
     if (gig.faults) {
       const mark = (kind: 'good' | 'bad' | 'info', title: string, detail: string): void => { this.log.moments.push({ time: engine.now(), kind, title, detail }); };
@@ -148,7 +151,7 @@ export class GigRun extends Scene {
       }, this.random, GIG.faultPause);
     }
     this.ready = true;
-    this.say('Load your first song on deck 1. The night starts with the first beat.');
+    this.say(`Load your first song on deck 1. The night starts with the first beat.${this.library.filledUp ? ` ${this.library.filledUp}` : ''}`);
     return Promise.resolve();
   }
 

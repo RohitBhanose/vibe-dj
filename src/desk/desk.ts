@@ -1,5 +1,7 @@
 import type { Engine } from '@/audio/engine';
 import { DEFAULT_SETTINGS, type PadSetup, type Settings } from '@/shared/model';
+import { trimKnob } from '@/shared/curves';
+import { OWN } from '@/shared/tuning';
 import { DECKS, other, type CrossfaderCurve, type DeckId, type Grid, type OutputMode, type Track, type TrackAudio } from '@/shared/types';
 import { actionName, comboName, keyMap, keyProblem, moveKey, resetKey, withoutKey, comboOf, type KeyLike } from '@/script/keys';
 import { Scripts, type Held } from '@/script/scripts';
@@ -82,6 +84,7 @@ export class Desk {
 
   constructor(readonly engine: Engine, readonly library: Library, private readonly source: Source, settings: Settings = DEFAULT_SETTINGS) {
     this.settings = settings;
+    library.preferOwn = settings.ownSongs;
     this.scripts = new Scripts(this);
     engine.on('act', ({ deck, name }) => { if (name === 'stop' && this.stale[deck]) void this.refresh(deck); });
     engine.on('change', ({ deck }) => { if (deck !== null) this.keepMarks(deck); this.changed(); });
@@ -132,6 +135,8 @@ export class Desk {
       this.ownMarks[deck] = '';
       this.stale[deck] = false;
       this.engine.load(deck, track, audio);
+      // Until he has a Gain knob, songs of every loudness come in equally strong.
+      if (!this.can('gain') && !found.source.startsWith('practice:') && found.analysis) this.engine.setKnob(deck, 'gain', trimKnob(OWN.loudness - found.analysis.loudness));
       this.ownMarks[deck] = this.marks(deck);
       if (found.analysis?.drifts && !options.fresh) this.tell(`${found.title} was played by hand, so its tempo drifts. Sync can slip. Listen and nudge.`);
       return true;
@@ -242,7 +247,7 @@ export class Desk {
 
   // ---- editors: beatgrid, custom pads, keys, plan
 
-  change(change: Partial<Settings>): void { this.settings = { ...this.settings, ...change }; this.host.save(this.settings); this.changed(); }
+  change(change: Partial<Settings>): void { this.settings = { ...this.settings, ...change }; this.library.preferOwn = this.settings.ownSongs; this.host.save(this.settings); this.changed(); }
 
   /** Open one of the editors in the place of the track list. The same button closes it. */
   openPanel(panel: Panel): void { const open = this.panel === panel; this.closePanel(); if (!open) this.panel = panel; this.changed(); }
