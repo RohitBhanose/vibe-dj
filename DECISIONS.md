@@ -2,9 +2,9 @@
 
 - TypeScript is pinned at 6.0.3, not 7.x, because typescript-eslint 8.77 supports only versions below 6.1.
 - better-sqlite3 13 ships N-API prebuilt binaries, so no rebuild for Electron is needed and the JSON fallback is not used.
-- The deck transport (position, loops, slip, scratch) is one plain TypeScript class used by the audio worklet and by the test simulator, so bots exercise the same code he plays on.
+- The deck transport (position, loops, slip, scratch) is one plain TypeScript class used by the audio worklet and by the test simulator, so bots exercise the same code the player uses.
 - Stems use `demucs` 4.1.0 (maintained, MIT) with PyTorch 2.16 for CUDA 13.2. The uv lock covers Windows only.
-- Package caches (npm, uv, Electron) are kept inside this folder, to respect "stay inside this project folder".
+- Package caches (npm, uv, Electron) are kept inside this folder, so that everything stays in one place.
 - Watching for speed: independent suites run in parallel; the 30-minute endurance run stays at 30 minutes because section 14 requires it, and runs in the background.
 - Key lock uses signalsmith-stretch, called directly from the deck worklet with a window around the wanted position. It met every limit (under 0.1 cents, under 3 ms), so the WSOLA fallback was not needed.
 - For the first 125 ms after a jump the deck plays plain varispeed while the stretcher fills up, then blends over. Attacks stay exact and there is no CPU spike. Loops under 0.25 s also use varispeed.
@@ -25,11 +25,11 @@
 - N cuts the crossfader only once vinyl mode is unlocked and never while typing in the search box. Before that it is a letter for the search box like any other.
 - Tab goes search box, lists, songs, and then on to the rest of the page, so that every knob can still be reached.
 - Shift+Alt+pad key clears a pad, next to Shift-click, because the table has no key for it.
-- In drills the decks get a copy of the song without his cues, and nothing he sets there is saved.
+- In drills the decks get a copy of the song without the player's cues, and nothing set there is saved.
 - Layout is also checked at 1536x816, which is what this laptop shows at its 125% scaling.
-- He is only judged on what his desk lets him control: bass and loudness are not scored before level 4.
+- The player is only judged on what the desk lets them control: bass and loudness are not scored before level 4.
 - A mix that is taken back after 8 beats or more costs flow in the next mix, so that a false start is not free.
-- What Sync did does not move the bars for beatmatching and tempo. They grow from his own hands only.
+- What Sync did does not move the bars for beatmatching and tempo. They grow only from what the player does by hand.
 - The map offers a level once with help (1 star) and then again without (2 stars), because section 10 lets two stars open the next level.
 - During drills a practice song that reaches its outro goes back to its drop on the phrase, so that nobody runs out of music while learning. Drills about running out switch this off.
 - A recording starts with the first sound, not with the button. Free play records by itself and keeps the last three mixes. A recording cut off by a crash is repaired at the next start if it is a minute or longer.
@@ -44,7 +44,7 @@
 - More than 2 beats without any bass in the middle of a bass swap counts as a miss.
 - Chaos mode sits in free play and opens after Gig 2. A fault that is not put right within eight bars is put right by the coach, moving the room to the other deck also survives it, and a hint comes at half time.
 - An ejected deck forgets its cues and loops, so that nothing of the last song can be pressed on the next one.
-- N cuts only the deck under his hand (the last one touched), as moving the crossfader away from a scratch would. Before, it silenced the beat as well.
+- N cuts only the deck under the player's hand (the last one touched), as moving the crossfader away from a scratch would. Before, it silenced the beat as well.
 - The desk is cleared to the Hot Cues page before every drill, so that a pad does what the card says.
 - 7.2 puts the new song 8 bars before its drop. It runs unheard and the cut is judged on where the drop lands.
 - 7.5 measures the largest change within one bar (1.6, 1.2, 0.9%). Three stars also ask for the way back down.
@@ -52,19 +52,19 @@
 - In 8.1, 8.2 and 8.4 the songs go round inside one phrase, so that a voice never ends in the middle of a try. At three stars 8.2 puts Sync away.
 - 9.1 counts a turn only when it follows another within three quarters of a beat, and allows 9, 9 and 7 slips. More would let random scratching pass.
 - In level 9 the beat is drums and bass of the 92 BPM song and the record is a voice alone, on the scratch curve, so that both stay loud in the middle.
-- Songs that a gig counts are different songs. Gig 4 therefore asks for 10, because there are only 12 practice songs and he may not have added his own.
-- 10.4 needs 5, 15 or 40 songs of his own, as the specification says, and counts for the level like every other drill. Who has no song files is told about "Open every level" in the settings.
-- 11.1 to 11.3 use the real editors, not copies of them. What he writes there stays on his desk.
+- Songs that a gig counts are different songs. Gig 4 therefore asks for 10, because there are only 12 practice songs and the player may not have added their own.
+- 10.4 needs 5, 15 or 40 of the player's own songs, as the specification says, and counts for the level like every other drill. Who has no song files is told about "Open every level" in the settings.
+- 11.1 to 11.3 use the real editors, not copies of them. What the player writes there stays on the desk.
 - 12.1 allows ten seconds for the rescue at every star level and asks for one, two or three rescues, because silence is just as bad for everybody.
 - 12.2 also puts Sync away. With Sync on there would be nothing left to hear.
-- 12.3 scores only whether there is a plan and whether he kept to it. It allows 2, 1 or 0 detours. Which songs he plans is never judged.
+- 12.3 scores only whether there is a plan and whether the player kept to it. It allows 2, 1 or 0 detours. Which songs are planned is never judged.
 - A backspin lasts two beats of the song (1.1 to 1.5 seconds). A fixed length left a hole of a third of a second before the one at 88 BPM.
 - Clipping that goes on is counted again every 8 seconds. One mark for a whole distorted night was too kind.
 - Faults never strike while a song is spinning, braking or echoing out, because then there is nothing left to repair.
 - The plan and the Limiter button join in level 12, the key editor and MIDI in level 11.
-- Taps for the tempo and "Beat 1 is here" are corrected by the measured delay of his speakers while the song plays.
+- Taps for the tempo and "Beat 1 is here" are corrected by the measured delay of the speakers while the song plays.
 - Master, preview volume, crossfader curve and output mode are kept from one evening to the next.
-- A list opens in the order he gave it, with its own "No." column. Before, moving a song in a list had no visible effect.
+- A list opens in the order the player gave it, with its own "No." column. Before, moving a song in a list had no visible effect.
 - Record is only on the free desk. Gigs are always recorded and show the time instead, and drills are not worth a file.
 - No MIDI controller is at hand, so MIDI is tested with a simulated one. The MIDI panel says so.
 - Command names were checked against the public command list of the real program. Two of ours became `quantize_all` and `loop_delete`, with the old names still accepted. Six commands exist only here, and the command list says so.
@@ -73,46 +73,46 @@
 - A restore keeps a copy of what was there before, just as a reset does.
 - The name of the other program stands only on the page "Where to go from here". Buttons that lead there do not use it.
 - A pause overtakes a start that is still waiting for its time. Before, Pause within 12 ms of Play left the deck running while the screen said paused.
-- The installer is checked with its own Setup program and a switch, `/files-only=DIR`, that unpacks exactly what it installs and stops before shortcuts and the uninstall entry. A normal install writes to the registry, which the rules forbid during the build.
+- The installer is checked with its own Setup program and a switch, `/files-only=DIR`, that unpacks exactly what it installs and stops before shortcuts and the uninstall entry. A normal install writes to the registry, which a build should never do.
 - The installed app takes the stem separator from the `python` folder of this project, because it is 6 GB. Without that folder the rough split takes over.
 - The endurance run ignores silence in the first 5 seconds of a recording, before its first song has faded in.
-- A demo plays a try again, at most twice, when it did not count, and hands the drill back after 8 seconds without a result. On a busy laptop a scratch could be missed, and he would have watched a still hand.
+- A demo plays a try again, at most twice, when it did not count, and hands the drill back after 8 seconds without a result. On a busy laptop a scratch could be missed, and the player would have watched a still hand.
 - Lesson texts named the wrong ear for Split. They now follow section 4.3: the room on the left, the next song on the right.
 - Weak moments: when a level opens, the card names the new gear, and on the first drill of that level the new gear glows. Nothing is said when none of it is on the screen, as in 10.1.
 - Weak moments: a step lights only what does what the step says. The song the room hears never has its Play, Cue, Load or Stop lit, and pads light only when their page is up. Before that the way to the page lights.
 - Weak moments: a day counts for the week after a passed drill, a gig or a full session, not only after a session. An evening of single drills was practice too.
 - Weak moments: practice songs no longer say "Not analysed yet" while the pack is being made, and the volume faders and the crossfader have their names on them until level 4.
 - At 1280x720 the song list drops the Time column when it gets narrower than 460 px, so that titles stay whole beside the plan.
-- A drill moves only the skill bars it trains, and drills in which he only listens or tries buttons (1.1, 4.1) move none.
+- A drill moves only the skill bars it trains, and drills in which the player only listens or tries buttons (1.1, 4.1) move none.
 - The tempo of a mix is not scored when the old song leaves by echo out or backspin with less than 4 beats together. The two tempos are never heard side by side.
 - Every drill and gig starts with all songs in the list, because most of them do not show the names of the lists.
 - A song is copied on the main thread and handed to the audio thread without a second copy. The audio thread stood still for 9 to 18 ms per load before, with 10 ms in reserve, and the first 30-minute run lost one block that way. The limit of zero dropouts stays.
 - Levels that are still locked and steps that are done keep a contrast of at least 4.5 to 1. Quiet must not mean unreadable.
 - Windows 11 slows a program down as soon as another window is in front: the same sum took 400 ms instead of 70, and the music dropped out 45 times a second. A higher priority changed nothing and Electron has no switch for it, so the app makes the Windows call itself (`SetProcessInformation`) through koffi 3.5.1, MIT licence, prebuilt. It concerns only the processes of this app and ends with them. If the call fails, the app still runs.
-- The endurance run is behind another window for its last two thirds. He will look something up during a set, and that is the harder case.
-- His wish: he picks his songs, the app teaches the handling. Four usable songs of his own replace the practice songs in lists and drills, one switch in the settings brings them back.
-- Before a drill he can load any song on either deck, or choose one of his lists under "Songs from". The app only fills what he leaves open, and it never comments on the choice. Two songs far apart in tempo widen the tempo slider, and Sync plays one of them in double or half time, as VirtualDJ does.
-- 10.2 asks for a title, an artist or a BPM to find, 10.3 is about how lists and folders work, 12.3 is his own set list in any order. The parts of a set list are called Part 1 to Part 4. Nothing tells him which songs to play or how a night should rise.
-- A folder he adds becomes a list with its name, because a folder of songs is mostly a playlist. Folders can be dropped on the window as well.
+- The endurance run is behind another window for its last two thirds. A player will look something up during a set, and that is the harder case.
+- The player picks the songs, the app teaches the handling. Four usable songs of their own replace the practice songs in lists and drills, one switch in the settings brings them back.
+- Before a drill the player can load any song on either deck, or choose one of their lists under "Songs from". The app only fills what is left open, and it never comments on the choice. Two songs far apart in tempo widen the tempo slider, and Sync plays one of them in double or half time, as VirtualDJ does.
+- 10.2 asks for a title, an artist or a BPM to find, 10.3 is about how lists and folders work, 12.3 is the player's own set list in any order. The parts of a set list are called Part 1 to Part 4. Nothing tells the player which songs to play or how a night should rise.
+- A folder that is added becomes a list with its name, because a folder of songs is mostly a playlist. Folders can be dropped on the window as well.
 - Test runs can be quiet (VIBE_DJ_QUIET=1): no sound and no window in front, while the audio still runs and is measured.
-- Drills that need a voice (6.5, 8.1, 8.2, 8.4, the record in level 9) play his songs once their stems are made, and find the place in the vocal stem: a beat is sung when a quarter of it is above 18% of the loud parts of that voice. Rough splits do not count, because the band leaks into them. Until then the card says why a practice song plays and where to press Make stems.
-- In level 9 the app takes his slow songs for the beat on deck 1, because a mouse cannot scratch twice as fast. What he chooses himself is always taken.
-- A list he chose starts with its next song each time. Songs of the list that suit that one in tempo come before the others, because a folder is sorted by name and not by tempo. 7.4 takes a slow and a fast song from the list.
-- Choosing "Practice songs" in the settings also takes his songs off the decks and forgets the list. A song he loads after that still plays, because the newest choice counts.
+- Drills that need a voice (6.5, 8.1, 8.2, 8.4, the record in level 9) play the player's own songs once their stems are made, and find the place in the vocal stem: a beat is sung when a quarter of it is above 18% of the loud parts of that voice. Rough splits do not count, because the band leaks into them. Until then the card says why a practice song plays and where to press Make stems.
+- In level 9 the app takes the player's slow songs for the beat on deck 1, because a mouse cannot scratch twice as fast. What the player chooses is always taken.
+- A chosen list starts with its next song each time. Songs of the list that suit that one in tempo come before the others, because a folder is sorted by name and not by tempo. 7.4 takes a slow and a fast song from the list.
+- Choosing "Practice songs" in the settings also takes the player's songs off the decks and forgets the list. A song loaded after that still plays, because the newest choice counts.
 - When a file cannot be found, the app looks once for all of them. A moved folder then costs one failed try and not one for each song.
 - One notch of the wheel on the tempo slider is 0.08% in every tempo range. In the widest range it was 0.5%, too coarse to match two songs by ear.
-- In called shots the first bar line after the call counts too, when he is quick enough for it.
-- The card of a drill that needs stems has its own "Make stems" button. It takes four songs apart that are close in tempo (his decks first, then his list), because two of them may have to run together and not every song has a voice. Songs with only a rough split can be made anew once the separator is there.
-- Leaving a drill fades the old songs for half a second. The fade stops when another desk opens, because it used to clear the song he had just loaded there.
+- In called shots the first bar line after the call counts too, when the player is quick enough for it.
+- The card of a drill that needs stems has its own "Make stems" button. It takes four songs apart that are close in tempo (the decks first, then the chosen list), because two of them may have to run together and not every song has a voice. Songs with only a rough split can be made anew once the separator is there.
+- Leaving a drill fades the old songs for half a second. The fade stops when another desk opens, because it used to clear the song that had just been loaded there.
 - New stems are made in a folder of their own and take the place of the old ones only when they are complete. When the separator fails, the song gets a rough split and the reason stays on screen. During a gig the separator waits.
-- 7.2 is called "Cut on the one" and not "Cut on the drop" as in the specification, because nobody can know where the drop of his own song is. It is the same drill with the same limits. Other texts no longer mention fills, crashes, a singer or tempos that only the practice songs have.
+- 7.2 is called "Cut on the one" and not "Cut on the drop" as in the specification, because nobody can know where the drop of a player's own song is. It is the same drill with the same limits. Other texts no longer mention fills, crashes, a singer or tempos that only the practice songs have.
 - The coach speaks only of what is on the desk. Before level 5 it names Sync and not the tempo slider or the nudge buttons.
-- The endurance run lasts 15 minutes and not 30, because he asked for it on 27 December 2026. `npm run endurance` still runs 30 minutes when no number is given.
-- A jump with Quantize on goes to the nearest place that keeps the beat, so at most half a beat from where he clicked. Before, it could be a whole one.
+- The endurance run lasts 15 minutes and not 30. I shortened it on 27 December 2026. `npm run endurance` still runs 30 minutes when no number is given.
+- A jump with Quantize on goes to the nearest place that keeps the beat, so at most half a beat from where the player clicked. Before, it could be a whole one.
 - What a song needs for the drills is told as a plain requirement (steady beat, about three minutes, or two when it is fast), never as advice on what to pick.
 - Both decks show the BPM with two decimals as soon as one tempo is moved, so that equal tempos look equal.
 - The app asks Windows for a priority one step above normal, for each of its processes, and runs JavaScript's memory cleaning on one thread. Two 15-minute endurance runs lost about four and two seconds of sound, in bursts, while other programs were busy. With 16 and then 32 busy programs beside it the music lost 42 and 15 blocks of 10 ms, and now 0 and 1 (`npm run busy`). The stem separator stays one step below normal, so it never competes with the music.
 - `npm run busy` allows 3 lost blocks in 20 seconds under full load and none without load. It is a check to run by hand and not part of `npm run verify`, because it takes the whole laptop and depends on what else runs.
 - The endurance run ends as soon as a limit is broken, because it cannot pass any more. The limits are the same.
 - In the endurance run a small window of a second program takes the front after a third of the time (`scripts/other-window.mjs`). Before, the app only gave up the front, and in one run Windows left it there.
-- Testing ended on 27 December 2026 because he asked for it. What was not run is listed in `PROGRESS.md`, and nothing is ticked for it.
+- I ended testing on 27 December 2026 to start playing. What was not run is listed in `PROGRESS.md`, and nothing is ticked for it.

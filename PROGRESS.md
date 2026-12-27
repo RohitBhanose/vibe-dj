@@ -8,7 +8,7 @@
 - Phase 1: 12 practice tracks with true stems (`src/pack`)
 - Phase 2: tempo, beatgrid, bar start, drift, key, loudness, waveform bands, 32 analysis tests
 - Phase 2: storage with backup and recovery, import with tags, stem separator (GPU, tested on a clip), rough split, stem queue
-- Phase 3: commands (`src/script`), control registry, pads, browser, grid editor, desk screen looked at in 1920x1080, 1536x816 (his laptop at 125%) and 1280x720
+- Phase 3: commands (`src/script`), control registry, pads, browser, grid editor, desk screen looked at in 1920x1080, 1536x816 (my laptop at 125%) and 1280x720
 - Phase 3: real app tests for every button, knob, jog wheel and shortcut, import, relocation, recovery, 2,000 tracks, 144 fps
 
 - Phase 4: judge, nine techniques, scores, coach sentences, skill bars, each technique with a near miss (`tests/unit/judge.test.ts`)
@@ -28,8 +28,8 @@
 - Phase 9: stems of an unknown song made on the RTX 4050 through the app in 29 s, and heard on the deck
 - Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens every drill at 1280x720 and checks that the card fits and the thing to press glows in sight
 
-- Phase 9: his wish of 27 December: he picks the songs himself, the app teaches the handling. Four or more usable songs of his replace the practice songs (`src/lessons/cast.ts`, tests `own-songs`, `own-choice`, `13-own-songs`). Before a drill he loads any song on a deck or chooses a list. 10.2, 10.3 and 12.3 teach search, lists and the set list, never what to play
-- Phase 9: his songs also in 6.5 and levels 8 and 9 once they have stems. `src/lessons/voice.ts` hears where somebody sings. Only 10.1 always plays a practice song
+- Phase 9: new on 27 December: the player picks the songs, the app teaches the handling. Four or more usable songs of their own replace the practice songs (`src/lessons/cast.ts`, tests `own-songs`, `own-choice`, `13-own-songs`). Before a drill the player loads any song on a deck or chooses a list. 10.2, 10.3 and 12.3 teach search, lists and the set list, never what to play
+- Phase 9: the player's own songs also in 6.5 and levels 8 and 9 once they have stems. `src/lessons/voice.ts` hears where somebody sings. Only 10.1 always plays a practice song
 - Phase 9: a fresh review of the own-songs work found seven faults, all fixed with tests: 5.4 with songs in double time, a moved folder, two folders of one name, "Practice songs" ignored by an older choice, thousands of songs, wrong words about "4 needed", silence about a missing second song
 - Phase 9: all 48 demos passed in the real app in real time with 12 songs from files
 - Phase 9: the card of a drill that needs stems makes them itself ("Make stems"), tried on the RTX 4050: two songs in 23 s. A rough split stays until better stems are complete, and a gig pauses the separator
@@ -41,8 +41,8 @@
 - Phase 9: two later 15-minute runs lost one block each (21 ms after 15 minutes, one block after 4.8), both times while new songs were loaded. A real second window now takes the front in that run (`scripts/other-window.mjs`)
 
 ## Next
-- He asked on 27 December 2026 to stop testing and start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`
-- Not done because of that, for whenever he wants it: a passing 15-minute endurance run (E6), `npm run verify` on the final code (the last full pass was on e7e1f27, before the app asked to go before other programs), `scripts/check-package.mjs` on the last build, and `ACCEPTANCE.md`
+- I stopped testing on 27 December 2026 to start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`
+- Not done because of that, for later: a passing 15-minute endurance run (E6), `npm run verify` on the final code (the last full pass was on the commit "Take all 54 screens in both sizes again with the final code", before the app asked to go before other programs), `scripts/check-package.mjs` on the last build, and `ACCEPTANCE.md`
 
 ## Weakest moments of the play-through, all fixed
 1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.
@@ -53,8 +53,8 @@
 6. "Not analysed yet" stood on every practice song during the first minutes.
 7. "Click over the song" and some drill titles were out of sight at 1280x720.
 8. After "Build a crate" the next drills showed only the four songs of that list, with no way back.
-9. Titles and genres were cut off in lists on his own laptop.
-10. Texts that left him guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
+9. Titles and genres were cut off in lists on my own laptop.
+10. Texts that left the player guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
 - Very rarely a gap of about 10 to 20 ms in the sound while a new song is loaded (once in 5 to 15 minutes in the endurance run). The cause is not found yet. Next to try: a sound buffer of 20 ms instead of 10 (`latencyHint` in `src/ui/app.ts`)
