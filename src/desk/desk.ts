@@ -128,6 +128,7 @@ export class Desk {
     this.changed();
     try {
       const { audio } = await this.source.load(found);
+      if (found.missing) void this.library.recheck();
       if (token !== this.tokens[deck]) return false;
       const none = (): null[] => Array.from({ length: 8 }, () => null);
       this.fresh[deck] = options.fresh ?? false;
@@ -142,6 +143,7 @@ export class Desk {
       return true;
     } catch (error) {
       if (token === this.tokens[deck]) this.tell(error instanceof Error ? error.message : String(error), 'warn');
+      if (!found.source.startsWith('practice:')) await this.library.recheck();
       return false;
     } finally {
       if (token === this.tokens[deck]) this.loading[deck] = null;

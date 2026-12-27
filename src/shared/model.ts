@@ -109,6 +109,8 @@ export interface VibeApi {
   pickFolder(): Promise<string[]>;
   /** The songs inside folders he dropped. Files stay as they are. */
   unfold(paths: string[]): Promise<string[]>;
+  /** Which of these files are not there any more. */
+  gone(paths: string[]): Promise<string[]>;
   importFiles(paths: string[]): Promise<ImportResult[]>;
   relocate(id: string): Promise<Track | null>;
   startRecording(name: string, gig: string | null): Promise<string>;
@@ -132,7 +134,7 @@ export interface VibeApi {
 }
 
 export const API_NAMES = [
-  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'unfold',
+  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'unfold', 'gone',
   'importFiles', 'relocate', 'startRecording', 'appendRecording', 'finishRecording', 'deleteRecording', 'exportRecording', 'pickSample',
   'stemStatus', 'separate', 'cancelSeparation', 'pauseSeparation', 'storeRoughStems', 'clearStems', 'saveBackup', 'restoreBackup', 'resetProgress', 'showDataFolder',
 ] as const satisfies readonly (keyof VibeApi)[];

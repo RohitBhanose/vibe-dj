@@ -1,3 +1,4 @@
+import type { Engine } from '@/audio/engine';
 import { trimKnob } from '@/shared/curves';
 import { matchRate } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
@@ -206,7 +207,7 @@ const matchTempo: Drill = {
     await s.put(1, 'lift-the-lights', { match: true });
     engine.setCrossfader(0.5);
     const same = engine.rate(1);
-    const gap = (): number => (engine.bpm(1)! / engine.bpm(0)! - 1) * 100;
+    const gap = (): number => ahead(engine) * 100;
     s.gauge = { label: 'Difference in tempo', unit: '%', within: limit, range: 5, digits: 2, ends: ['Deck 2 slower', 'Deck 2 faster'], read: () => (busy ? null : gap()) };
     let begun = 0, last = 0, since = 0;
     let busy = true, moved = false;
@@ -241,7 +242,7 @@ const matchTempo: Drill = {
       const round = s.count;
       yield* h.wait_(2);
       const { engine } = h;
-      const gap = engine.bpm(1)! / engine.bpm(0)! - 1;
+      const gap = ahead(engine);
       const goal = (engine.rate(1) / (1 + gap) - 1) * 100;
       h.say(gap > 0 ? 'Deck 2 runs away. Slider up, slower.' : 'Deck 2 falls behind. Slider down, faster.');
       yield* h.move('2.pitch', pitchAt(h, 1, goal - Math.sign(gap) * 0.7), 1.4);
@@ -311,6 +312,9 @@ const holdIt: Drill = {
     yield* h.keep(1, 5, () => s.result !== null);
   },
 };
+
+/** How much faster deck 2 runs than deck 1, as a share. Half and double the tempo keep the same beat. */
+const ahead = (engine: Engine): number => 1 / matchRate(engine.bpm(1)!, engine.bpm(0)!) - 1;
 
 /** The tempo of the other deck, set with the slider as he would. */
 export function* setTempo(h: Hands, deck: DeckId, seconds = 0.8): Script {

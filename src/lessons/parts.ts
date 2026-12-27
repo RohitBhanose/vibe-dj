@@ -23,7 +23,7 @@ function stay(s: Stage, deck: DeckId, from: number, size = 32): void {
 const missing = (s: Stage, deck: DeckId): StemName[] => STEMS.filter((x) => !s.engine.decks[deck].stems[x]);
 const ofBeat = (limit: number): string => (limit === 1 ? '1 beat' : `${limit} of a beat`);
 const ONE = 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Free play.';
-const TWO = 'It plays practice songs because fewer than two of your own have stems. Press Make stems for this list in Free play.';
+const TWO = 'It plays practice songs because two of your own need stems first. Press Make stems for this list in Free play.';
 
 /** A band on deck 1 and a singer on deck 2, his own when both can be. Returns the beats on which they stand. */
 async function duet(s: Stage, band: string, singer: string, beat: number): Promise<[number, number]> {

@@ -26,7 +26,7 @@ You choose the songs. VIBE DJ teaches you what to do with them.
 
 Your files stay where they are and are never changed. If you move one later, select it in the list and press **Find file**. Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
 
-**In the drills.** With 4 or more songs of about two minutes or longer with a steady beat, the drills play your songs instead of the practice songs. A song that stays out is listed with the reason. A few drills still need a practice song and say why.
+**In the drills.** The drills play your songs. With 4 or more of about two minutes or longer with a steady beat, the practice songs stay out. A song that stays out is listed with the reason. A few drills still need a practice song and say why.
 
 **Choose what a drill plays.** Before you press Start, load any song from the list on deck 1 or 2 with its **1** and **2** buttons, or pick one of your lists under **Songs from** on the drill card.
 

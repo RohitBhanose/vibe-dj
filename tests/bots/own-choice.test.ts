@@ -21,13 +21,15 @@ async function songs(id: string, stars: StarLevel, own: Track[], settings: Parti
 const CHOOSING = DRILLS.filter((d) => d.demo && !d.library && !d.practice?.all);
 /** It has a deck that only ever plays a practice song. */
 const fixed = (drill: string): boolean => { const { practice } = DRILLS.find((d) => d.id === drill)!; return practice !== undefined && !practice.stems; };
+/** Half as fast as the fastest. Their beats fall together, so for the ear there is no gap. */
+const HALF = song(50, 70, -10, 260);
 const id = (bpm: number): string => COLLECTION.find((t) => t.analysis!.grid.bpm === bpm)!.id;
 
 describe('songs he picked himself', () => {
   test.each(CHOOSING.map((d) => d.id))('%s plays the two songs he put on the decks, however far apart they are', async (drill) => {
-    for (const pair of [[id(92), id(124)], [id(140), id(97)], [id(120.02), id(118)]] as DeckSongs[]) {
+    for (const pair of [[id(92), id(124)], [id(140), id(97)], [id(120.02), id(118)], [HALF.id, id(140)], [id(140), HALF.id]] as DeckSongs[]) {
       for (const stars of [1, 3] as const) {
-        const [one, two] = await songs(drill, stars, COLLECTION, { deckSongs: pair });
+        const [one, two] = await songs(drill, stars, [...COLLECTION, HALF], { deckSongs: pair });
         expect(one[0], 'deck 1').toBe(pair[0]);
         // Some drills leave deck 2 to him.
         if (two.length > 0 && drill !== '1.1' && drill !== '12.1' && !fixed(drill)) expect(two[0], 'deck 2').toBe(pair[1]);
@@ -47,6 +49,18 @@ describe('songs he picked himself', () => {
     const list = [id(100), id(105), id(97), id(104.2), id(94)];
     const [one, two] = await songs('3.3', 1, COLLECTION, { songsFrom: 'mine-1' }, list);
     expect([one[0], two[0], one[1], two[1]]).toEqual(list.slice(0, 4));
+  });
+
+  test('the songs of a list that suit the first one in tempo come next, so that he need not sort a folder', async () => {
+    const list = [id(92), id(124), id(140), id(94), id(128)];
+    const [one, two] = await songs('5.4', 1, COLLECTION, { songsFrom: 'mine-1' }, list);
+    expect([one[0], two[0]]).toEqual([id(92), id(94)]);
+  });
+
+  test('the big jump goes from a slow song of his list to a fast one', async () => {
+    const list = [id(100), id(105), id(128), id(94)];
+    const [slow, fast] = await songs('7.4', 1, COLLECTION, { songsFrom: 'mine-1' }, list);
+    expect([slow[0], fast[0]]).toEqual([id(94), id(128)]);
   });
 
   test('a song that cannot carry a drill is left out, and a practice song may be chosen too', async () => {

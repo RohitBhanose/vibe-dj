@@ -342,11 +342,15 @@ export class App {
     const { library } = this;
     const ids = new Map([...library.tracks.values()].map((t) => [t.source, t.id]));
     const inOrder = paths.flatMap((p) => ids.get(p) ?? []);
-    const name = folderOf(paths);
-    if (inOrder.length === 0 || !name) return null;
-    const list = library.lists.find((l) => l.kind === 'list' && l.name === name) ?? library.addList(name, 'list');
+    const folder = folderOf(paths);
+    if (inOrder.length === 0 || !folder) return null;
+    // The same folder again fills up its own list. Another folder of the same name, such as "CD 1", gets a list of its own.
+    const same = library.lists.find((l) => l.kind === 'list' && l.trackIds.some((id) => inOrder.includes(id)) && (l.name === folder || l.name.startsWith(`${folder} (`)));
+    let name = folder;
+    for (let n = 2; !same && library.lists.some((l) => l.name === name); n++) name = `${folder} (${n})`;
+    const list = same ?? library.addList(name, 'list');
     library.addToList(list.id, inOrder);
-    return name;
+    return list.name;
   }
 
   /** The Record button. The desk remembers the last mixes by itself. This one is kept for good, from here to the next press. */

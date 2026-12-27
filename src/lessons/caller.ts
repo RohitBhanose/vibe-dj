@@ -36,7 +36,9 @@ export class Caller {
   hit(index: number, time: number): void {
     if (!this.called) return;
     const { s, plan } = this;
-    const off = this.beats(time);
+    let off = this.beats(time);
+    // He may be quick enough for a bar line that came sooner than the coach reckoned with. That is the next one as well.
+    if (off < -2) off += 4;
     if (index !== this.called.index) s.miss('wrong pad', plan.wrong(index, this.called.index));
     else if (Math.abs(off) > plan.limit) s.miss(off > 0 ? 'late' : 'early', `Right pad, ${Math.abs(off).toFixed(1)} beats too ${off > 0 ? 'late' : 'early'}. Press on the one, as the bar turns.`);
     else s.good(Math.abs(off) < 0.12 ? 'Dead on the one.' : 'Good hit.');

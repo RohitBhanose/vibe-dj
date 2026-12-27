@@ -83,8 +83,8 @@ function StarPicker(): ReactNode {
   );
 }
 
-/** Which songs the drill will play: his choice for each deck, and the list the rest comes from. */
-function Songs(): ReactNode {
+/** Which songs the drill will play: his choice for each deck, and the list the rest comes from. One line says what stands in the way. */
+function Songs({ note }: { note: string | undefined }): ReactNode {
   const app = useApp();
   const library = useLibrary();
   const { deckSongs, songsFrom } = app.settings;
@@ -100,11 +100,12 @@ function Songs(): ReactNode {
     return [{ deck, track, problem: barred(track) ?? (bare ? 'it has no stems yet' : null) }];
   });
   const problem = own.find((x) => x.problem !== null);
-  return (
+  const line = problem ? `${problem.track.title} cannot play here: ${problem.problem!}.` : note;
+  return (<>
+    {line && <p className="quiet">{line}</p>}
     <div className="songs-row">
       {own.length === 0 && <span className="quiet">Load the songs you want on the decks, or just press Start.</span>}
       {own.map(({ deck, track }) => <span key={deck} className={`pick deck-${deck + 1}`}><b>{deck + 1}</b><span>{track.title}</span><button type="button" aria-label={`Take ${track.title} off deck ${deck + 1}`} onClick={() => app.lessons.choose(deck, null)}>×</button></span>)}
-      {problem && <span className="quiet">{`${problem.track.title} cannot play here: ${problem.problem!}.`}</span>}
       {lists.length > 0 && (
         <label>Songs from <select value={lists.some((l) => l.id === songsFrom) ? songsFrom! : ''} onChange={(e) => { void app.saveSettings({ songsFrom: e.target.value || null }); }}>
           <option value="">all my songs</option>
@@ -112,7 +113,7 @@ function Songs(): ReactNode {
         </select></label>
       )}
     </div>
-  );
+  </>);
 }
 
 /** Beside the track list: what to do, how it is going, and what came of it. */
@@ -144,8 +145,7 @@ export function LessonCard(): ReactNode {
         <div className="brief-head"><h2>{lessons.shown ? 'Now you' : drill.title}</h2>{fresh && <NewGear level={drill.level} />}</div>
         <p className="why">{drill.why}</p>
         <p className="aim">{drill.aim(stars)}</p>
-        {note && <p className="quiet">{note}</p>}
-        {lessons.choosing && <Songs />}
+        {lessons.choosing ? <Songs note={note} /> : note && <p className="quiet">{note}</p>}
         <div className="brief-foot">
           <StarPicker />
           <div className="card-row">

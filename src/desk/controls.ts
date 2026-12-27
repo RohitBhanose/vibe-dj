@@ -69,7 +69,12 @@ export class Controls {
       for (const knob of KNOBS) slide(knob, knob, KNOB_LABELS[knob], () => state().knobs[knob], (v) => engine.setKnob(deck, knob, v), 0.5);
       button('pfl', 'pfl', 'PFL', () => engine.setPfl(deck, !state().pfl), () => state().pfl);
       // Down is faster, as on real decks, so 1 is the fastest end.
-      slide('pitch', 'pitch', 'Tempo', () => 0.5 + clamp(state().pitch / state().pitchRange, -1, 1) / 2, (v) => engine.setPitch(deck, (v - 0.5) * 2 * state().pitchRange), 0.5, 0.005);
+      this.add({
+        ...blank, id: `${n}.pitch`, deck, gear: 'pitch', label: 'Tempo', kind: 'slide', rest: 0.5,
+        get: () => 0.5 + clamp(state().pitch / state().pitchRange, -1, 1) / 2, set: (v) => engine.setPitch(deck, (v - 0.5) * 2 * state().pitchRange),
+        // One notch of the wheel is 0.08% in every range, so that a wide range can be set as exactly as a narrow one.
+        get step() { return 0.04 / state().pitchRange; },
+      });
       button('range', 'range', 'Tempo range', () => engine.setPitchRange(deck, state().pitchRange === 8 ? 16 : state().pitchRange === 16 ? 50 : 8));
       hold('nudge-', 'nudge', 'Nudge back', () => engine.nudge(deck, -1), () => engine.nudge(deck, 0));
       hold('nudge+', 'nudge', 'Nudge forward', () => engine.nudge(deck, 1), () => engine.nudge(deck, 0));

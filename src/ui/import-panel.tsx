@@ -10,7 +10,10 @@ export function InDrills({ library }: { library: Library }): ReactNode {
   const { length } = library.usable;
   return (
     <>
-      <p>{length >= OWN.enough ? `The drills now play your own songs. ${length} of ${own.length} fit.` : `${length === 0 ? 'None' : length} of your songs ${length === 1 ? 'fits' : 'fit'} the drills so far. ${OWN.enough} are needed.`}</p>
+      <p>{!library.preferOwn ? `${length} of your ${own.length} fit the drills. They play practice songs, as you chose in the settings under Learn with.`
+        : length >= OWN.enough ? `The drills now play your own songs. ${length} of ${own.length} fit.`
+          : length === 0 ? 'None of your songs fits the drills so far.'
+            : `${length} of your songs ${length === 1 ? 'fits' : 'fit'} the drills. With ${OWN.enough} the practice songs beside ${length === 1 ? 'it' : 'them'} go.`}</p>
       {out.length > 0 && <details className="unfit"><summary>{out.length === 1 ? 'One song stays out of the drills' : `${out.length} songs stay out of the drills`}</summary><ul className="quiet">{out.slice(0, 200).map((line, i) => <li key={i}>{line}</li>)}</ul></details>}
     </>
   );
@@ -39,7 +42,7 @@ export function ImportPanel(): ReactNode {
       <div className="sheet-card import" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
         <h2>Add your songs</h2>
         <p>Choose files or a whole folder, or drop them here. A folder also becomes a list with its name. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are.</p>
-        <p>{`With ${OWN.enough} or more of your songs, the drills play them instead of the practice songs. Best are songs of two minutes or longer with a steady beat.`}</p>
+        <p>{`The drills play your songs. With ${OWN.enough} or more, the practice songs stay out. Best are songs of two minutes or longer with a steady beat.`}</p>
         <p className="quiet">Downloads from Spotify, Apple Music, JioSaavn and other streaming apps are locked, so no DJ program can load them. Use songs you own as files.</p>
         {busy && <p role="status">{app.library.busy ? `${app.library.busy.label}, ${app.library.busy.done} of ${app.library.busy.total}` : 'Working'}</p>}
         {result && <p role="status" className="result">{result.added === 0 ? 'No new songs were added.' : result.added === 1 ? 'One song added.' : `${result.added} songs added.`}{result.list && ` The list “${result.list}” holds this folder.`}</p>}

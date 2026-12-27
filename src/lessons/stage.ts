@@ -168,7 +168,10 @@ export class Stage extends Scene {
   }
 
   /** Say why practice songs play although his have stems. */
-  noPart(): void { if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs.'); }
+  noPart(): void {
+    if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs.');
+    else if (this.hasStems) this.say('No two of your songs with stems are close enough in tempo, so it takes practice songs.');
+  }
 
   /**
    * A deck whose voice matters: his song with stems, standing on the beat that `find` gives, or else the practice song on

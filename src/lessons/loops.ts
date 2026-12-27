@@ -233,7 +233,7 @@ export function singsIn(slug: string, from: number, to: number): boolean {
 
 const noIntro: Drill = {
   id: '6.5', level: 6, title: 'No intro', skills: ['phrasing', 'flow'], technique: true,
-  practice: { all: false, stems: [1], why: 'Deck 2 plays a practice song because none of your own has stems yet. Press Make stems for this list in Full desk.' },
+  practice: { all: false, stems: [1], why: 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Full desk.' },
   why: 'Many Bollywood songs start with the voice at once. Loop a part without singing and you have an intro.',
   aim: (stars) => `Bring the new song in on an instrumental loop, for ${[0, 8, 16, 16][stars]} beats or more. Then let the loop go and slide across.`,
   steps: [

@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { unfit } from '@/desk/library';
-import { practiceNote } from '@/lessons/cast';
+import { Cast, practiceNote } from '@/lessons/cast';
 import { DRILLS } from '@/lessons/curriculum';
 import { SHOWING } from '@/lessons/hands';
+import { OWN } from '@/shared/tuning';
 import type { StarLevel, Track } from '@/shared/types';
 import { makeBench } from '../unit/bench';
 import { COLLECTION, song, sung } from './collection';
@@ -31,7 +32,7 @@ describe('his own songs in the drills', () => {
     expect(practice, [...on].join()).toBe(DRILLS.find((d) => d.id === id)!.practice?.all ? on.size : 0);
   });
 
-  test('only ten of the 48 drills need a practice song, none of them before level 6, and each says why', () => {
+  test('only ten of the 49 drills need a practice song, none of them before level 6, and each says why', () => {
     const need = DRILLS.filter((d) => d.practice);
     expect(Math.min(...need.map((d) => d.level))).toBe(6);
     for (const d of need) expect(d.practice!.why).toMatch(/because/);
@@ -72,7 +73,7 @@ describe('his own songs in the drills', () => {
     for (const id of ['8.2', '8.4']) expect([...await played(id, 2, COLLECTION, one)].every((t) => t.startsWith('practice-')), id).toBe(true);
     for (const id of ['8.1', '9.1', '6.5']) expect([...await played(id, 2, COLLECTION, one)], id).toContain('own-0');
     const note = (id: string, voices: typeof one): string | undefined => practiceNote(DRILLS.find((d) => d.id === id)!, makeBench(COLLECTION, voices).library);
-    expect(note('8.2', one)).toBe('It plays practice songs because fewer than two of your own have stems. Press Make stems for this list in Free play.');
+    expect(note('8.2', one)).toBe('It plays practice songs because two of your own need stems first. Press Make stems for this list in Free play.');
     expect([note('8.1', one), note('8.2', sung(COLLECTION.slice(0, 2)))]).toEqual([undefined, undefined]);
     for (const id of ['6.5', '8.1', '9.1']) expect(note(id, sung([])), id).toMatch(/Press Make stems for this list in (Free play|Full desk)\.$/);
     for (const d of DRILLS) if (d.practice) expect(d.practice.why.split(' ').length, d.id).toBeLessThanOrEqual(25);
@@ -129,6 +130,39 @@ describe('his own songs in the drills', () => {
     expect([...await played('3.2', 1, odd)].every((id) => id.startsWith('practice-'))).toBe(true);
     // He has pinned the beats of the drifting one himself, so now it can be trusted.
     expect(unfit({ ...odd[4]!, gridChecked: true })).toBeNull();
+  });
+
+  test('songs whose files moved while the app is open are found out at once, and the drill plays what is left', async () => {
+    const tries = async (gone: Track[]): Promise<{ on: Set<string>; failed: number }> => {
+      const on = new Set<string>();
+      let asked = 0;
+      expectPass(await playDrill('3.2', 1, undefined, SHOWING, {
+        showing: true, own: COLLECTION.map((t) => ({ ...t })),
+        prepare: (bench) => { for (const t of gone) bench.gone.add(t.source); const { load } = bench.desk; bench.desk.load = (deck, id, options) => { if (gone.some((t) => t.id === id)) asked++; return load.call(bench.desk, deck, id, options); }; },
+        look: (s) => { for (const d of [0, 1] as const) { const id = s.engine.decks[d].track?.id; if (id) on.add(id); } },
+      }));
+      return { on, failed: asked };
+    };
+    const all = await tries(COLLECTION);
+    expect([...all.on].every((id) => id.startsWith('practice-')), [...all.on].join()).toBe(true);
+    expect(all.failed).toBe(1);
+    const most = await tries(COLLECTION.slice(0, 14));
+    expect([...most.on].every((id) => COLLECTION.slice(14).some((t) => t.id === id)), [...most.on].join()).toBe(true);
+    expect(most.failed).toBeLessThanOrEqual(1);
+  });
+
+  test('a collection of 5,000 songs does not hold up the start of a drill', () => {
+    // How often it looks at a song tells more than the time it takes, which depends on the computer. Comparing every song with every other one takes 50 million looks.
+    let looks = 0;
+    const many = Array.from({ length: 5000 }, (_, i) => { const track = song(i, 80 + (i * 0.37) % 60, -9, 220); const { analysis } = track; return Object.defineProperty(track, 'analysis', { get: () => { looks++; return analysis; } }); });
+    const { library } = makeBench(many);
+    const cast = new Cast(library, () => 0.5, { limit: OWN.mix, alone: false });
+    looks = 0;
+    const ids = [cast.id('glass-garden', 0, null)];
+    ids.push(cast.id('lift-the-lights', 1, ids[0]!));
+    expect(looks).toBeLessThan(1_000_000);
+    const [a, b] = ids.map((x) => library.get(x)!.analysis!.grid.bpm);
+    expect(Math.abs(a! / b! - 1)).toBeLessThanOrEqual(OWN.mix * 1.07);
   });
 
   test('with four songs the practice songs leave the list, and one switch brings them back', () => {

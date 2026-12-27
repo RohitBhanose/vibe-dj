@@ -105,6 +105,14 @@ export class Library {
     return track;
   }
 
+  /** A whole folder can move, or a drive be unplugged, while the app is open. One look shows which songs are out of reach. */
+  async recheck(): Promise<void> {
+    const own = [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:'));
+    const gone = new Set(await this.bridge.call('gone', own.map((t) => t.source)));
+    for (const t of own) t.missing = gone.has(t.source);
+    this.emit();
+  }
+
   async flush(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;

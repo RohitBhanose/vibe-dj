@@ -30,6 +30,8 @@
 
 - Phase 9: his wish of 27 December: he picks the songs himself, the app teaches the handling. Four or more usable songs of his replace the practice songs (`src/lessons/cast.ts`, tests `own-songs`, `own-choice`, `13-own-songs`). Before a drill he loads any song on a deck or chooses a list. 10.2, 10.3 and 12.3 teach search, lists and the set list, never what to play
 - Phase 9: his songs also in 6.5 and levels 8 and 9 once they have stems. `src/lessons/voice.ts` hears where somebody sings. Only 10.1 always plays a practice song
+- Phase 9: a fresh review of the own-songs work found seven faults, all fixed with tests: 5.4 with songs in double time, a moved folder, two folders of one name, "Practice songs" ignored by an older choice, thousands of songs, wrong words about "4 needed", silence about a missing second song
+- Phase 9: all 48 demos passed in the real app in real time with 12 songs from files
 
 ## Next
 - Phase 9: `npm run dist`, `npm run verify` and the third 30-minute endurance run on the final code, then ACCEPTANCE.md

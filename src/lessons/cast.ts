@@ -34,7 +34,7 @@ export function practiceNote(drill: Drill, library: Library): string | undefined
   if (!practice?.stems) return practice?.why;
   if (withStems(library).length >= practice.stems.length) return undefined;
   const rough = library.stems.engine.kind === 'rough' && Object.values(library.stems.ready).includes('rough');
-  return rough ? 'It plays practice songs, because a rough split cannot show where a voice is. The README tells how to install the separator.' : practice.why;
+  return rough ? 'It plays practice songs, as a rough split cannot tell where the voice is. The README tells how to get real stems.' : practice.why;
 }
 
 /**
@@ -61,7 +61,7 @@ export class Cast {
     begun.add(deck);
     if (wished && wished.id !== beside) { roles.set(slug, wished.id); return wished.id; }
     if (known && known !== beside) return known;
-    this.group ??= this.rules.far && this.list().length === 0 ? this.spread(this.rules.far, slug) : this.gather();
+    this.group ??= this.rules.far ? this.spread(this.rules.far, slug) : this.gather();
     const { group } = this;
     if (group.length === 0) return practiceId(slug);
     const role = roles.get(slug);
@@ -119,7 +119,7 @@ export class Cast {
     return song?.analysis ? this.partner(song)?.id ?? null : null;
   }
 
-  /** The songs of the list he chose, in his order. Each drill goes on where the last one stopped. */
+  /** The songs of the list he chose, in his order. */
   private list(): Track[] {
     const { from } = this.wish;
     if (from === null || !this.library.lists.some((l) => l.id === from)) return [];
@@ -162,7 +162,8 @@ export class Cast {
 
   /** One of his slowest songs and one of his fastest. When he put one there himself, the other is far from it. */
   private spread([slow, fast]: [string, string], asked: string): Track[] {
-    const songs = [...this.songs].sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
+    const chosen = this.list();
+    const songs = [...chosen.length > 1 ? chosen : this.songs].sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
     const given = DECKS.map((d) => this.wished(d)).find((t) => t?.analysis);
     if (given) {
       const away = (t: Track): number => apart(t.analysis!.grid.bpm, given.analysis!.grid.bpm);
@@ -201,11 +202,17 @@ export class Cast {
     const chosen = this.list();
     const { calm } = this.rules;
     if (calm !== undefined) return this.slow(chosen.length > 0 ? chosen : this.songs, chosen.length > 0, calm);
-    if (chosen.length > 1) { const from = this.library.turn++ % chosen.length; return [...chosen.slice(from), ...chosen.slice(0, from)]; }
+    if (chosen.length > 1) {
+      // Each drill goes on where the last one stopped. Songs of the list that suit the tempo of the first come next, still in his order.
+      const from = this.library.turn++ % chosen.length;
+      const order = [...chosen.slice(from), ...chosen.slice(0, from)];
+      const lead = DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? order[0]!;
+      const suits = (t: Track): boolean => apart(t.analysis!.grid.bpm, lead.analysis!.grid.bpm) <= this.rules.limit;
+      return [...order.filter(suits), ...order.filter((t) => !suits(t))];
+    }
     const songs = [...new Set([...chosen, ...this.songs])];
     if (songs.length === 0) return [];
     const bpm = (t: Track): number => t.analysis!.grid.bpm;
-    const near = songs.map((c) => songs.filter((t) => t !== c && apart(bpm(t), bpm(c)) <= this.rules.limit));
     // What he put on a deck, or the only song of his list, leads. Otherwise any song that has enough company may lead, so that the drills do not always play the same ones.
     const own = this.leader ?? chosen[0] ?? DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? null;
     if (own) {
@@ -214,11 +221,26 @@ export class Cast {
       const next = this.partner(own) ?? others.sort((a, b) => apart(bpm(a), bpm(own)) - apart(bpm(b), bpm(own)))[0];
       return [own, ...close.length > 0 ? this.mixed(close) : next ? [next] : []];
     }
-    const most = Math.max(0, ...near.map((n) => n.length));
-    let leads = songs.filter((_, i) => near[i]!.length >= Math.min(most, OWN.company));
+    const company = this.company(songs);
+    const most = Math.max(...company.values());
+    let leads = songs.filter((t) => company.get(t)! >= Math.min(most, OWN.company));
     if (most === 0) leads = songs.filter((t) => this.rules.alone || this.partner(t));
     const lead = leads[Math.floor(this.random() * leads.length)];
-    return lead ? [lead, ...this.mixed(near[songs.indexOf(lead)]!)] : [];
+    return lead ? [lead, ...this.mixed(songs.filter((t) => t !== lead && apart(bpm(t), bpm(lead)) <= this.rules.limit))] : [];
+  }
+
+  /** How many others are close to each song in tempo. A collection can hold thousands, so this walks along the sorted tempos once. */
+  private company(songs: Track[]): Map<Track, number> {
+    const sorted = [...songs].sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
+    const bpms = sorted.map((t) => t.analysis!.grid.bpm);
+    const { limit } = this.rules;
+    let from = 0, to = 0;
+    return new Map(sorted.map((t, i) => {
+      const bpm = bpms[i]!;
+      while (bpm - bpms[from]! > limit * bpm) from++;
+      while (to < bpms.length && bpms[to]! - bpm <= limit * bpm) to++;
+      return [t, to - from - 1];
+    }));
   }
 
   private mixed(songs: Track[]): Track[] {

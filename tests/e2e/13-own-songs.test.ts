@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { DRILLS } from '@/lessons/curriculum';
@@ -139,7 +139,7 @@ test('D1 he puts his own choice on the decks before a drill, and the drill plays
   await expect(deck(1)).toHaveText('Deck 1 is empty');
   // A song that cannot carry a drill says why.
   await page.locator('.song').filter({ hasText: 'Jingle' }).locator('.deck-1').click();
-  await expect(page.locator('.songs-row')).toContainText('Jingle cannot play here: it is too short.');
+  await expect(page.locator('.card')).toContainText('Jingle cannot play here: it is too short.');
   await page.getByRole('button', { name: 'Take Jingle off deck 1' }).click();
   await page.evaluate(() => window.app.home());
 });
@@ -161,6 +161,48 @@ test('B2 D1 a folder he drops becomes a list, and a drill takes its songs from t
   await page.evaluate(() => { window.app.home(); void window.app.saveSettings({ songsFrom: null }); });
 });
 
+test('B2 two folders of the same name become two lists, and the same folder again fills up its own', async () => {
+  const { page } = run;
+  await bring();
+  const [here, there] = [1, 2].map((n) => join(dirname(files[0]!), `album ${n}`, 'CD 1'));
+  cpSync(files[0]!, join(here!, 'Sunset Road.wav'));
+  cpSync(files[1]!, join(there!, 'Late Train.wav'));
+  cpSync(files[2]!, join(there!, 'Rain Dance.wav'));
+  const add = (paths: string[]): Promise<string | null> => page.evaluate((x) => window.app.importSongs(x, true).then((r) => r.list), paths);
+  const holds = (name: string): Promise<number> => page.evaluate((x) => window.app.library.lists.find((l) => l.name === x)!.trackIds.length, name);
+  expect(await add([join(here!, 'Sunset Road.wav')])).toBe('CD 1');
+  expect(await add([join(there!, 'Late Train.wav')])).toBe('CD 1 (2)');
+  expect(await add(['Late Train.wav', 'Rain Dance.wav'].map((f) => join(there!, f)))).toBe('CD 1 (2)');
+  expect([await holds('CD 1'), await holds('CD 1 (2)')]).toEqual([1, 2]);
+  await page.evaluate(async (folder) => { const { library } = window.app; await library.remove([...library.tracks.values()].filter((t) => t.source.includes(folder)).map((t) => t.id)); await library.saveLists(library.lists.filter((l) => !l.name.startsWith('CD 1'))); }, 'album ');
+});
+
+test('B2 D1 his folder moves while the app is open: the drill starts with practice songs, and his come back with the folder', async () => {
+  const { page } = run;
+  await bring();
+  const folder = dirname(files[0]!);
+  const begin = async (): Promise<string | null> => {
+    await page.evaluate(() => { window.app.home(); window.app.lessons.open('1.3', 1); void window.app.lessons.start(); });
+    await page.waitForFunction(() => window.app.lessons.stage?.ready || window.app.lessons.stage?.problem, null, { timeout: 10_000 });
+    return page.locator('.deck-1 .deck-song strong').textContent();
+  };
+  expect(OWN).toContain(await begin());
+  await page.evaluate(() => window.app.home());
+  renameSync(folder, `${folder}-moved`);
+  try {
+    expect(await begin()).not.toMatch(new RegExp(OWN.join('|')));
+    await page.evaluate(() => window.app.openDesk('full'));
+    await expect(page.locator('.song.missing').first()).toContainText('File missing');
+    expect(await page.evaluate(() => [...window.app.library.tracks.values()].filter((t) => t.missing).map((t) => t.title).sort())).toEqual(['Jingle', ...OWN]);
+    // One look was enough to know it of all of them.
+    expect(run.errors.splice(0)).toEqual(['Failed to load resource: the server responded with a status of 404 (Not Found)']);
+  } finally { renameSync(`${folder}-moved`, folder); }
+  await page.evaluate(() => { const { desk, library } = window.app; return desk.load(0, [...library.tracks.values()].find((t) => t.title === 'Rain Dance')!.id); });
+  await expect(page.locator('.song.missing')).toHaveCount(0);
+  expect(OWN).toContain(await begin());
+  await page.evaluate(() => window.app.home());
+});
+
 test('D1 "Learn with" in the settings brings the practice songs back, and his own again', async () => {
   const { page } = run;
   await bring();
@@ -174,6 +216,8 @@ test('D1 "Learn with" in the settings brings the practice songs back, and his ow
     await p.button('Start');
     await page.waitForFunction(() => window.app.lessons.stage?.ready, null, { timeout: 20_000 });
   };
+  // The songs he had put on the decks step back as well.
+  await page.evaluate(() => { const { app } = window; const id = [...app.library.tracks.values()].find((t) => t.title === 'Rain Dance')!.id; return app.saveSettings({ deckSongs: [id, null] }); });
   await pick('Practice songs');
   expect((await titles()).length).toBeGreaterThan(5);
   expect(OWN).not.toContain(await page.locator('.deck-1 .deck-song strong').textContent());

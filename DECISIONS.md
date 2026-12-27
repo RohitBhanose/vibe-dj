@@ -97,3 +97,8 @@
 - Test runs can be quiet (VIBE_DJ_QUIET=1): no sound and no window in front, while the audio still runs and is measured.
 - Drills that need a voice (6.5, 8.1, 8.2, 8.4, the record in level 9) play his songs once their stems are made, and find the place in the vocal stem: a beat is sung when a quarter of it is above 18% of the loud parts of that voice. Rough splits do not count, because the band leaks into them. Until then the card says why a practice song plays and where to press Make stems.
 - In level 9 the app takes his slow songs for the beat on deck 1, because a mouse cannot scratch twice as fast. What he chooses himself is always taken.
+- A list he chose starts with its next song each time. Songs of the list that suit that one in tempo come before the others, because a folder is sorted by name and not by tempo. 7.4 takes a slow and a fast song from the list.
+- Choosing "Practice songs" in the settings also takes his songs off the decks and forgets the list. A song he loads after that still plays, because the newest choice counts.
+- When a file cannot be found, the app looks once for all of them. A moved folder then costs one failed try and not one for each song.
+- One notch of the wheel on the tempo slider is 0.08% in every tempo range. In the widest range it was 0.5%, too coarse to match two songs by ear.
+- In called shots the first bar line after the call counts too, when he is quick enough for it.
