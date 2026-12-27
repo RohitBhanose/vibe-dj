@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { unfit } from '@/desk/library';
-import { Cast, practiceNote } from '@/lessons/cast';
+import { Cast, practiceNote, toSplit } from '@/lessons/cast';
 import { DRILLS } from '@/lessons/curriculum';
 import { SHOWING } from '@/lessons/hands';
 import { OWN } from '@/shared/tuning';
@@ -73,10 +73,31 @@ describe('his own songs in the drills', () => {
     for (const id of ['8.2', '8.4']) expect([...await played(id, 2, COLLECTION, one)].every((t) => t.startsWith('practice-')), id).toBe(true);
     for (const id of ['8.1', '9.1', '6.5']) expect([...await played(id, 2, COLLECTION, one)], id).toContain('own-0');
     const note = (id: string, voices: typeof one): string | undefined => practiceNote(DRILLS.find((d) => d.id === id)!, makeBench(COLLECTION, voices).library);
-    expect(note('8.2', one)).toBe('It plays practice songs because two of your own need stems first. Press Make stems for this list in Free play.');
+    expect(note('8.2', one)).toBe('It plays practice songs because fewer than two of your own have stems.');
     expect([note('8.1', one), note('8.2', sung(COLLECTION.slice(0, 2)))]).toEqual([undefined, undefined]);
-    for (const id of ['6.5', '8.1', '9.1']) expect(note(id, sung([])), id).toMatch(/Press Make stems for this list in (Free play|Full desk)\.$/);
+    for (const id of ['6.5', '8.1', '9.1']) expect(note(id, sung([])), id).toBe('It plays a practice song because none of your own has stems yet.');
     for (const d of DRILLS) if (d.practice) expect(d.practice.why.split(' ').length, d.id).toBeLessThanOrEqual(25);
+  });
+
+  test('one press on the card takes the right songs apart, and with them the drill plays his own', async () => {
+    const bpm = (id: string): number => COLLECTION.find((t) => t.id === id)!.analysis!.grid.bpm;
+    const { library } = makeBench(COLLECTION);
+    const drill = (id: string) => DRILLS.find((d) => d.id === id)!;
+    const none = { deckSongs: [null, null] as [null, null], songsFrom: null };
+    // Two of them have to run together, so they are close in tempo.
+    const four = toSplit(drill('8.2'), library, none);
+    expect(four).toHaveLength(OWN.split);
+    expect(Math.max(...four.map(bpm)) / Math.min(...four.map(bpm)) - 1).toBeLessThan(OWN.mix);
+    const on = await played('8.2', 1, COLLECTION, sung(COLLECTION.filter((t) => four.includes(t.id))));
+    expect([...on].every((id) => four.includes(id)), [...on].join()).toBe(true);
+    // What he put on the decks himself goes first, then his list.
+    expect(toSplit(drill('8.2'), library, { ...none, deckSongs: ['own-3', 'own-17'] })).toEqual(['own-3', 'own-17']);
+    expect(toSplit(drill('8.1'), library, { ...none, deckSongs: ['own-3', 'own-17'] })).toEqual(['own-3']);
+    library.lists = [{ id: 'mine-1', name: 'Party', kind: 'list', trackIds: ['own-5', 'own-9', 'practice-last-local'], rule: '' }];
+    expect(toSplit(drill('8.2'), library, { ...none, songsFrom: 'mine-1' })).toEqual(['own-5', 'own-9']);
+    // Nothing is left to do for drills without stems, and once enough of his songs have them.
+    expect(toSplit(drill('3.1'), library, none)).toEqual([]);
+    expect(toSplit(drill('8.2'), makeBench(COLLECTION, sung(COLLECTION.slice(0, 2))).library, none)).toEqual([]);
   });
 
   test('a song of his in which no voice is found is not passed off as one that sings', async () => {
@@ -85,6 +106,16 @@ describe('his own songs in the drills', () => {
       const on = await played(id, 2, COLLECTION, silent);
       // 6.5 and 9.1 keep their other deck for him.
       expect([...on].filter((t) => t.startsWith('practice-')).length, id).toBe(id === '8.2' ? 2 : 1);
+    }
+  });
+
+  test('when he wants the practice songs, nothing is said about his own', async () => {
+    for (const ownSongs of [true, false]) {
+      const said = new Set<string>();
+      // Two songs with voices, too far apart in tempo to run together.
+      const pair = [song(1, 92, -9, 240), song(3, 124, -9, 240)];
+      expectPass(await playDrill('8.2', 1, undefined, SHOWING, { showing: true, own: pair, voices: sung(pair), settings: { ownSongs }, look: (s) => { if (s.line) said.add(s.line.text); } }));
+      expect([...said].some((t) => /your songs/i.test(t)), [...said].join(' | ')).toBe(false);
     }
   });
 

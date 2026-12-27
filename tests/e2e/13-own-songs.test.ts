@@ -113,6 +113,52 @@ test('D1 the drills that need a practice song say why, and the card still fits a
   await page.evaluate(() => window.app.home());
 });
 
+test('D1 one press on the card takes his songs apart, and then the practice song is no longer needed', async () => {
+  const { page } = run;
+  await bring();
+  // The separator itself has its own test. Here it finishes when it is told to.
+  await page.evaluate(() => {
+    const { loader } = window.app;
+    const made: string[] = [];
+    Object.assign(window, { made, real: loader.makeStems.bind(loader), finish: () => undefined });
+    loader.stems = { ...loader.stems, engine: { kind: 'gpu', device: 'test' } };
+    loader.makeStems = (track, progress) => { made.push(track.title); progress(0.4, ''); return new Promise((done) => { Object.assign(window, { finish: () => { loader.stems = { ...loader.stems, ready: { ...loader.stems.ready, [track.id]: 'separated' } }; done(); } }); }); };
+    window.app.lessons.open('8.1', 1);
+  });
+  await expect(page.locator('.card')).toContainText('It plays a practice song because none of your own has stems yet.');
+  await page.getByRole('button', { name: 'Make stems', exact: true }).click();
+  await expect(page.locator('.card')).toContainText(/Taking .+ apart, 40%\. 3 more to go\. You can start with practice songs meanwhile\./);
+  await shot(page, 'own-songs-making-stems');
+  // The first one is enough to begin, and the card goes on to tell how far the others are.
+  const finish = (): Promise<void> => page.evaluate(() => { (window as unknown as { finish(): void }).finish(); });
+  await finish();
+  await expect(page.locator('.card')).toContainText(/Taking .+ apart, 40%\. 2 more to go\. You can start already\./);
+  for (const left of [2, 1, 0]) { await finish(); await expect.poll(() => page.evaluate(() => window.app.stems.jobs.length)).toBe(left); }
+  await expect(page.locator('.card')).not.toContainText(/practice song|apart/);
+  await page.evaluate(async () => {
+    const { app, real } = window as unknown as { app: typeof window.app; real: typeof window.app.loader.makeStems };
+    app.stems.cancelAll(); app.loader.makeStems = real; await app.loader.refreshStems(); app.home();
+  });
+});
+
+test('D1 a song he loads right after leaving a drill that still sounds stays on its deck', async () => {
+  const { page } = run;
+  await bring();
+  await page.evaluate(() => { window.app.lessons.open('3.1', 1); void window.app.lessons.start(); });
+  await page.waitForFunction(() => window.app.lessons.stage?.ready, null, { timeout: 20_000 });
+  const after = await page.evaluate(async () => {
+    const { app } = window;
+    app.engine.play(0);
+    app.home();
+    app.lessons.open('3.2', 1);
+    await app.desk.load(0, [...app.library.tracks.values()].find((t) => t.title === 'Rain Dance')!.id, { fresh: true });
+    await new Promise((done) => { setTimeout(done, 900); });
+    return { title: app.engine.decks[0].track?.title, volume: app.engine.decks[0].volume };
+  });
+  expect(after).toEqual({ title: 'Rain Dance', volume: 1 });
+  await page.evaluate(() => { const { app } = window; app.home(); return app.saveSettings({ deckSongs: [null, null] }); });
+});
+
 test('D1 he puts his own choice on the decks before a drill, and the drill plays exactly those songs', async () => {
   const { page } = run;
   const p = new Player(page);

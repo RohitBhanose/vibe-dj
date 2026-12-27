@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -122,7 +122,8 @@ export class Stems {
     if (this.current) throw new Error('Another track is being separated.');
     if (this.idle) clearTimeout(this.idle);
     await this.start();
-    const out = join(this.cache, id);
+    // What the song already has stays until the new parts are complete.
+    const out = join(this.cache, `${id}.new`);
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, 'unfinished'), '');
@@ -133,13 +134,15 @@ export class Stems {
         this.current = { id, done, fail };
         this.child!.stdin.write(`${JSON.stringify({ cmd: 'separate', id, pcm: input, out })}\n`);
       });
-      rmSync(join(out, 'unfinished'), { force: true });
+      const place = join(this.cache, id);
+      rmSync(place, { recursive: true, force: true });
+      mkdirSync(place, { recursive: true });
+      for (const file of ['unfinished', ...readdirSync(out)]) copyFileSync(join(out, file), join(place, file));
+      rmSync(join(place, 'unfinished'), { force: true });
       this.trim(id);
-    } catch (error) {
-      rmSync(out, { recursive: true, force: true });
-      throw error;
     } finally {
-      rmSync(input, { force: true });
+      rmSync(out, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      rmSync(input, { force: true, maxRetries: 5, retryDelay: 100 });
       // Give the graphics memory back when nothing more comes.
       this.idle = setTimeout(() => this.stop(), IDLE_MS);
     }

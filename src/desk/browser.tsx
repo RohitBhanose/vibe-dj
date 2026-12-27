@@ -137,10 +137,10 @@ function Details({ track }: { track: Track }): ReactNode {
         {deck !== undefined
           ? <button type="button" className="soft" data-control="grid-open" onClick={() => desk.openGrid(deck)}>Edit beatgrid</button>
           : <p className="quiet">Load it to edit its beatgrid.</p>}
-        {desk.can('stems') && (ready
+        {desk.can('stems') && (ready && !job && !(ready === 'rough' && stems.lacks(track.id))
           ? <p className="quiet">{ready === 'true' ? 'Stems are built in.' : ready === 'rough' ? 'Stems ready, rough split.' : 'Stems ready.'}</p>
           : job ? <p className="quiet">{job.state === 'failed' ? job.note : `${job.state === 'working' ? `Making stems, ${Math.round(job.progress * 100)}%` : 'Waiting for stems'}. `}<button type="button" className="plain" onClick={() => stems.cancel(track.id)}>{job.state === 'failed' ? 'Dismiss' : 'Cancel'}</button></p>
-            : <button type="button" className="soft" onClick={() => stems.add([track.id])}>Make stems</button>)}
+            : <button type="button" className="soft" onClick={() => stems.add([track.id])}>{ready === 'rough' ? 'Make better stems' : 'Make stems'}</button>)}
         {library.lists.some((l) => l.kind === 'list') && (
           <select aria-label="Add to list" data-control="add-to-list" value="" onChange={(e) => library.addToList(e.target.value, [track.id])}>
             <option value="" disabled>Add to list</option>
@@ -205,7 +205,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
           <span className="count">{rows.length === 1 ? '1 song' : `${rows.length} songs`}</span>
           {library.busy && <span className="count busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
           {waiting.length > 0 && <span className="count busy" role="status">{stems.paused ? 'Stems wait until the gig is over' : `Making stems: ${waiting.length} to go, ${Math.round((waiting.find((j) => j.state === 'working')?.progress ?? 0) * 100)}%`} <button type="button" className="plain" onClick={() => stems.cancelAll()}>Cancel</button></span>}
-          {desk.can('stems') && !compact && waiting.length === 0 && rows.some((t) => !t.source.startsWith('practice:') && !app.loader.stems.ready[t.id]) && <button type="button" className="plain" onClick={() => stems.add(rows.map((t) => t.id))}>Make stems for this list</button>}
+          {desk.can('stems') && !compact && waiting.length === 0 && rows.some((t) => !t.source.startsWith('practice:') && stems.lacks(t.id)) && <button type="button" className="plain" onClick={() => stems.add(rows.map((t) => t.id))}>Make stems for this list</button>}
           {!compact && <span className="tools-end"><Press id="plan-open">Plan</Press><button type="button" className="soft" data-control="songs-add" onClick={() => app.openImport()}>Add songs</button></span>}
         </div>
         <div className="song-head" role="row">

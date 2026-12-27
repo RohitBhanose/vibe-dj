@@ -102,3 +102,9 @@
 - When a file cannot be found, the app looks once for all of them. A moved folder then costs one failed try and not one for each song.
 - One notch of the wheel on the tempo slider is 0.08% in every tempo range. In the widest range it was 0.5%, too coarse to match two songs by ear.
 - In called shots the first bar line after the call counts too, when he is quick enough for it.
+- The card of a drill that needs stems has its own "Make stems" button. It takes four songs apart that are close in tempo (his decks first, then his list), because two of them may have to run together and not every song has a voice. Songs with only a rough split can be made anew once the separator is there.
+- Leaving a drill fades the old songs for half a second. The fade stops when another desk opens, because it used to clear the song he had just loaded there.
+- New stems are made in a folder of their own and take the place of the old ones only when they are complete. When the separator fails, the song gets a rough split and the reason stays on screen. During a gig the separator waits.
+- 7.2 is called "Cut on the one" and not "Cut on the drop" as in the specification, because nobody can know where the drop of his own song is. It is the same drill with the same limits. Other texts no longer mention fills, crashes, a singer or tempos that only the practice songs have.
+- The coach speaks only of what is on the desk. Before level 5 it names Sync and not the tempo slider or the nudge buttons.
+- The endurance run lasts 15 minutes and not 30, because he asked for it on 27 December 2026. `npm run endurance` still runs 30 minutes when no number is given.

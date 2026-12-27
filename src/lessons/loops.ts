@@ -55,7 +55,7 @@ const markTheMap: Drill = {
     h.say('Eight bars, and the song turns the page. Press a pad as it turns.');
     for (let i = 0; i < 4; i++) {
       yield* h.pressAt(`1.pad${i + 1}`, 0, h.line(0, 32, 2));
-      h.say(['', 'The crash cymbal gives it away.', 'Count along: one bar, two bars, up to eight.', 'One more.', ''][i + 1]!);
+      h.say(['', 'Something often changes there. Listen for it.', 'Count along: one bar, two bars, up to eight.', 'One more.', ''][i + 1]!);
     }
   },
 };
@@ -143,7 +143,7 @@ function nearTheEnd(s: Stage, deck: DeckId, beats: number): void {
 const rescueOutro: Drill = {
   id: '6.3', level: 6, title: 'Rescue the outro', skills: ['flow', 'phrasing'], technique: true,
   why: 'The song is nearly over and the next one is not in yet. A loop buys you all the time you need.',
-  aim: (stars) => `The song ends in about 15 seconds. Loop it, and still make a blend of ${[0, 32, 48, 64][stars]} beats.${stars === 1 ? '' : ' Twice.'}`,
+  aim: (stars) => `The song is about to end. Loop it, and still make a blend of ${[0, 32, 48, 64][stars]} beats.${stars === 1 ? '' : ' Twice.'}`,
   steps: [
     { text: 'Loop the old song now, before it runs out. The loop keeps its drums going.', on: onOld('loop') },
     { text: 'Sync the new song and start it on the one.', on: onNew('sync', 'play') },
@@ -233,11 +233,11 @@ export function singsIn(slug: string, from: number, to: number): boolean {
 
 const noIntro: Drill = {
   id: '6.5', level: 6, title: 'No intro', skills: ['phrasing', 'flow'], technique: true,
-  practice: { all: false, stems: [1], why: 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Full desk.' },
+  practice: { all: false, stems: [1], why: 'It plays a practice song because none of your own has stems yet.' },
   why: 'Many Bollywood songs start with the voice at once. Loop a part without singing and you have an intro.',
   aim: (stars) => `Bring the new song in on an instrumental loop, for ${[0, 8, 16, 16][stars]} beats or more. Then let the loop go and slide across.`,
   steps: [
-    { text: 'Deck 2 starts on the voice. Find a part without singing. Cue 1 or Beatjump takes you there.', on: (s) => ['2.overview', ...pads(1, 'hotcues', 1)(s)] },
+    { text: 'Deck 2 stands on the voice. Find a part without singing: Beatjump, or Cue 1 with help.', on: (s) => ['2.overview', ...pads(1, 'hotcues', 1)(s)] },
     { text: 'Loop it there, 4 beats or more.', on: ['2.loop'] },
     { text: 'Sync, and start the loop on the one. It is your intro.', on: ['2.sync', '2.play', 'crossfader'] },
     { text: 'Leave the loop, and slide across while the song goes on.', on: ['2.loop', 'crossfader'] },
@@ -307,7 +307,7 @@ const noIntro: Drill = {
     };
   },
   *demo(h, s) {
-    h.say('This song starts on the voice. No room for a mix.');
+    h.say('Deck 2 stands on the voice. No room for a mix here.');
     yield* h.wait_(1.2);
     if (s.stars === 1) { h.say('Cue 1 stands where nobody sings.'); yield* h.hold('2.pad1', () => true); yield* h.wait_(0.3); } else {
       h.say(`Jump ${s.jump > 0 ? 'ahead' : 'back'} 32 beats, to where nobody sings.`);

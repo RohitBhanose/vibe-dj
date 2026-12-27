@@ -207,7 +207,7 @@ const setList: Drill = {
   },
   *demo(h, s) {
     const { desk, library } = s;
-    h.say('Plan opens your set list. Select a song, then press Add under a part.');
+    h.say('Plan opens your set list. Select a song, then press Add under a part. The order is yours, the hand only takes tempos that are easy to follow.');
     if (!desk.planOpen) yield* h.press('plan-open');
     const own = library.preferOwn ? library.usable : [];
     // By tempo only so that the demo's own mixes stay smooth.

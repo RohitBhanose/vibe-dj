@@ -4,7 +4,7 @@ import { DECKS, type StarLevel } from '@/shared/types';
 import { useFrame } from '@/desk/frame';
 import type { Gauge } from '@/lessons/types';
 import { gearText } from '@/desk/gear';
-import { barred, practiceNote, stemmed } from '@/lessons/cast';
+import { barred, practiceNote, stemmed, toSplit } from '@/lessons/cast';
 import { drillsOf, starsOf } from '@/lessons/curriculum';
 import { useApp, useDesk, useLibrary } from './app';
 import { useStems } from './hooks';
@@ -83,6 +83,9 @@ function StarPicker(): ReactNode {
   );
 }
 
+/** Titles of downloads can be long, and the card is small. */
+const brief = (title: string): string => (title.length > 34 ? `${title.slice(0, 32).trimEnd()}…` : title);
+
 /** Which songs the drill will play: his choice for each deck, and the list the rest comes from. One line says what stands in the way. */
 function Songs({ note }: { note: string | undefined }): ReactNode {
   const app = useApp();
@@ -100,9 +103,15 @@ function Songs({ note }: { note: string | undefined }): ReactNode {
     return [{ deck, track, problem: barred(track) ?? (bare ? 'it has no stems yet' : null) }];
   });
   const problem = own.find((x) => x.problem !== null);
-  const line = problem ? `${problem.track.title} cannot play here: ${problem.problem!}.` : note;
+  const refused = problem && `${brief(problem.track.title)} cannot play here: ${problem.problem!}.`;
+  const split = app.lessons.drill ? toSplit(app.lessons.drill, library, app.settings) : [];
+  const jobs = app.stems.jobs.filter((j) => j.state !== 'failed');
+  const busy = jobs.find((j) => j.state === 'working') ?? jobs[0];
+  const failed = app.stems.jobs.find((j) => j.state === 'failed' && split.includes(j.id));
+  const line = failed ? `${brief(failed.title)}: ${failed.note}` : refused ?? note;
   return (<>
-    {line && <p className="quiet">{line}</p>}
+    {problem && barred(problem.track) !== null ? <p className="quiet">{refused}</p> : needs.length > 0 && busy ? <p className="quiet" role="status">{`${busy.progress === 0 ? `Getting ready to take ${brief(busy.title)} apart.` : `Taking ${brief(busy.title)} apart, ${Math.round(busy.progress * 100)}%.`}${jobs.length > 1 ? ` ${jobs.length - 1} more to go.` : ''}${note ? ' You can start with practice songs meanwhile.' : ' You can start already.'}`}</p>
+      : line && <p className="quiet">{line}{split.length > 0 && <>{' '}<button type="button" className="plain" data-control="card-stems" title="Take a few of your songs apart into voice, drums, bass and melody, so that this drill can play them." onClick={() => app.stems.add(split)}>Make stems</button></>}</p>}
     <div className="songs-row">
       {own.length === 0 && <span className="quiet">Load the songs you want on the decks, or just press Start.</span>}
       {own.map(({ deck, track }) => <span key={deck} className={`pick deck-${deck + 1}`}><b>{deck + 1}</b><span>{track.title}</span><button type="button" aria-label={`Take ${track.title} off deck ${deck + 1}`} onClick={() => app.lessons.choose(deck, null)}>×</button></span>)}

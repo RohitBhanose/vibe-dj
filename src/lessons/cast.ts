@@ -33,8 +33,24 @@ export function practiceNote(drill: Drill, library: Library): string | undefined
   const { practice } = drill;
   if (!practice?.stems) return practice?.why;
   if (withStems(library).length >= practice.stems.length) return undefined;
-  const rough = library.stems.engine.kind === 'rough' && Object.values(library.stems.ready).includes('rough');
-  return rough ? 'It plays practice songs, as a rough split cannot tell where the voice is. The README tells how to get real stems.' : practice.why;
+  return library.stems.engine.kind === 'rough' ? 'It plays practice songs, as a rough split cannot tell where the voice is. The README tells how to get real stems.' : practice.why;
+}
+
+/**
+ * The songs to take apart so that this drill can play his own: the ones he put on its decks, or else a few from his list or
+ * his collection that are close in tempo, because two of them may have to run together and not every song has a voice.
+ */
+export function toSplit(drill: Drill, library: Library, { deckSongs, songsFrom }: { deckSongs: DeckSongs; songsFrom: string | null }): string[] {
+  const parts = drill.practice?.stems;
+  if (!parts || library.stems.engine.kind === 'rough') return [];
+  const bare = (songs: (Track | undefined)[]): Track[] => songs.flatMap((t) => (t && !t.source.startsWith('practice:') && barred(t) === null && !stemmed(library, t.id) ? [t] : []));
+  const wished = bare(parts.map((deck) => library.get(deckSongs[deck] ?? '')));
+  if (wished.length > 0) return wished.map((t) => t.id);
+  if (withStems(library).length >= parts.length) return [];
+  const listed = bare(library.lists.some((l) => l.id === songsFrom) ? library.view(songsFrom, '', 'order', false) : []);
+  const pool = listed.length > 0 ? listed : bare(library.usable);
+  const lead = (withStems(library)[0] ?? pool[0])?.analysis?.grid.bpm ?? 0;
+  return pool.sort((a, b) => apart(a.analysis!.grid.bpm, lead) - apart(b.analysis!.grid.bpm, lead)).slice(0, OWN.split).map((t) => t.id);
 }
 
 /**
@@ -164,7 +180,7 @@ export class Cast {
   private spread([slow, fast]: [string, string], asked: string): Track[] {
     const chosen = this.list();
     const songs = [...chosen.length > 1 ? chosen : this.songs].sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
-    const given = DECKS.map((d) => this.wished(d)).find((t) => t?.analysis);
+    const given = DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? (chosen.length === 1 ? chosen[0] : undefined);
     if (given) {
       const away = (t: Track): number => apart(t.analysis!.grid.bpm, given.analysis!.grid.bpm);
       const other = songs.filter((t) => t !== given).sort((a, b) => away(b) - away(a))[0];

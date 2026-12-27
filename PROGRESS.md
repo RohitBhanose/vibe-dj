@@ -32,9 +32,11 @@
 - Phase 9: his songs also in 6.5 and levels 8 and 9 once they have stems. `src/lessons/voice.ts` hears where somebody sings. Only 10.1 always plays a practice song
 - Phase 9: a fresh review of the own-songs work found seven faults, all fixed with tests: 5.4 with songs in double time, a moved folder, two folders of one name, "Practice songs" ignored by an older choice, thousands of songs, wrong words about "4 needed", silence about a missing second song
 - Phase 9: all 48 demos passed in the real app in real time with 12 songs from files
+- Phase 9: the card of a drill that needs stems makes them itself ("Make stems"), tried on the RTX 4050: two songs in 23 s. A rough split stays until better stems are complete, and a gig pauses the separator
+- Phase 9: every text compared with what the app does (second review). Texts that only fitted the practice songs are gone, the coach speaks only of what is on the desk
 
 ## Next
-- Phase 9: `npm run dist`, `npm run verify` and the third 30-minute endurance run on the final code, then ACCEPTANCE.md
+- Phase 9: `npm run dist`, `npm run verify` and the endurance run on the final code (15 minutes, as he asked), then ACCEPTANCE.md
 
 ## Weakest moments of the play-through, all fixed
 1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.

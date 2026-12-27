@@ -157,4 +157,25 @@ describe('B5 the stem queue', () => {
     queue.cancelAll();
     expect([queue.jobs.length, bridge.cancelled]).toEqual([0, 1]);
   });
+  test('a separator that fails leaves its reason, and the rough split it made instead reaches the deck', async () => {
+    const { desk, library } = makeBench([own('a')]);
+    const loader = { stems: { engine: { kind: 'gpu' }, ready: {} as Record<string, string> }, makeStems: () => { loader.stems.ready.a = 'rough'; return Promise.reject(new Error('Out of memory')); } };
+    const queue = new StemQueue(library, loader as never, desk, { cancel: () => Promise.resolve(), pause: () => Promise.resolve() });
+    await desk.load(0, 'a', { force: true });
+    const seen: number[] = [];
+    desk.refresh = (deck) => { seen.push(deck); return Promise.resolve(); };
+    queue.add(['a']); await settle();
+    expect(queue.jobs).toMatchObject([{ id: 'a', state: 'failed', note: 'Out of memory' }]);
+    expect(seen).toEqual([0]);
+    expect(queue.lacks('a')).toBe(true);
+  });
+  test('a rough split can be made anew once the separator is there, and not before', () => {
+    const { desk, library } = makeBench([own('a'), own('b')]);
+    const loader = { stems: { engine: { kind: 'rough' }, ready: { a: 'rough', b: 'separated' } }, makeStems: () => new Promise<void>(() => undefined) };
+    const queue = new StemQueue(library, loader as never, desk, { cancel: () => Promise.resolve(), pause: () => Promise.resolve() });
+    expect(queue.add(['a', 'b'])).toBe(0);
+    loader.stems.engine.kind = 'gpu';
+    expect(queue.add(['a', 'b'])).toBe(1);
+    expect(queue.jobs.map((j) => j.id)).toEqual(['a']);
+  });
 });

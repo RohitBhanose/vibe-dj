@@ -18,12 +18,14 @@ const formsOf = (list: ((v: { n: string; m: string; name: string }) => string)[]
 const said = (text: string, list: ((v: { n: string; m: string; name: string }) => string)[]): boolean => formsOf(list).some((form) => form.test(text));
 
 /** What the sentence should be about, worked out here a second time from the numbers. */
-function about({ scores, measures: m }: Noted): { kind: 'praise' } | { kind: 'problem'; keys: string[]; number: RegExp } {
+function about({ scores, measures: m }: Noted, level: number): { kind: 'praise' } | { kind: 'problem'; keys: string[]; number: RegExp } {
   if (m.bars && m.bars[0] !== m.bars[1] && m.overlapBeats > 4) return { kind: 'problem', keys: ['bars'], number: new RegExp(`${m.bars[0]}|${m.bars[1]}`) };
   const known = SKILLS.filter((s) => scores[s] !== null);
   const low = Math.min(...known.map((s) => scores[s]!));
   if (low >= 85) return { kind: 'praise' };
   const keys = known.filter((s) => scores[s] === low).flatMap((s) => {
+    // The nudge buttons and the tempo slider come with level 5. Until then he has Sync.
+    if (level < 5 && (s === 'beatmatch' || s === 'tempo')) return `${s} by sync`;
     if (s === 'beatmatch') return m.signedMs! >= 0 ? 'beatmatch early' : 'beatmatch late';
     if (s === 'tempo') return m.tempoGap! > 0 ? 'tempo faster' : 'tempo slower';
     if (s === 'phrasing') return m.phraseBeats! > 0 ? 'phrasing early' : 'phrasing late';
@@ -58,15 +60,16 @@ describe('D6 the coach after every transition', () => {
     expect(transitions.length).toBeGreaterThanOrEqual(8);
     expect(run.log.timeline(0).transitions).toHaveLength(transitions.length);
     transitions.forEach((t, i) => {
-      const what = about(t);
+      const what = about(t, run.gig.level);
       const list = what.kind === 'praise' ? Object.values(PRAISE).flat() : what.keys.flatMap((k) => PROBLEMS[k]!);
       expect(said(t.sentence, list), `${t.sentence} should be about ${JSON.stringify(what)} ${JSON.stringify(t.scores)}`).toBe(true);
       if (what.kind === 'problem') expect(t.sentence).toMatch(what.number);
       expect(t.sentence).not.toMatch(/undefined|NaN|null|Infinity/);
+      if (run.gig.level < 5) expect(t.sentence).not.toMatch(/nudge|tempo slider|preview ear|PFL|\bloop\b/i);
       expect(t.sentence).not.toBe(transitions[i - 1]?.sentence);
     });
     // Rough mixes and good ones are both in there, so both kinds of sentence were checked.
-    expect(new Set(transitions.map((t) => about(t).kind)).size).toBe(2);
+    expect(new Set(transitions.map((t) => about(t, run.gig.level).kind)).size).toBe(2);
   });
 });
 

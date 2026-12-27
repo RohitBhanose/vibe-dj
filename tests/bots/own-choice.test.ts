@@ -63,6 +63,10 @@ describe('songs he picked himself', () => {
     expect([slow[0], fast[0]]).toEqual([id(94), id(128)]);
   });
 
+  test('a list with a single song that fits is played as well, also in the big jump', async () => {
+    for (const drill of ['3.1', '7.4', '5.4']) expect((await songs(drill, 1, COLLECTION, { songsFrom: 'mine-1' }, [id(110.5)])).flat(), drill).toContain(id(110.5));
+  });
+
   test('a song that cannot carry a drill is left out, and a practice song may be chosen too', async () => {
     const drifting = song(90, 121, -9, 220); drifting.analysis = { ...drifting.analysis!, drifts: true };
     const [one] = await songs('3.1', 1, [...COLLECTION, drifting], { deckSongs: ['own-90', null] });

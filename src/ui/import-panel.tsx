@@ -42,7 +42,7 @@ export function ImportPanel(): ReactNode {
       <div className="sheet-card import" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
         <h2>Add your songs</h2>
         <p>Choose files or a whole folder, or drop them here. A folder also becomes a list with its name. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are.</p>
-        <p>{`The drills play your songs. With ${OWN.enough} or more, the practice songs stay out. Best are songs of two minutes or longer with a steady beat.`}</p>
+        <p>{`The drills play your songs. With ${OWN.enough} or more, the practice songs stay out. Best are songs with a steady beat that run about three minutes or longer.`}</p>
         <p className="quiet">Downloads from Spotify, Apple Music, JioSaavn and other streaming apps are locked, so no DJ program can load them. Use songs you own as files.</p>
         {busy && <p role="status">{app.library.busy ? `${app.library.busy.label}, ${app.library.busy.done} of ${app.library.busy.total}` : 'Working'}</p>}
         {result && <p role="status" className="result">{result.added === 0 ? 'No new songs were added.' : result.added === 1 ? 'One song added.' : `${result.added} songs added.`}{result.list && ` The list “${result.list}” holds this folder.`}</p>}

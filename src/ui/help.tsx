@@ -74,7 +74,7 @@ const MOUSE: { title: string; rows: Entry[] }[] = [
   { title: 'Your own songs', rows: [
     ['Add songs', 'On the map. At the start it also says Use my own songs. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are. Downloads from streaming apps are locked.'],
     ['Add a folder', 'You also get a list with the name of the folder.'],
-    ['In the drills', 'With 4 or more songs of about two minutes or longer and a steady beat, the drills play yours. A song that stays out is listed with the reason.'],
+    ['In the drills', 'The drills play your songs. With 4 or more that have a steady beat and run about three minutes or longer, the practice songs stay out. A song that stays out is listed with the reason.'],
     ['Choose what a drill plays', 'Before you press Start, load any song from the list with its 1 or 2 button, or pick one of your lists under Songs from on the drill card.'],
     ['Learn with', 'In Settings, under Songs and stems. It switches between your songs and the practice songs.'],
   ] },

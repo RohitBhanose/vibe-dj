@@ -18,7 +18,7 @@ const twoRooms: Drill = {
   why: 'Your left ear hears the room, your right ear hears the next song. This is what headphones are for.',
   aim: (stars) => `Switch to Split, listen to deck 2 with PFL, and line it up within ${[0, 40, 25, 15][stars]} ms for 8 beats, while the crowd hears nothing of it.${stars === 1 ? '' : ' Twice.'}`,
   steps: [
-    { text: 'Press Output until it says Split. Now each ear has a job.', on: ['output'] },
+    { text: 'Press Speakers under the faders until it says Split. Now each ear has a job.', on: ['output'] },
     { text: 'Press PFL on deck 2. It means "listen before the fader": only your right ear gets it.', on: ['2.pfl'] },
     { text: 'Start deck 2 on the one of deck 1. The crossfader stays where it is.', on: ['2.play'] },
     { text: 'Push or hold back deck 2 with its jog wheel until both kicks are one, and keep them there.', on: ['2.jog', '2.nudge-', '2.nudge+'] },

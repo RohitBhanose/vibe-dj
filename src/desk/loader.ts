@@ -4,6 +4,8 @@ import type { StemStatus, VibeBridge } from '@/shared/model';
 import { STEMS, type Analysis, type AudioPart, type BeatsPerBar, type StemName, type Track, type TrackAudio, type Waveform } from '@/shared/types';
 
 const SAMPLE_RATE = 44100;
+/** The words of an error, without what the bridge puts in front of them. */
+export const said = (error: unknown): string => (error instanceof Error ? error.message.replace(/^Error invoking remote method '\w+': (Error: )?/, '') : String(error));
 type Request = WorkerRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
 
 /** A few workers, so that importing a folder uses the machine without taking it over. */
@@ -98,7 +100,7 @@ export class Loader {
     } catch (error) {
       const missing = error instanceof Error && error.message === 'missing';
       throw new Error(missing
-        ? `${track.title} is not where it was. Use "Find file" in the track details to show where it moved.`
+        ? `${track.title} is not where it was. On the Full desk, click it and press "Find file" to show where it moved.`
         : `${track.title} could not be read. The file is damaged or not really music. Copy it again from where you got it.`, { cause: error });
     }
     const left = buffer.getChannelData(0);
@@ -147,6 +149,7 @@ export class Loader {
 
   /** Make stems with the real separator, or roughly when it is not there. */
   async makeStems(track: Track, progress: (p: number, note: string) => void): Promise<void> {
+    let failed = '';
     const { left, right } = await this.song(track);
     if (this.stems.engine.kind !== 'rough') {
       const pcm = new Int16Array(left.length * 2);
@@ -159,6 +162,7 @@ export class Loader {
         return;
       } catch (error) {
         if (String(error).includes('Cancelled')) throw error;
+        failed = said(error);
         progress(0, 'The separator did not work for this song, so it gets a rough split.');
       } finally { off(); }
     }
@@ -167,5 +171,6 @@ export class Loader {
     const files = Object.fromEntries(parts.map((p) => [p.stem, wavFile(p.channels as Int16Array[])])) as Record<StemName, Uint8Array>;
     await this.bridge.call('storeRoughStems', track.id, files);
     await this.refreshStems();
+    if (failed) throw new Error(`The separator did not work for it, so it has a rough split. ${failed}`);
   }
 }

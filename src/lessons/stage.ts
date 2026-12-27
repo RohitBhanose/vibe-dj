@@ -169,8 +169,8 @@ export class Stage extends Scene {
 
   /** Say why practice songs play although his have stems. */
   noPart(): void {
-    if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs.');
-    else if (this.hasStems) this.say('No two of your songs with stems are close enough in tempo, so it takes practice songs.');
+    if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs. Make stems of more songs on the Full desk.');
+    else if (this.library.preferOwn && this.hasStems) this.say('No two of your songs with stems are close enough in tempo, so it takes practice songs.');
   }
 
   /**

@@ -236,4 +236,4 @@ const transform: Drill = {
 };
 
 export const SCRATCH: Drill[] = [baby, scribble, tear, chirp, transform]
-  .map((d) => ({ ...d, calm: CALM, practice: { all: false, stems: [1], why: 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Free play.' } }));
+  .map((d) => ({ ...d, calm: CALM, practice: { all: false, stems: [1], why: 'It plays a practice song because none of your own has stems yet.' } }));

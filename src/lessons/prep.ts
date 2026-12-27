@@ -313,7 +313,7 @@ export const prepped = (t: Track): boolean => t.gridChecked && t.hotCues.filter(
 
 const prepOwn: Drill = {
   id: '10.4', level: 10, library: true, title: 'Prep your own', skills: ['flow'],
-  why: 'From here on you play your own music. An hour of work at home is worth more than any trick on the night.',
+  why: 'A song is ready when its grid is right and its cues are set. An hour at home beats any trick.',
   aim: (stars) => `Get ${[0, 5, 15, 40][stars]} of your own songs ready: a beatgrid you have checked, and at least 2 hot cues in each. What you did before counts.`,
   steps: [
     { text: 'Press Add songs and choose files or a folder.', on: ['songs-add'] },

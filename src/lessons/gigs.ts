@@ -123,7 +123,7 @@ export class GigRun extends Scene {
   readonly minutes: number;
   /** What goes wrong tonight, on the nights when something does. */
   chaos: Chaos | null = null;
-  private readonly coach = new Coach();
+  private readonly coach = new Coach((gear) => this.desk.can(gear));
 
   constructor(booth: Booth, readonly gig: Gig, options: { random?: () => number; minutes?: number } = {}) {
     super(booth, options.random);

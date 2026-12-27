@@ -1,7 +1,8 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { mod, formatTime, PHRASE_BARS } from '@/shared/music';
-import { EFFECTS, type DeckId } from '@/shared/types';
+import { EFFECTS, type DeckId, type Track } from '@/shared/types';
 import { useApp, useDesk } from '@/ui/app';
+import { useStems } from '@/ui/hooks';
 import { OverviewPainter } from './draw';
 import { fit, useFrame } from './frame';
 import { openPages, padViews } from './pads';
@@ -106,6 +107,15 @@ function Tempo({ deck }: { deck: DeckId }): ReactNode {
   );
 }
 
+/** The pads of this page need stems, so the way to them is right here. */
+function NoStems({ track }: { track: Track }): ReactNode {
+  const stems = useStems();
+  const job = stems.jobs.find((j) => j.id === track.id);
+  if (!stems.lacks(track.id)) return <p className="pad-note">The stems are ready. They join when this deck stops.</p>;
+  if (job && job.state !== 'failed') return <p className="pad-note">{job.state === 'working' ? `Taking this song apart, ${Math.round(job.progress * 100)}%.` : 'This song waits to be taken apart.'}</p>;
+  return <p className="pad-note">{job ? job.note : 'This song has no stems yet.'} <button type="button" className="plain" onClick={() => stems.add([track.id])}>Make stems</button></p>;
+}
+
 function Pads({ deck }: { deck: DeckId }): ReactNode {
   const desk = useDesk();
   const n = deck + 1;
@@ -131,7 +141,7 @@ function Pads({ deck }: { deck: DeckId }): ReactNode {
           <Press id={`${n}.padpage`} className="small">›</Press>
         </div>
       )}
-      {needsStems && <p className="pad-note">This song has no stems yet. Choose Make stems in the track details, or load a practice track.</p>}
+      {needsStems && <NoStems track={desk.engine.decks[deck].track!} />}
       <div className={`pad-grid ${views.length === 1 ? 'one' : ''}`}>
         {views.map((v, i) => (
           <button

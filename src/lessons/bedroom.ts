@@ -233,7 +233,7 @@ const feelThePhrase: Drill = {
   id: '2.2', level: 2, title: 'Feel the phrase', skills: ['phrasing'],
   why: 'Songs move in circles of 8 bars. When the circle comes home, something changes. That is where mixes begin.',
   aim: (stars) => `Tap Space when a new phrase begins. 4 hits within ${['', '1 beat', '0.6 of a beat', '0.4 of a beat'][stars]}.`,
-  steps: [{ text: 'Count 8 bars. Listen for the fill at the end, then tap Space as the new phrase starts.', on: ['waves', '1.counter', 'tap'] }],
+  steps: [{ text: 'Count 8 bars, four beats each. Tap Space as the new phrase starts. Something often changes there.', on: ['waves', '1.counter', 'tap'] }],
   hide: (stars) => (stars >= 2 ? ['waves', 'counter'] : []),
   async play(s) {
     const { engine } = s;
@@ -256,7 +256,7 @@ const feelThePhrase: Drill = {
     };
   },
   *demo(h, s) {
-    h.say('Eight bars make a phrase. Hear the fill at the end? The tap comes right after it.');
+    h.say('Eight bars make a phrase. Count them, and tap as the next one begins.');
     yield* tapAlong(h, s, 32, 4);
   },
 };

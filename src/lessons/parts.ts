@@ -22,8 +22,8 @@ function stay(s: Stage, deck: DeckId, from: number, size = 32): void {
 }
 const missing = (s: Stage, deck: DeckId): StemName[] => STEMS.filter((x) => !s.engine.decks[deck].stems[x]);
 const ofBeat = (limit: number): string => (limit === 1 ? '1 beat' : `${limit} of a beat`);
-const ONE = 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Free play.';
-const TWO = 'It plays practice songs because two of your own need stems first. Press Make stems for this list in Free play.';
+const ONE = 'It plays a practice song because none of your own has stems yet.';
+const TWO = 'It plays practice songs because fewer than two of your own have stems.';
 
 /** A band on deck 1 and a singer on deck 2, his own when both can be. Returns the beats on which they stand. */
 async function duet(s: Stage, band: string, singer: string, beat: number): Promise<[number, number]> {
@@ -77,9 +77,9 @@ const dropVocal: Drill = {
         const beats = held(time);
         const off = wrap(engine.beat(0, time)!, 4);
         out = null;
-        if (beats < 6.4) s.miss('too short', `The voice was gone for ${beatsText(beats)}. Leave the hole open for 8, long enough to miss her.`);
+        if (beats < 6.4) s.miss('too short', `The voice was gone for ${beatsText(beats)}. Leave the hole open for 8, long enough to miss the voice.`);
         else if (beats > 9.6) s.miss('too long', `The voice was gone for ${beatsText(beats)}. After 8 the room starts to wonder what broke.`);
-        else if (Math.abs(off) > limit) s.miss('off the one', `She came back ${Math.abs(off).toFixed(1)} beats ${off > 0 ? 'after' : 'before'} the one. Count one, two, three, four, and press on the next one.`);
+        else if (Math.abs(off) > limit) s.miss('off the one', `The voice came back ${Math.abs(off).toFixed(1)} beats ${off > 0 ? 'after' : 'before'} the one. Count one, two, three, four, and press on the next one.`);
         else s.good(['', 'Gone, and back on the one.', 'Twice. They are singing.', 'Three times. The room is a choir.'][Math.min(3, s.count + 1)]!);
       },
       tick() {
@@ -94,7 +94,7 @@ const dropVocal: Drill = {
         if (held(engine.now()) > 14) {
           out = null;
           engine.setStem(0, 'vocal', true);
-          s.miss('too long', 'More than three bars without her. She is back. Give it another try, 8 beats this time.');
+          s.miss('too long', 'More than three bars without the voice. It is back now. Give it another try, 8 beats this time.');
           return;
         }
         s.at(out !== null ? 2 : s.desk.padPage[0] === 'stems' ? 1 : 0);
@@ -157,20 +157,20 @@ const borrowVoice: Drill = {
         const had = held;
         held = 0; lost = 0;
         show();
-        if (borrowed) s.miss('apart', `After ${beatsText(had)} the two were ${Math.round(apart)} ms apart, and she stumbled over the drums. Keep them within 20.`);
+        if (borrowed) s.miss('apart', `After ${beatsText(had)} the two were ${Math.round(apart)} ms apart, and the voice stumbled over the drums. Keep them within 20.`);
         else s.miss('let go', `The borrowed voice lasted ${beatsText(had)}. Hold it for ${need}.`);
       },
     };
   },
   *demo(h, s) {
     yield* padPage(h, 0, 'stems');
-    h.say('First, this singer takes a break.');
+    h.say('First, the voice of this song takes a break.');
     yield* h.press('1.pad1');
     yield* padPage(h, 1, 'stems');
     h.say('From the other song, only the voice.');
     yield* h.press('2.pad5');
     if (s.stars < 3) yield* h.press('2.sync'); else yield* setTempo(h, 1);
-    h.say('Start on the phrase, so that her lines fall where lines should fall.');
+    h.say('Start on the phrase, so that the sung lines fall where lines should fall.');
     yield* h.startOn(1, 32, 3);
     if (s.stars === 3) yield* h.tighten(1, 6, 1.5);
     h.say('And open the crossfader.');

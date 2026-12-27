@@ -119,4 +119,6 @@ export const OWN = {
   peak: 0.62,
   /** The most, in dB, that a drill turns everything down so that a quiet song of his can be brought up to the others. */
   headroom: 8,
+  /** How many songs the card of a drill takes apart at once. Not every song has a voice, and two of them have to suit each other. */
+  split: 4,
 } as const;

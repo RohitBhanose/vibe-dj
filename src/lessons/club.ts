@@ -58,9 +58,9 @@ const echo: Drill = {
 };
 
 const cutOnDrop: Drill = {
-  id: '7.2', level: 7, title: 'Cut on the drop', skills: ['phrasing', 'flow'], technique: true,
-  why: 'No blend, no goodbye. On the drop it is suddenly another song, and the room screams.',
-  aim: (stars) => `The new song waits 8 bars before its drop. Run it unheard and cut to it on the drop, within ${ofBeat([1, 1, 0.5, 0.25][stars]!)}. Three times.`,
+  id: '7.2', level: 7, title: 'Cut on the one', skills: ['phrasing', 'flow'], technique: true,
+  why: 'No blend, no goodbye. From one beat to the next it is another song, and the room screams.',
+  aim: (stars) => `The new song waits 8 bars before the cut. Run it unheard and cut to it as those bars end, within ${ofBeat([1, 1, 0.5, 0.25][stars]!)}. Three times.`,
   steps: [
     { text: 'Sync the new song and start it as a phrase begins. Leave the crossfader where it is.', on: onNew('sync', 'play') },
     { text: 'Eight lamps, eight bars. When they are full, push the crossfader across in one go. A click on its far end does it.', on: ['crossfader', '1.counter', '2.counter'] },
@@ -82,14 +82,14 @@ const cutOnDrop: Drill = {
         const { overlapBeats, phraseBeats } = t.measures;
         if (overlapBeats > 1.05) return { code: 'too slow', text: `Both songs were heard for ${overlapBeats.toFixed(1)} beats. A cut has no in-between. Go across in one push.` };
         const off = landed.beat + overlapBeats / 2 - DROP;
-        if (Math.abs(off) > limit) return { code: off < 0 ? 'early' : 'late', text: `The cut came ${Math.abs(off) > 1.5 ? beatsText(Math.abs(off)) : `${Math.abs(off).toFixed(1)} of a beat`} ${off < 0 ? 'before' : 'after'} the drop. Count the last bar aloud and push on the next one.` };
-        if (phraseBeats !== null && Math.abs(wrap(phraseBeats, 4)) > 0.6) return { code: 'off the bar', text: 'The drop fell into the middle of the old bar, so the count tripped. Start the new song on the one.' };
+        if (Math.abs(off) > limit) return { code: off < 0 ? 'early' : 'late', text: `The cut came ${Math.abs(off) > 1.5 ? beatsText(Math.abs(off)) : `${Math.abs(off).toFixed(1)} of a beat`} ${off < 0 ? 'before' : 'after'} the line. Count the last bar aloud and push on the next one.` };
+        if (phraseBeats !== null && Math.abs(wrap(phraseBeats, 4)) > 0.6) return { code: 'off the bar', text: 'The cut fell into the middle of the old bar, so the count tripped. Start the new song on the one.' };
         return null;
       },
-      good: () => ['Bang. On the drop.', 'Again, right on it.', 'Three drops, three screams.'][Math.min(2, s.count)]!,
+      good: () => ['Bang. On the one.', 'Again, right on it.', 'Three cuts, three screams.'][Math.min(2, s.count)]!,
     });
     s.gauge = {
-      label: 'Beats to the drop', unit: 'beats', within: limit, range: 16, digits: 0, ends: ['The drop is past', 'The drop is coming'],
+      label: 'Beats to the cut', unit: 'beats', within: limit, range: 16, digits: 0, ends: ['The line is past', 'The line is coming'],
       read: () => { const next = other(s.room); return engine.decks[next].playing && engine.beat(next)! < DROP + 16 ? DROP - engine.beat(next)! : null; },
     };
     return play;
@@ -102,7 +102,7 @@ const cutOnDrop: Drill = {
       yield* h.press(at(to, 'sync'));
       h.say('Start it as the phrase begins. Only your right ear knows.');
       yield* h.startOn(to, 32, 3);
-      h.say('Eight bars until the drop.');
+      h.say('Eight bars until the cut.');
       yield* h.reach('crossfader');
       yield* h.beat(to, DROP - 4);
       h.say('Last bar. One, two, three, four.');
@@ -147,7 +147,7 @@ const spinBack: Drill = {
 const bigJump: Drill = {
   id: '7.4', level: 7, title: 'The big jump', skills: ['flow'], technique: true,
   far: ['chai-and-chrome', 'lift-the-lights'],
-  why: 'When two tempos are far apart, as 92 and 124 BPM are, do not blend. End one song, then begin the next.',
+  why: 'When two tempos are far apart, do not blend. End one song, then begin the next.',
   aim: () => 'Jump from the slow song to the fast one. No blend, and no silence longer than 4 beats. Twice.',
   steps: [
     { text: 'Put the crossfader in the middle. Leave Sync off: the new song keeps its own tempo.', on: ['crossfader'] },
@@ -181,7 +181,7 @@ const bigJump: Drill = {
         const own = (deck: DeckId): number => engine.decks[deck].track!.analysis!.grid.bpm;
         const quiet = (t.measures.silence * own(t.from)) / 60;
         const bpm = engine.bpm(t.to)!;
-        if (t.measures.overlapBeats > 1.05) s.miss('blend', `Both songs were heard for ${t.measures.overlapBeats.toFixed(1)} beats, and at these tempos that is a traffic accident. End the first one, then start.`);
+        if (t.measures.overlapBeats > 1.05) s.miss('blend', `Both songs were heard for ${t.measures.overlapBeats.toFixed(1)} beats. In a jump nothing overlaps. End the first one, then start.`);
         else if (quiet > 4) s.miss('gap', `Silence for ${beatsText(quiet)}. Four is a breath, more is a mistake.`);
         else if (Math.abs(bpm / own(t.to) - 1) > 0.03) s.miss('stretched', `The new song ran at ${Math.round(bpm)} BPM instead of ${Math.round(own(t.to))}. Sync bent it to the slow one. Leave Sync off for a jump.`);
         else s.good('A clean jump. The room looked up, and then it moved.');
@@ -208,7 +208,7 @@ const bigJump: Drill = {
 const RIDE = { rise: 0.08, beats: 64 };
 const tempoRide: Drill = {
   id: '7.5', level: 7, title: 'Tempo ride', skills: ['tempo'], technique: true,
-  why: 'A night speeds up without anybody noticing. The slider moves so slowly that only the DJ knows.',
+  why: 'A song can change its tempo without anybody noticing, when the slider moves slowly enough.',
   aim: (stars) => `Make the song 8% faster over 64 beats, such as from 100 to 108 BPM, never by more than ${[0, 1.6, 1.2, 0.9][stars]}% within one bar.${stars === 3 ? ' Then back down.' : ''}`,
   steps: [
     { text: 'Move the tempo slider of deck 1 down a little, bar by bar. The wheel makes the smallest steps.', on: ['1.pitch'] },

@@ -14,19 +14,19 @@ Windows may say that the publisher is unknown, because the file is not signed. C
 
 On the first start the app composes its 12 practice songs. That happens once, and you can already press **Make some sound** and begin.
 
-The map shows where you are. Every drill has a **Watch me** button: a hand on the screen plays it, and then it is your turn. One star is with help, two stars open the next level, and three stars are for showing off.
+The map shows where you are. Every drill except the last one of level 10 has a **Watch me** button: a hand on the screen plays it, and then it is your turn. One star is with help, two stars open the next level, and three stars are for showing off.
 
 ## Use your own songs
 
 You choose the songs. VIBE DJ teaches you what to do with them.
 
 1. On the map, press **Add songs** (at the start, also **Use my own songs**). The same button is on the full desk and in Settings, Songs and stems.
-2. Choose files or a whole folder, or drop them on the window. A folder also becomes a list with the folder's name.
+2. Choose files or a whole folder, or drop them on the box that opens. A folder also becomes a list with the folder's name.
 3. MP3, WAV, FLAC, M4A, AAC and OGG work. The app finds the tempo, the beats and the key by itself.
 
-Your files stay where they are and are never changed. If you move one later, select it in the list and press **Find file**. Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
+Your files stay where they are and are never changed. If you move one later, open the **Full desk**, click the song and press **Find file**. Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
 
-**In the drills.** The drills play your songs. With 4 or more of about two minutes or longer with a steady beat, the practice songs stay out. A song that stays out is listed with the reason. A few drills still need a practice song and say why.
+**In the drills.** The drills play your songs. With 4 or more that have a steady beat and run about three minutes or longer, the practice songs stay out. A song that stays out is listed with the reason. A few drills still need a practice song and say why.
 
 **Choose what a drill plays.** Before you press Start, load any song from the list on deck 1 or 2 with its **1** and **2** buttons, or pick one of your lists under **Songs from** on the drill card.
 
@@ -65,9 +65,9 @@ To jump ahead instead, switch on **Open every level** on the same page.
 | What you notice | What to do |
 | --- | --- |
 | No sound | Settings, Sound: choose your earphones and press **Try it** |
-| One ear is silent | That is Split. The left ear hears the room, the right ear hears what you preview with PFL. Press **Split** under the faders on the desk to change it |
+| One ear is silent | That is Split. The left ear hears the room, the right ear hears what you preview with PFL. Settings, Sound, **Speakers** puts the room in both ears |
 | Tap drills say you are always late | Settings, Sound, **Tune it**. It takes ten seconds |
-| Sync slips on one song | Its beatgrid is off. Load it and press **Edit beatgrid** |
+| Sync slips on one song | Its beatgrid is off. Load it on the **Full desk** and press **Edit beatgrid** |
 | A song cannot be loaded | The file moved, or it is locked by a streaming app. The message says which |
 | A key does something unexpected | Settings, Keys shows every key, and **Put all keys back** undoes your changes |
 

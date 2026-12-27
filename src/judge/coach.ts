@@ -1,3 +1,4 @@
+import type { Gear } from '@/desk/gear';
 import { JUDGE } from '@/shared/tuning';
 import { SKILLS, type Skill, type Technique } from '@/shared/types';
 import type { Transition } from './judge';
@@ -41,6 +42,19 @@ export const PROBLEMS: Record<string, Say[]> = {
     ({ n }) => `The new song was ${n} too slow, so the kicks drifted apart. Match the tempo first and the nudges get easy.`,
     ({ n }) => `At ${n} slower, the new song kept slipping back. When you nudge the same way twice, it is the tempo that is wrong.`,
   ],
+  /** Before he has a tempo slider and nudge buttons, Sync is the way. */
+  'beatmatch by sync': [
+    ({ n }) => `The kicks were ${n} apart, so every beat hit twice. Switch Sync on before you press Play, and they fall together.`,
+    ({ n }) => `The two beats missed each other by ${n}. Sync lines them up when it is on before the new song starts.`,
+    ({ n }) => `At ${n} apart the drums stumbled. Look at Sync on the new deck first, then start it on the one.`,
+    ({ n }) => `By ${n} the kicks came one after the other instead of together. With Sync on, the beat is taken care of.`,
+  ],
+  'tempo by sync': [
+    ({ n }) => `The two tempos were ${n} apart, so the beats slid away from each other. Switch Sync on before you blend.`,
+    ({ n }) => `With a tempo gap of ${n} no start is good enough for long. Sync takes the tempo of the old song over for you.`,
+    ({ n }) => `The new song ran at its own speed, ${n} away from the old one. Press Sync on its deck before you start it.`,
+    ({ n }) => `A difference of ${n} in tempo pulled the kicks apart bar by bar. Sync closes it before anybody hears it.`,
+  ],
   'phrasing early': [
     ({ n }) => `The new song started ${n} too soon, so its phrases turn before the old ones do. Wait for beat 1 of the next eight bars.`,
     ({ n }) => `You came in ${n} before the phrase line, and the two songs breathe in different places. Count the last bar out loud: 1, 2, 3, 4.`,
@@ -70,18 +84,22 @@ export const PROBLEMS: Record<string, Say[]> = {
     ({ n }) => `The room dropped by ${n} when the new song took over. Raise its Gain before you bring it in.`,
     ({ n }) => `At ${n} below the old song, the new one sounded far away. Lift the Gain knob and watch the meters meet.`,
     ({ n }) => `The new song arrived ${n} too soft, and the floor felt it. Set the Gain in your preview ear first.`,
+    ({ n }) => `With ${n} less, the new song came in like a whisper. Turn its Gain up while you wait for the phrase.`,
   ],
   flow: [
     ({ n }) => `The room was silent for ${n}. Start the new song before the old one goes.`,
     ({ n }) => `There were ${n} with no music, and that is when people walk to the bar. Have the next song playing before you let go.`,
     ({ n }) => `The sound stopped for ${n}. Open the new fader first, then close the old one.`,
     ({ n }) => `A hole of ${n} broke the dance. If time runs out, loop the old song and take a breath.`,
+    ({ n }) => `For ${n} nobody heard anything. Load the next song early, so that it is ready before the old one runs out.`,
   ],
   abandoned: [
     ({ n }) => `You opened the new song ${n} and took it back again. Decide in your preview ear, then commit.`,
     ({ n }) => `The new song came and left ${n} before it stayed, and the room lost the thread. Line it up unheard first.`,
     ({ n }) => `A mix was started and dropped ${n}. If it goes wrong, finish it fast rather than backing out.`,
     ({ n }) => `The crowd heard the new song arrive and vanish ${n}. Check the beat with PFL so the first try can be the only one.`,
+    ({ n }) => `The crossfader went over and came back ${n}. Wait for the phrase line, and then go all the way.`,
+    ({ n }) => `The new song looked in ${n} and left again. Once it is in the room, let it stay.`,
   ],
   bars: [
     ({ n, m }) => `One song counts ${n} to the bar and the other ${m}, so their beats can only trip over each other. Cut or echo out between them.`,
@@ -133,15 +151,22 @@ export const PRAISE: Record<string, Say[]> = {
 const ms = (v: number): string => `${Math.max(1, Math.round(Math.abs(v)))} ms`;
 const db = (v: number): string => `${Math.abs(v).toFixed(1)} dB`;
 
+/** What has to be on the desk before a sentence may speak of it. */
+const SPEAKS_OF: [RegExp, Gear][] = [[/nudge/i, 'nudge'], [/tempo slider/i, 'pitch'], [/preview ear|PFL/, 'pfl'], [/Gain/, 'gain'], [/Low knob/, 'low'], [/\bloop\b/, 'loop']];
+
 /** Turns the weakest measure of a mix into one sentence, or praises the best one when nothing was weak. */
 export class Coach {
   private readonly used = new Map<string, number>();
 
+  constructor(private readonly can: (gear: Gear) => boolean = () => true) {}
+
   private say(kind: 'problem' | 'praise', key: string, values: { n: string; m?: string; name?: string }): string {
-    const list = (kind === 'problem' ? PROBLEMS : PRAISE)[key]!;
+    const all = (kind === 'problem' ? PROBLEMS : PRAISE)[key]!.map((form) => form({ m: '', name: '', ...values }));
+    const known = all.filter((text) => SPEAKS_OF.every(([word, gear]) => !word.test(text) || this.can(gear)));
+    const list = known.length > 0 ? known : all;
     const at = this.used.get(key) ?? 0;
     this.used.set(key, at + 1);
-    return list[at % list.length]!({ m: '', name: '', ...values });
+    return list[at % list.length]!;
   }
 
   sentence(t: Transition): string {
@@ -151,8 +176,8 @@ export class Coach {
     const worst = ranked[0];
     if (worst === undefined || t.scores[worst]! >= 85) return this.praise(t);
     switch (worst) {
-      case 'beatmatch': return this.say('problem', m.signedMs! >= 0 ? 'beatmatch early' : 'beatmatch late', { n: ms(m.offsetMs!) });
-      case 'tempo': return this.say('problem', m.tempoGap! > 0 ? 'tempo faster' : 'tempo slower', { n: `${(Math.abs(m.tempoGap!) * 100).toFixed(1)}%` });
+      case 'beatmatch': return !this.can('nudge') ? this.say('problem', 'beatmatch by sync', { n: ms(m.offsetMs!) }) : this.say('problem', m.signedMs! >= 0 ? 'beatmatch early' : 'beatmatch late', { n: ms(m.offsetMs!) });
+      case 'tempo': return !this.can('pitch') ? this.say('problem', 'tempo by sync', { n: `${(Math.abs(m.tempoGap!) * 100).toFixed(1)}%` }) : this.say('problem', m.tempoGap! > 0 ? 'tempo faster' : 'tempo slower', { n: `${(Math.abs(m.tempoGap!) * 100).toFixed(1)}%` });
       case 'phrasing': return this.say('problem', m.phraseBeats! > 0 ? 'phrasing early' : 'phrasing late', { n: beatsText(Math.abs(m.phraseBeats!)) });
       case 'bass': return this.say('problem', 'bass', { n: plural(Math.round(m.bassBeats!), 'beat') });
       case 'loudness': return this.say('problem', m.loudnessDb! > 0 ? 'loudness louder' : 'loudness quieter', { n: db(m.loudnessDb!) });

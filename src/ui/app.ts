@@ -77,7 +77,7 @@ export class App {
   /** Random faults while he mixes for himself, once Gig 2 is behind him. */
   chaos: Chaos | null = null;
   private keepMix = false;
-  private readonly coach = new Coach();
+  private readonly coach = new Coach((gear) => this.desk.can(gear));
   private saving: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(
@@ -220,7 +220,13 @@ export class App {
 
   // ---- where he is
 
-  show(view: View): void { this.view = view; this.importing = false; this.changed(); }
+  show(view: View): void {
+    this.view = view;
+    this.importing = false;
+    // The laptop belongs to the music while people are listening.
+    this.stems.setPaused(view.name === 'gig');
+    this.changed();
+  }
 
   /** Free play shows what he has unlocked, the full desk shows everything. Both leave his progress alone. */
   async openDesk(mode: 'free' | 'full', minutes?: number): Promise<void> {
@@ -265,7 +271,8 @@ export class App {
     const from = [engine.decks[0].volume, engine.decks[1].volume] as const;
     const start = performance.now();
     const step = (): void => {
-      if (this.lessons.scene || this.view.name === 'desk') return;
+      // Another desk is open by now. It has already cleared the decks, and what is on them belongs to it.
+      if (this.lessons.scene || ['desk', 'drill', 'gig'].includes(this.view.name)) return;
       const left = Math.max(0, 1 - (performance.now() - start) / 500);
       for (const d of DECKS) engine.setVolume(d, from[d] * left);
       if (left > 0) setTimeout(step, 20); else this.desk.clear();

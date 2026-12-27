@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Engine } from '@/audio/engine';
 import { SimBackend } from '@/audio/sim';
+import { GEAR } from '@/desk/gear';
 import { Coach, PRAISE, PROBLEMS } from '@/judge/coach';
 import { blendSkill, Judge, phraseScore, scoresOf, scoresToLearn, updateSkills, type JudgeEvents, type Measures, type Transition } from '@/judge/judge';
 import { SKILLS, type DeckId } from '@/shared/types';
@@ -266,6 +267,23 @@ describe('D6 the coach', () => {
     for (const list of [...Object.values(PROBLEMS), ...Object.values(PRAISE)]) expect(new Set(list).size).toBeGreaterThanOrEqual(4);
     const coach = new Coach(), late = bassSwap(booth(), { earlyMs: -40 });
     expect(new Set([1, 2, 3, 4].map(() => coach.sentence(late))).size).toBe(4);
+  });
+  test('it speaks only of what is on his desk, and still has four ways to say it', () => {
+    const base = bassSwap(booth());
+    const early = bassSwap(booth(), { earlyMs: 40 });
+    const kinds: Partial<Measures>[] = [{ tempoGap: 0.012 }, { tempoGap: -0.012 }, { loudnessDb: 6 }, { loudnessDb: -6 }, { bassBeats: 14 }, { silence: 1.4 }, { abandoned: 2 }, { phraseBeats: 8 }, { phraseBeats: -2 }];
+    for (const level of [3, 4, 5]) {
+      const coach = new Coach((gear) => GEAR[gear] <= level);
+      const scored = kinds.map((m) => { const measures = { ...base.measures, ...m }; const scores = scoresOf(measures, 4); return { ...base, measures, scores: level < 4 ? { ...scores, bass: null, loudness: null } : scores }; });
+      for (const t of [early, ...scored]) {
+        const said = [1, 2, 3, 4].map(() => coach.sentence(t));
+        if (level < 4 && (t.measures.loudnessDb !== base.measures.loudnessDb || t.measures.bassBeats !== base.measures.bassBeats)) continue;
+        expect(new Set(said).size, said[0]).toBe(4);
+        if (level < 6) expect(said.join(' ')).not.toMatch(/\bloop\b/);
+        if (level < 5) expect(said.join(' ')).not.toMatch(/nudge|tempo slider|preview ear|PFL/i);
+        if (level < 4) expect(said.join(' ')).not.toMatch(/Gain|Low knob/);
+      }
+    }
   });
   test('praise names only what was measured, and never beatmatching when Sync did it', () => {
     const coach = new Coach(), good = bassSwap(booth());

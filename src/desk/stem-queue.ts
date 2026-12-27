@@ -1,7 +1,7 @@
 import { DECKS } from '@/shared/types';
 import type { Desk } from './desk';
 import type { Library } from './library';
-import type { Loader } from './loader';
+import { said, type Loader } from './loader';
 
 export interface StemJob { id: string; title: string; state: 'waiting' | 'working' | 'failed'; progress: number; note: string }
 
@@ -20,10 +20,16 @@ export class StemQueue {
 
   has(id: string): boolean { return this.jobs.some((j) => j.id === id && j.state !== 'failed'); }
 
+  /** It has no stems yet, or only a rough split although the separator is there by now. */
+  lacks(id: string): boolean {
+    const { ready, engine } = this.loader.stems;
+    return ready[id] === undefined || (ready[id] === 'rough' && engine.kind !== 'rough');
+  }
+
   add(ids: string[]): number {
     const fresh = [...new Set(ids)].flatMap((id) => {
       const track = this.library.get(id);
-      return track && !track.source.startsWith('practice:') && !this.loader.stems.ready[id] && !this.has(id) ? [track] : [];
+      return track && !track.source.startsWith('practice:') && this.lacks(id) && !this.has(id) ? [track] : [];
     });
     this.jobs = [...this.jobs.filter((j) => !fresh.some((t) => t.id === j.id)), ...fresh.map((t): StemJob => ({ id: t.id, title: t.title, state: 'waiting', progress: 0, note: '' }))];
     this.changed();
@@ -66,10 +72,10 @@ export class StemQueue {
       try {
         await this.loader.makeStems(track, (progress, note) => { job.progress = progress; if (note) job.note = note; this.changed(); });
         this.jobs = this.jobs.filter((j) => j !== job);
-        for (const deck of DECKS) if (this.desk.engine.decks[deck].track?.id === track.id) void this.desk.refresh(deck);
       } catch (error) {
-        if (this.jobs.includes(job)) { job.state = 'failed'; job.note = error instanceof Error ? error.message.replace(/^Error invoking remote method '\w+': (Error: )?/, '') : String(error); }
+        if (this.jobs.includes(job)) { job.state = 'failed'; job.note = said(error); }
       }
+      for (const deck of DECKS) if (this.desk.engine.decks[deck].track?.id === track.id) void this.desk.refresh(deck);
       this.changed();
     }
     this.busy = false;
