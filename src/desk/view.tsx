@@ -23,29 +23,16 @@ function Rhythm(): ReactNode {
   return <canvas ref={canvas} className="rhythm" data-control="waves" aria-label="Waveforms of both decks" role="img" />;
 }
 
-/** The last thing the desk had to say. It leaves by itself. */
-export function Notice(): ReactNode {
-  const desk = useDesk();
-  const [gone, setGone] = useState<object | null>(null);
-  const { notice } = desk;
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = setTimeout(() => setGone(notice), 3500 + notice.text.length * 45);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  return <p className={`notice ${notice && notice !== gone ? notice.tone : 'gone'}`} role="status" aria-live="polite">{notice && notice !== gone ? notice.text : ''}</p>;
-}
-
 const clock = (): string => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-export function TopStrip({ name, onLeave, children }: { name: string; onLeave: (() => void) | null; children?: ReactNode }): ReactNode {
+function TopStrip({ name, onLeave, extra, children }: { name: string; onLeave: () => void; extra?: ReactNode; children?: ReactNode }): ReactNode {
   const app = useApp();
   const desk = useDesk();
   return (
     <header className="strip">
-      {onLeave && <button type="button" className="plain leave" onClick={onLeave}>Leave</button>}
-      <h1>{name}</h1>
-      <div className="strip-middle">{children ?? <Notice />}</div>
+      <button type="button" className="plain leave" onClick={onLeave}>Leave</button>
+      <h1>{name}{extra}</h1>
+      <div className="strip-middle">{children}</div>
       <div className="strip-tools">
         <On gear="sandbox"><Press id="sandbox">Sandbox</Press></On>
         <On gear="mic"><Press id="mic">Microphone</Press></On>
@@ -133,7 +120,9 @@ function ImportPanel(): ReactNode {
   );
 }
 
-export function DeskView({ name, onLeave, strip, side, footer, compact = false }: { name: string; onLeave: (() => void) | null; strip?: ReactNode; side?: ReactNode; footer?: ReactNode; compact?: boolean }): ReactNode {
+interface DeskProps { name: string; onLeave: () => void; strip: ReactNode; extra?: ReactNode; side?: ReactNode; compact?: boolean }
+
+export function DeskView({ name, onLeave, strip, extra, side, compact = false }: DeskProps): ReactNode {
   const app = useApp();
   const desk = useDesk();
   useEffect(() => { app.deskOpen = true; const stop = listen(app); return () => { app.deskOpen = false; stop(); }; }, [app]);
@@ -141,14 +130,13 @@ export function DeskView({ name, onLeave, strip, side, footer, compact = false }
   const size = desk.level >= 6 ? 'large' : desk.level >= 4 ? 'medium' : 'small';
   return (
     <main className={`desk size-${size} ${waves ? 'with-waves' : ''}`} data-level={desk.level}>
-      <TopStrip name={name} onLeave={onLeave}>{strip}</TopStrip>
+      <TopStrip name={name} onLeave={onLeave} extra={extra}>{strip}</TopStrip>
       {waves && <Rhythm />}
       <div className="gear"><DeckPanel deck={0} /><Mixer /><DeckPanel deck={1} /></div>
       <div className="bottom">
         {side}
         {app.grid ? <GridPanel /> : <TrackBrowser compact={compact} />}
       </div>
-      {footer}
       {app.importing && <ImportPanel />}
     </main>
   );

@@ -16,6 +16,14 @@ export interface LaunchOptions {
   /** Start with the practice tracks already prepared, as on every start but the first. Default true. */
   seeded?: boolean;
   size?: [number, number];
+  /** Where to begin. The full desk by default, reached with its button on the map. */
+  at?: 'desk' | 'map';
+}
+
+/** From the map to the desk with every control. */
+export async function openDesk(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Full desk' }).click();
+  await page.waitForSelector('main.desk');
 }
 
 /** Launch the built app with its data kept inside the project. */
@@ -36,6 +44,7 @@ export async function launch(options: LaunchOptions = {}): Promise<Running> {
   if (!options.page) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(() => Boolean(window.app));
+    if ((options.at ?? 'desk') === 'desk') await openDesk(page);
   }
   return { app, page, dataDir, errors };
 }

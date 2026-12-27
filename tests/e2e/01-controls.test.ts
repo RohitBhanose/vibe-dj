@@ -3,13 +3,8 @@ import type { Control } from '@/desk/controls';
 import { launch, type Running } from './harness';
 
 let run: Running;
-test.beforeAll(async () => { run = await launch(); await openDesk(run.page); });
+test.beforeAll(async () => { run = await launch(); });
 test.afterAll(async () => { expect(run.errors).toEqual([]); await run.app.close(); });
-
-export async function openDesk(page: Page): Promise<void> {
-  await page.evaluate(() => { window.app.openDesk('full'); });
-  await page.waitForSelector('.desk');
-}
 
 /** Everything a control could change, as text. */
 const state = (page: Page): Promise<string> => page.evaluate(() => {

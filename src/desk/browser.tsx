@@ -191,7 +191,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
   const visible = rows.slice(first, first + Math.ceil(scroll.height / ROW) + 8);
   const waiting = stems.jobs.filter((j) => j.state !== 'failed');
   return (
-    <section className={`browser ${compact ? 'compact' : ''}`} aria-label="Songs">
+    <section className={`browser ${compact ? 'compact' : ''}`} aria-label="Songs" data-control="tracks">
       {!compact && <Lists />}
       <div className="songs">
         <div className="song-tools">

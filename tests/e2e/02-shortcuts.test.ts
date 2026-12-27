@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { launch, type Running } from './harness';
 
 let run: Running;
-test.beforeAll(async () => { run = await launch(); await run.page.evaluate(() => { window.app.openDesk('full'); }); await run.page.waitForSelector('.desk'); });
+test.beforeAll(async () => { run = await launch(); });
 test.afterAll(async () => { expect(run.errors).toEqual([]); await run.app.close(); });
 
 test.beforeEach(async () => {

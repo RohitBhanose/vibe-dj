@@ -3,7 +3,7 @@ import { PHRASE_BARS } from '@/shared/music';
 import { other, type DeckId } from '@/shared/types';
 import type { PutOptions } from './scene';
 import type { Stage } from './stage';
-import type { Play } from './types';
+import type { Gauge, Play } from './types';
 
 export interface Fault { code: string; text: string }
 
@@ -21,6 +21,12 @@ export interface MixPlan {
   tick?: () => void;
 }
 
+/** How far the beat of the new song lies beside that of the old one. The live meter of the first star. */
+export const offsetGauge = (s: Stage, within = 20, deck: () => DeckId = () => other(s.room)): Gauge => ({
+  label: 'Distance between the two beats', unit: 'ms', within, range: 160, digits: 0, ends: ['New song late', 'New song early'],
+  read: () => (s.engine.decks[0].playing && s.engine.decks[1].playing ? s.engine.beatOffsetMs(deck()) : null),
+});
+
 export const beatsText = (n: number): string => { const r = Math.round(n); return r === 1 ? '1 beat' : `${r} beats`; };
 
 /**
@@ -30,6 +36,7 @@ export const beatsText = (n: number): string => { const r = Math.round(n); retur
 export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
   const { engine, judge } = s;
   s.aimFor(plan.goal, plan.allowed);
+  s.gauge = offsetGauge(s);
   let used = 1;
   const song = (): string => plan.songs[used++ % plan.songs.length]!;
   const hand = async (deck: DeckId): Promise<void> => {

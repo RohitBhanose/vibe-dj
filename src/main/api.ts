@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, dialog, shell, type BrowserWindow } from 'electron';
 import { NEW_PROGRESS, type Recording, type VibeApi } from '@/shared/model';
@@ -7,7 +7,7 @@ import { AUDIO_TYPES, audioFilesIn, importFile, isAudio } from './importer';
 import mp3Worker from './mp3-worker?nodeWorker';
 import type { Stems } from './stems';
 import type { Store } from './store';
-import { WavWriter } from './wav';
+import { repairWav, WavWriter } from './wav';
 
 const SAMPLE_RATE = 44100;
 
@@ -16,8 +16,21 @@ export const recordingPath = (folder: string, id: string): string => join(folder
 /** In tests the file dialogs answer from this variable, because nobody is there to click them. */
 const scripted = (): string | null => (process.env.VIBE_DJ_TEST ? process.env.VIBE_DJ_DIALOG ?? null : null);
 
+/** A set that was cut off by a crash is kept if it is worth keeping. */
+function rescueRecordings(store: Store, folder: string): void {
+  const known = new Set(store.recordings().map((r) => `${r.id}.wav`));
+  for (const name of readdirSync(join(folder, 'recordings'))) {
+    if (known.has(name) || !/^[\w-]+\.wav$/.test(name)) continue;
+    const path = join(folder, 'recordings', name);
+    const duration = repairWav(path, SAMPLE_RATE);
+    if (duration < 60) rmSync(path, { force: true });
+    else store.saveRecording({ id: name.slice(0, -4), name: 'Mix that was cut off', gig: null, createdAt: Math.round(statSync(path).birthtimeMs), duration, timeline: { spans: [], moments: [], transitions: [], barSeconds: 2 } });
+  }
+}
+
 export function createApi(store: Store, stems: Stems, folder: string, window: () => BrowserWindow | null): VibeApi {
   mkdirSync(join(folder, 'recordings'), { recursive: true });
+  rescueRecordings(store, folder);
   const active = new Map<string, { writer: WavWriter; recording: Recording }>();
   const filters = [{ name: 'Music', extensions: AUDIO_TYPES }];
 

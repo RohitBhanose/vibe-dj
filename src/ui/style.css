@@ -51,7 +51,6 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 .strip .clock { font-size: 15px; font-weight: 600; min-width: 44px; text-align: right; }
 .strip .meter { width: clamp(90px, 9vw, 170px); height: 12px; align-self: center; }
 .leave { grid-column: 1; }
-.strip h1 { grid-column: 2; }
 .strip-middle { grid-column: 3; }
 .strip-tools { grid-column: 4; }
 .notice { font-size: 14px; padding: 5px 12px; border-radius: var(--radius); overflow: hidden; text-overflow: ellipsis; max-height: 40px; line-height: 1.2; max-width: 90ch; transition: opacity 0.25s; }
@@ -179,18 +178,18 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 /* A young desk has few controls, so each one gets room. */
 .size-small .gear { height: clamp(228px, 32vh, 340px); }
 .size-small .deck-body { align-items: center; justify-content: center; gap: 26px; }
-.size-small .platter { width: min(100%, 380px); justify-content: center; }
+.size-small .platter { flex: 0 1 380px; min-width: 0; justify-content: center; }
 .size-small .press.big { min-height: 76px; font-size: 21px; }
 .size-small .overview { height: clamp(44px, 7vh, 70px); }
 .size-small .deck-song strong { font-size: 19px; }
 .size-small .channel { justify-content: center; }
-.size-small .perform { flex: none; width: 124px; }
+.size-small .perform { flex: none; width: clamp(96px, 8vw, 124px); }
 .size-small .pads, .size-medium .pads { justify-content: center; }
 .size-small .pad-grid.one, .size-medium .simple .pad-grid.one { grid-auto-rows: 64px; }
 .size-medium .gear { height: clamp(330px, 24vh + 150px, 410px); }
 .deck.simple .platter { align-self: center; }
 .size-medium .deck.simple .deck-body { justify-content: center; align-items: center; gap: 26px; }
-.size-medium .deck.simple .platter { width: min(100%, 340px); }
+.size-medium .deck.simple .platter { flex: 0 1 340px; min-width: 0; }
 .size-medium .deck.simple .press.big { min-height: 64px; font-size: 18px; }
 .size-medium .deck.simple .perform { flex: none; width: 124px; }
 .size-medium .deck.full .deck-body { justify-content: space-between; }
@@ -292,4 +291,179 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 .sheet-card { background: var(--panel); border-radius: 10px; padding: 26px 30px; width: min(640px, 92vw); max-height: 88vh; overflow: auto; display: grid; gap: 14px; font-size: 15px; line-height: 1.45; box-shadow: 0 20px 60px #000a; }
 .sheet-card h2 { font-size: 24px; }
 .problems { margin: 0; padding: 0 0 0 18px; max-height: 190px; overflow: auto; display: grid; gap: 5px; user-select: text; }
+/* ---- the lesson card, the gig card and the coach */
+@keyframes glow { 50% { outline-color: color-mix(in srgb, var(--game) 35%, transparent); } }
+.notice.coach { color: var(--game); background: none; font-weight: 600; padding-inline: 4px; }
+.notice.coach.warn { box-shadow: none; }
+.card { width: clamp(330px, 27vw, 470px); flex: none; background: var(--panel); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; font-size: 14px; line-height: 1.4; overflow: auto; box-shadow: inset 0 2px 0 var(--game); }
+.card h2 { font-size: 19px; display: flex; align-items: center; gap: 9px; }
+.card header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.card .why { color: var(--dim); }
+.card .aim { font-weight: 600; }
+.card-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card > .card-row { margin-top: auto; }
+.stars { display: inline-flex; gap: 2px; vertical-align: -2px; }
+.star { fill: var(--line); flex: none; }
+.star.on { fill: var(--game); }
+.star-picker { display: flex; gap: 5px; }
+.star-picker button { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; padding: 6px 9px; border-radius: 5px; background: var(--raised); color: var(--dim); font-weight: 600; font-size: 14px; line-height: 1.2; text-align: left; font-stretch: 90%; }
+.star-picker button.on { background: var(--lift); color: var(--text); box-shadow: inset 0 0 0 1px var(--game); }
+.star-picker em { font-style: normal; font-weight: 500; color: var(--dim); }
+.steps { list-style: none; padding: 0; display: grid; gap: 5px; }
+.steps li { color: var(--dim); padding-left: 14px; position: relative; }
+.steps li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.steps li.past { opacity: 0.6; }
+.steps li.now { color: var(--text); font-weight: 600; font-size: 16px; line-height: 1.3; }
+.steps li.now::before { background: var(--game); }
+.card footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); }
+.lamps { display: flex; gap: 5px; }
+.lamps i { width: 16px; height: 8px; border-radius: 2px; background: var(--raised); }
+.lamps i.on { background: var(--game); }
+.card .call { font-size: 27px; font-weight: 700; font-stretch: 115%; color: var(--game); line-height: 1.1; }
+.choices { display: flex; gap: 8px; }
+.choices button { flex: 1; min-height: 44px; font-size: 16px; }
+.tap-pad { flex: 1; min-height: 44px; max-height: 110px; border-radius: 6px; background: var(--raised); box-shadow: inset 0 -3px 0 #0006, inset 0 1px 0 #ffffff14; font-weight: 700; font-size: 17px; font-stretch: 115%; color: var(--dim); touch-action: none; }
+.tap-pad.hit { background: var(--game); color: #231b08; box-shadow: inset 0 2px 5px #0005; }
+.gauge { display: grid; gap: 4px; }
+.gauge-text { display: flex; justify-content: space-between; color: var(--dim); }
+.gauge-number { color: var(--text); font-weight: 700; font-size: 16px; }
+.gauge-bar { position: relative; height: 18px; border-radius: 3px; background: #0f0c0a; overflow: hidden; }
+.gauge-bar b { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); background: color-mix(in srgb, var(--game) 26%, #0f0c0a); }
+.gauge-bar i { position: absolute; top: 2px; bottom: 2px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); }
+.gauge-bar i.in { background: var(--game); }
+.result.won { animation: won 0.9s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.result.won .star.on { animation: pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+.result.won .star:nth-child(2) { animation-delay: 0.14s; } .result.won .star:nth-child(3) { animation-delay: 0.28s; }
+@keyframes won { from { box-shadow: inset 0 60px 90px -30px #f1d27a99; } }
+@keyframes pop { from { transform: scale(0) rotate(-40deg); } }
+.opened { color: var(--game); font-weight: 600; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 15; pointer-events: none; opacity: 0; transform-origin: 15px 4px; filter: drop-shadow(0 4px 7px #000b); }
+.ghost path { fill: var(--game); stroke: #2b2209; stroke-width: 2; stroke-linejoin: round; }
+.strip .free-clock { margin-left: 12px; font-weight: 500; font-size: 14px; color: var(--game); }
+/* A full desk leaves little height for the card, so only the step at hand is shown. */
+@media (max-height: 860px) { .size-large .steps li:not(.now), .size-medium .steps li:not(.now) { display: none; } .size-large .card, .size-medium .card { padding: 10px 14px; gap: 7px; } .size-large .card .why { display: none; } }
+@media (max-height: 760px) { .card { padding: 9px 13px; gap: 6px; line-height: 1.3; } .card h2 { font-size: 17px; } .star-picker button { padding: 4px 8px; } }
+
+.gig { padding: 0 0 10px; gap: 6px; }
+.gig .crowd { flex: 1; min-height: 58px; width: 100%; background: linear-gradient(#1d1916, #2a211a); border-radius: 8px 8px 0 0; }
+.gig header, .gig .rules { padding: 0 14px; }
+.gig-clock { font-size: 20px; font-weight: 700; font-stretch: 112%; color: var(--game); }
+.rules { list-style: none; padding: 0; display: grid; gap: 3px; }
+.rules li { display: flex; justify-content: space-between; gap: 14px; color: var(--dim); }
+.rules li strong { color: var(--text); font-weight: 600; white-space: nowrap; }
+.rules li.ok strong { color: var(--game); }
+
+/* ---- the map */
+.home { height: 100%; display: grid; grid-template-rows: 58px auto minmax(0, 1fr); overflow: auto; }
+.home-bar { display: flex; align-items: center; gap: 26px; padding: 0 28px; }
+.wordmark { font-size: 23px; font-stretch: 125%; font-weight: 800; letter-spacing: -0.01em; }
+.home-bar nav { margin-left: auto; display: flex; gap: 8px; }
+.home-bar .busy { color: var(--game); }
+.week { display: flex; align-items: center; gap: 4px; }
+.week span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; font-stretch: 85%; color: var(--dim); background: var(--panel); }
+.week span.on { background: var(--game); color: #231b08; }
+.week small { font-size: 14px; color: var(--dim); margin-left: 7px; }
+.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.place { min-width: 0; }
+.venue { display: block; width: 100%; height: clamp(150px, 27vh, 320px); box-shadow: 1px 0 0 var(--back); }
+.venue .night { opacity: 0; transition: opacity 1.2s; }
+.venue.dark .night { opacity: 0.66; }
+.venue .lights { transition: opacity 0.5s 0.5s; }
+.venue.dark .lights { opacity: 0; }
+.venue.waking .lights { animation: wake 1.5s steps(1) backwards; }
+@keyframes wake { 0%, 14%, 22%, 40% { opacity: 0; } 12%, 18%, 36%, 46% { opacity: 1; } }
+.venue.lit .beam { animation: sway 9s ease-in-out infinite; }
+.venue.waking .beam { animation: wake 1.5s steps(1) backwards, sway 9s ease-in-out 1.5s infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.place h2 { font-size: 21px; padding: 13px 28px 7px; color: var(--dim); }
+.place.open h2 { color: var(--text); }
+.place ul { list-style: none; padding: 0 16px 0 16px; display: grid; gap: 2px; }
+.level { width: 100%; display: flex; align-items: center; gap: 11px; padding: 6px 12px; border-radius: 6px; text-align: left; min-height: 46px; }
+.level:not(:disabled):hover { background: var(--panel); }
+.level:disabled { opacity: 0.55; }
+.level b { width: 24px; font-size: 21px; font-weight: 700; font-stretch: 90%; color: var(--dim); text-align: center; flex: none; }
+.level.complete b { color: var(--game); }
+.level > span:not(.level-stars) { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.level strong { font-weight: 650; }
+.level strong, .level small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.level small { font-size: 14px; color: var(--dim); }
+.level em { font-style: normal; font-weight: 600; color: var(--game); white-space: nowrap; }
+.level-stars { display: flex; gap: 3px; flex: none; }
+.level-stars i { width: 7px; height: 21px; border-radius: 2px; background: linear-gradient(to top, var(--game) calc(var(--got, 0) * 33.4%), var(--raised) 0); }
+.level-stars i[data-stars='1'] { --got: 1; } .level-stars i[data-stars='2'] { --got: 2; } .level-stars i[data-stars='3'] { --got: 3; }
+.gig-row { padding-left: 47px; }
+.home-foot { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 480px); gap: 40px; padding: 18px 28px 20px; align-items: center; border-top: 1px solid var(--raised); margin-top: 14px; }
+.today { display: grid; gap: 13px; }
+.today h1 { font-size: clamp(27px, 3.4vh, 38px); font-stretch: 118%; font-weight: 750; letter-spacing: -0.01em; margin-bottom: 6px; }
+.today p { font-size: 16px; color: var(--dim); }
+.large { padding: 11px 20px; font-size: 16px; }
+.main .stars { margin-left: 9px; } .main .star.on { fill: #231b08; } .main .star { fill: #00000033; }
+.plan { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--dim); font-size: 14px; }
+.plan li.now { color: var(--game); font-weight: 600; } .plan li.past { text-decoration: line-through; }
+.skills { display: grid; gap: 9px; }
+.skills h3 { font-size: 16px; }
+.skills dl { display: grid; gap: 7px; }
+.skills dl div { display: grid; grid-template-columns: 116px 1fr; align-items: center; }
+.skills dd { margin: 0; position: relative; height: 18px; display: flex; align-items: center; gap: 8px; }
+.skills dd b { height: 8px; border-radius: 2px; background: var(--text); }
+.skills dd span { font-size: 14px; }
+.level-sheet { width: min(760px, 92vw); }
+.level-sheet header { display: flex; justify-content: space-between; align-items: center; }
+.level-sheet ul { list-style: none; padding: 0; display: grid; gap: 4px; }
+.level-sheet li { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 9px 0; border-bottom: 1px solid var(--raised); }
+.level-sheet li > div:first-child { display: grid; gap: 2px; }
+.level-sheet li span { color: var(--dim); }
+.level-sheet em { font-style: normal; font-weight: 500; font-size: 14px; color: var(--dim); margin-left: 10px; }
+.star-buttons { display: flex; gap: 2px; flex: none; }
+.star-buttons button { padding: 7px; border-radius: 6px; line-height: 0; }
+.star-buttons button:hover { background: var(--lift); }
+.star-buttons button:hover .star:not(.on) { fill: var(--dim); }
+@media (max-height: 760px) {
+  .home { grid-template-rows: 52px auto minmax(0, 1fr); }
+  .venue { height: 148px; }
+  .place h2 { padding: 9px 28px 3px; }
+  .place ul { gap: 0; }
+  .level { padding-block: 3px; min-height: 42px; }
+  .home-foot { margin-top: 8px; padding-block: 12px; }
+  .today { gap: 9px; } .today h1 { font-size: 25px; margin-bottom: 2px; }
+  .skills { gap: 6px; } .skills dl { gap: 4px; }
+}
+
+/* ---- pages: replay, recordings, settings, help */
+.page { height: 100%; overflow: auto; padding: 18px clamp(24px, 5vw, 90px) 40px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+.page-head { display: flex; align-items: center; gap: 22px; min-height: 40px; }
+.page-head h1 { font-size: 28px; font-stretch: 116%; }
+.page-head .card-row { margin-left: auto; }
+.gig-end { display: flex; align-items: center; gap: 14px 40px; flex-wrap: wrap; padding: 16px 20px; border-radius: 8px; background: var(--panel); }
+.gig-end.won { box-shadow: inset 0 2px 0 var(--game); animation: won 1.4s ease-out; }
+.gig-end .big { flex: 1 1 340px; font-size: 18px; font-weight: 600; }
+.gig-end .rules { flex: 0 1 380px; }
+.verdict { display: grid; gap: 6px; }
+.verdict p { max-width: 110ch; color: var(--dim); } .verdict strong { color: var(--text); }
+.tape { display: grid; gap: 10px; }
+.tape header { display: flex; align-items: center; gap: 14px; }
+.tape h2 { font-size: 18px; }
+.tape-clock { margin-left: auto; font-weight: 600; }
+.lanes { position: relative; background: var(--panel); border-radius: 6px 6px 0 0; padding: 6px 0; display: grid; gap: 4px; cursor: pointer; touch-action: none; overflow: hidden; }
+.lane { position: relative; height: 42px; }
+.lane span { position: absolute; top: 0; bottom: 0; border-radius: 3px; padding: 0 8px; line-height: 42px; font-weight: 600; font-size: 14px; color: #14100d; overflow: hidden; white-space: nowrap; text-overflow: clip; font-stretch: 90%; }
+.lane-1 span { background: var(--deck-1); } .lane-2 span { background: var(--deck-2); }
+.lanes .blend { position: absolute; top: 0; bottom: 0; background: #14100d59; box-shadow: inset 1px 0 0 #fff5, inset -1px 0 0 #fff5; pointer-events: none; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); box-shadow: 0 0 0 1px #0008; pointer-events: none; }
+.marks { position: relative; height: 26px; margin-top: -10px; background: var(--panel); border-radius: 0 0 6px 6px; }
+.marks button { position: absolute; top: 1px; width: 26px; height: 24px; margin-left: -13px; display: grid; place-items: center; }
+.marks .on { transform: scale(1.35); }
+.mark-good { fill: var(--game); } .mark-bad { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; } .mark-info { fill: var(--dim); }
+.moments { list-style: none; padding: 0; display: grid; gap: 1px; }
+.moments button { width: 100%; display: grid; grid-template-columns: 18px 52px minmax(150px, auto) minmax(0, 1fr); gap: 12px; align-items: baseline; text-align: left; padding: 7px 10px; border-radius: 5px; }
+.moments button:hover, .moments .on { background: var(--panel); }
+.moments svg { align-self: center; }
+.moments .when, .moments .what { color: var(--dim); }
+.recordings { list-style: none; padding: 0; display: grid; gap: 2px; max-width: 1000px; }
+.recordings li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--raised); padding: 5px 0; }
+.recording { flex: 1; text-align: left; display: grid; padding: 7px 10px; border-radius: 5px; }
+.recording:hover { background: var(--panel); }
+.recording span { color: var(--dim); }
+.told { user-select: text; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

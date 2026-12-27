@@ -33,7 +33,7 @@ const songs = (atLeast: number): Rule => ({
 });
 const gaps = (most: number): Rule => ({
   code: 'silence', text: most === 0 ? 'No silence at all' : 'One silence at most',
-  state: ({ log }) => ({ ok: log.gaps.length <= most, now: log.gaps.length === 0 ? 'None so far' : String(log.gaps.length) }),
+  state: ({ log }) => ({ ok: log.gaps.length <= most, now: log.gaps.length === 0 ? 'None' : String(log.gaps.length) }),
   missed: ({ log }) => `The room went silent ${log.gaps.length === 1 ? 'once' : `${log.gaps.length} times`}. ${most === 0 ? 'Tonight allows none.' : 'Tonight allows one.'} Have the next song running before you let go.`,
 });
 const average = (points: number): Rule => ({

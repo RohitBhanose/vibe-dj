@@ -6,18 +6,30 @@ import { Controls } from '@/desk/controls';
 import { Desk } from '@/desk/desk';
 import { Library } from '@/desk/library';
 import { frames } from '@/desk/frame';
+import { FULL_LEVEL } from '@/desk/gear';
 import { GridEditor } from '@/desk/grid-editor';
 import { Loader } from '@/desk/loader';
 import { StemQueue } from '@/desk/stem-queue';
+import { Coach } from '@/judge/coach';
+import { Judge } from '@/judge/judge';
+import { MixLog } from '@/judge/mix-log';
+import { deskLevel } from '@/lessons/curriculum';
+import { skillsAt, type Booth } from '@/lessons/scene';
 import { makeSample } from '@/pack/samples';
-import type { BootData, Progress, Settings, VibeBridge } from '@/shared/model';
+import type { BootData, Progress, Recording, Settings, VibeBridge } from '@/shared/model';
 import { DECKS, type DeckId, type Waveform } from '@/shared/types';
 import { Outputs } from './outputs';
+import { Lessons } from './lessons';
 import { Recorder } from './recorder';
 
 declare global { interface Window { vibe: VibeBridge } }
 
-export type View = { name: 'desk'; mode: 'free' | 'full' };
+export interface GigEnd { id: string; passed: boolean; text: string; rules: { text: string; ok: boolean; now: string }[] }
+export type View =
+  | { name: 'home' } | { name: 'drill' } | { name: 'gig' } | { name: 'desk'; mode: 'free' | 'full' }
+  | { name: 'replay'; id: string; gig?: GigEnd } | { name: 'recordings' };
+
+const today = (): string => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 /** Everything that lives as long as the window: sound, desk, collection and his progress. */
 export class App {
@@ -41,7 +53,19 @@ export class App {
   capture: ((event: KeyboardEvent) => boolean) | null = null;
   private mic: MediaStream | null = null;
   readonly frames = frames;
-  view: View = { name: 'desk', mode: 'full' };
+  view: View = { name: 'home' };
+  readonly judge: Judge;
+  readonly booth: Booth;
+  readonly lessons: Lessons;
+  /** The mix that is being remembered and recorded, on the desk or in a gig. */
+  mix: MixLog | null = null;
+  /** The last recording with at least one transition in it. */
+  lastMix: string | null = null;
+  /** Audio time at which free play in a session ends. */
+  freeUntil: number | null = null;
+  private keepMix = false;
+  private readonly coach = new Coach();
+  private saving: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(
     readonly bridge: VibeBridge, readonly ctx: AudioContext, readonly graph: AudioGraph, readonly engine: Engine,
@@ -51,6 +75,9 @@ export class App {
     this.stems = new StemQueue(library, loader, desk, { cancel: () => bridge.call('cancelSeparation'), pause: (on) => bridge.call('pauseSeparation', on) });
     this.recorder = new Recorder(bridge, graph);
     this.outputs = new Outputs(ctx, graph);
+    this.judge = new Judge(engine);
+    this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
+    this.lessons = new Lessons(this);
     desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, editPad: (index) => { this.editingPad = index; this.changed(); } };
     engine.on('meter', (reading) => { this.meter = reading; });
     engine.on('load', ({ deck, track }) => {
@@ -58,7 +85,7 @@ export class App {
       void library.waveform(track).then((wave) => { if (engine.decks[deck].track?.id === track.id) this.waves[deck] = wave; });
     });
     engine.on('eject', ({ deck }) => { this.waves[deck] = null; });
-    setInterval(() => { desk.tick(); this.grid?.tick(); for (const tick of this.ticks) tick(); }, 1000 / 40);
+    setInterval(() => this.tick(), 1000 / 40);
   }
 
   static async start(bridge: VibeBridge): Promise<App> {
@@ -83,6 +110,16 @@ export class App {
     return app;
   }
 
+  private tick(): void {
+    this.desk.tick();
+    this.judge.tick();
+    this.lessons.tick();
+    if (this.view.name === 'desk') this.mix?.tick();
+    this.grid?.tick();
+    if (this.freeUntil !== null && this.engine.now() >= this.freeUntil && !this.judge.running) { this.freeUntil = null; void this.leaveDesk().then(() => this.lessons.nextStep()); }
+    for (const tick of this.ticks) tick();
+  }
+
   subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   changed(): void { this.version++; for (const l of this.listeners) l(); }
 
@@ -95,11 +132,18 @@ export class App {
     await this.bridge.call('saveSettings', this.desk.settings);
   }
 
-  async saveProgress(progress: Progress): Promise<void> {
+  saveProgress(progress: Progress): void {
     this.progress = progress;
     this.changed();
-    await this.bridge.call('saveProgress', progress);
+    // Skill bars move after every mix, so writes are gathered for a moment.
+    this.saving ??= setTimeout(() => { this.saving = null; void this.bridge.call('saveProgress', this.progress); }, 150);
   }
+
+  /** What he heard when he pressed a key: the audio clock then, minus the way to his ears. */
+  heardAt(timeStamp: number): number { return this.engine.now() - (performance.now() - timeStamp) / 1000 - this.latency; }
+  get latencyKey(): string { return this.settings.mainDevice || 'default'; }
+  /** Seconds between the audio clock and his ear, measured by tapping or else as Windows reports it. */
+  get latency(): number { const ms = this.settings.latency[this.latencyKey]; return ms !== undefined ? ms / 1000 : Math.max(this.ctx.outputLatency || 0, this.ctx.baseLatency || 0); }
 
   /** The eight sampler sounds: ours, or his own files where he chose one. */
   async loadSamples(): Promise<void> {
@@ -124,10 +168,91 @@ export class App {
     this.desk.changed();
   }
 
-  /** Free play shows what he has unlocked, the full desk shows everything. */
-  openDesk(mode: 'free' | 'full'): void {
-    this.view = { name: 'desk', mode };
-    this.desk.showAll();
+  // ---- where he is
+
+  show(view: View): void { this.view = view; this.importing = false; this.changed(); }
+
+  /** Free play shows what he has unlocked, the full desk shows everything. Both leave his progress alone. */
+  async openDesk(mode: 'free' | 'full', minutes?: number): Promise<void> {
+    this.lessons.stop();
+    if (this.mix) await this.endMix();
+    this.desk.clear();
+    this.desk.notice = null;
+    this.judge.reset();
+    const level = mode === 'full' ? FULL_LEVEL : deskLevel(this.progress, this.settings);
+    this.desk.setGear(level);
+    this.judge.skills = skillsAt(level);
+    this.show({ name: 'desk', mode });
+    await this.ctx.resume();
+    this.freeUntil = minutes ? this.engine.now() + minutes * 60 : null;
+    await this.startMix();
+  }
+
+  /** Off the desk. A mix with something in it is kept for a look back. */
+  async leaveDesk(): Promise<Recording | null> {
+    this.freeUntil = null;
+    this.closeGrid();
+    return this.endMix();
+  }
+
+  async leaveToMap(): Promise<void> {
+    const saved = this.view.name === 'desk' ? await this.leaveDesk() : null;
+    if (this.view.name === 'gig') await this.endMix(false);
+    this.desk.recording = false;
+    this.lessons.leave();
+    this.show(saved ? { name: 'replay', id: saved.id } : { name: 'home' });
+    this.fadeOut();
+  }
+
+  home(): void { this.lessons.leave(); this.show({ name: 'home' }); this.fadeOut(); }
+
+  /** Everything stops, quickly but without a bang. */
+  fadeOut(): void {
+    const { engine } = this;
+    if (!this.playing()) { this.desk.clear(); return; }
+    const from = [engine.decks[0].volume, engine.decks[1].volume] as const;
+    const start = performance.now();
+    const step = (): void => {
+      if (this.lessons.scene || this.view.name === 'desk') return;
+      const left = Math.max(0, 1 - (performance.now() - start) / 500);
+      for (const d of DECKS) engine.setVolume(d, from[d] * left);
+      if (left > 0) setTimeout(step, 20); else this.desk.clear();
+    };
+    step();
+  }
+
+  // ---- mixes and recordings
+
+  async startMix(name?: string, gig: string | null = 'free', log?: MixLog): Promise<void> {
+    this.keepMix = gig !== 'free';
+    this.mix = log ?? new MixLog(this.engine, this.judge, this.library, this.coach);
+    if (!log) this.mix.onNote = (t) => this.desk.tell(t.sentence, t.score >= 60 ? 'good' : 'warn');
+    try { await this.recorder.start(name ?? `Free play, ${today()}`, gig); } catch (error) { this.desk.tell(`This mix cannot be recorded: ${error instanceof Error ? error.message : String(error)}`, 'warn'); }
+  }
+
+  /** Close the recording. Without `keep` it stays only when he mixed something, and only the last few of those. */
+  async endMix(keep = this.keepMix): Promise<Recording | null> {
+    const { mix, recorder } = this;
+    this.mix = null;
+    mix?.end();
+    if (!recorder.running) return null;
+    const zero = recorder.startedAt;
+    if (!mix || zero === null || !(keep || mix.transitions.length > 0)) { await recorder.discard(); return null; }
+    const saved = await recorder.stop(mix.timeline(zero));
+    if (!saved) return null;
+    this.lastMix = mix.transitions.length > 0 ? saved.id : null;
+    this.recordings = [...this.recordings, saved];
+    for (const old of this.recordings.filter((r) => r.gig === 'free').slice(0, -3)) await this.deleteRecording(old.id);
+    this.changed();
+    return saved;
+  }
+
+  get recordings(): Recording[] { return this.boot.recordings; }
+  set recordings(list: Recording[]) { this.boot.recordings = list; }
+  async deleteRecording(id: string): Promise<void> {
+    await this.bridge.call('deleteRecording', id);
+    this.recordings = this.recordings.filter((r) => r.id !== id);
+    if (this.lastMix === id) this.lastMix = null;
     this.changed();
   }
 
@@ -142,10 +267,13 @@ export class App {
     return result;
   }
 
+  /** The Record button. The desk remembers the last mixes by itself. This one is kept for good, from here to the next press. */
   private async record(on: boolean): Promise<void> {
+    if (this.view.name !== 'desk') return;
     try {
-      if (on) await this.recorder.start(`Mix of ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, null);
-      else { const saved = await this.recorder.stop({ spans: [], moments: [], transitions: [], barSeconds: 2 }); if (saved) { this.boot.recordings = [saved, ...this.boot.recordings]; this.desk.tell(`Saved as ${saved.name}.`, 'good'); } }
+      const saved = await this.endMix(!on);
+      if (saved && !on) this.desk.tell(`Saved as ${saved.name}.`, 'good');
+      await this.startMix(on ? `Mix of ${today()}` : undefined, on ? null : 'free');
     } catch (error) {
       this.desk.recording = false;
       this.desk.tell(`Recording did not work: ${error instanceof Error ? error.message : String(error)}`, 'warn');

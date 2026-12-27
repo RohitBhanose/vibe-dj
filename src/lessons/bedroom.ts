@@ -1,7 +1,7 @@
 import { mod, phraseBeats, wrap } from '@/shared/music';
 import { DECKS, other } from '@/shared/types';
 import type { Hands, Script } from './hands';
-import { beatsText, mixes } from './mixes';
+import { beatsText, mixes, offsetGauge } from './mixes';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -273,6 +273,7 @@ const startOnTheOne: Drill = {
     await s.put(0, 'front-row-baraat', { beat: 32, play: true });
     await s.put(1, 'glass-garden', { beat: 32, match: true });
     engine.setCrossfader(0.5);
+    s.gauge = offsetGauge(s, limit, () => 1);
     let checking = false;
     return {
       act({ deck, name }) {

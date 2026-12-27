@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { clamp } from '@/shared/music';
+import type { StarLevel } from '@/shared/types';
+import { useFrame } from '@/desk/frame';
+import type { Gauge } from '@/lessons/types';
+import { starsOf } from '@/lessons/curriculum';
+import { useApp, useDesk } from './app';
+import { Calibration } from './calibration';
+
+export function Star({ on, size = 16 }: { on: boolean; size?: number }): ReactNode {
+  return <svg className={`star ${on ? 'on' : ''}`} width={size} height={size} viewBox="0 0 20 20" aria-hidden><path d="M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.2 4.7 18.1l1.1-6L1.4 7.9l6-.8z" /></svg>;
+}
+export const Stars = ({ of, size }: { of: number; size?: number }): ReactNode => <span className="stars" role="img" aria-label={of === 1 ? '1 star' : `${of} stars`}>{[1, 2, 3].map((n) => <Star key={n} on={n <= of} size={size} />)}</span>;
+
+const HELP: Record<StarLevel, string> = { 1: 'With help: the controls you need glow, and a meter shows how close you are.', 2: 'On your own. Two stars in every drill open the next level.', 3: 'Tight limits, and by ear where the ear can do it. For the love of it.' };
+
+/** The controls of the current step glow. One rule in a style sheet reaches every control on the desk. */
+export function Glow({ ids }: { ids: string[] }): ReactNode {
+  if (ids.length === 0) return null;
+  const at = ids.map((id) => `[data-control="${CSS.escape(id)}"]`).join(',');
+  return <style>{`:is(${at}):not(#x){outline:2px solid var(--game);outline-offset:2px;animation:glow 1.4s ease-in-out infinite}`}</style>;
+}
+
+function GaugeView({ gauge }: { gauge: Gauge }): ReactNode {
+  const needle = useRef<HTMLElement>(null);
+  const number = useRef<HTMLSpanElement>(null);
+  const shown = useRef(0);
+  useFrame(() => {
+    const value = gauge.read();
+    if (!needle.current || !number.current) return;
+    needle.current.style.opacity = value === null ? '0.2' : '1';
+    if (value === null) { number.current.textContent = ''; return; }
+    shown.current += (value - shown.current) * 0.25;
+    needle.current.style.left = `${50 + (clamp(shown.current / gauge.range, -1, 1) * 50)}%`;
+    needle.current.classList.toggle('in', Math.abs(value) <= gauge.within);
+    number.current.textContent = `${Math.abs(shown.current).toFixed(gauge.digits)} ${gauge.unit}`;
+  });
+  const width = clamp((gauge.within / gauge.range) * 100, 3, 100);
+  return (
+    <div className="gauge" aria-label={gauge.label}>
+      <div className="gauge-text"><span>{gauge.ends[0]}</span><span ref={number} className="gauge-number" /><span>{gauge.ends[1]}</span></div>
+      <div className="gauge-bar"><b style={{ width: `${width}%` }} /><i ref={needle} /></div>
+    </div>
+  );
+}
+
+function StarPicker(): ReactNode {
+  const { lessons, progress } = useApp();
+  const { drill, stars } = lessons;
+  if (!drill) return null;
+  const got = starsOf(progress, drill.id);
+  return (
+    <div className="star-picker" role="radiogroup" aria-label="How hard">
+      {([1, 2, 3] as StarLevel[]).map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={stars === n} className={stars === n ? 'on' : ''} title={HELP[n]} onClick={() => lessons.setStars(n)}>
+          <Stars of={n} size={14} /><span>{['', 'With help', 'On your own', 'Mastery'][n]}</span>{got >= n && <em>done</em>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Beside the track list: what to do, how it is going, and what came of it. */
+export function LessonCard(): ReactNode {
+  const app = useApp();
+  useDesk();
+  const { lessons } = app;
+  const { drill, stage, phase, stars } = lessons;
+  const [calibrating, setCalibrating] = useState(false);
+  if (!drill) return null;
+  const taps = drill.steps.some((s) => s.on?.includes('tap'));
+  const needsEar = taps && app.settings.latency[app.latencyKey] === undefined;
+
+  if (calibrating) return <section className="card"><Calibration onDone={() => setCalibrating(false)} /></section>;
+  if (stage?.problem) {
+    return (
+      <section className="card"><h2>{drill.title}</h2><p>{stage.problem}</p><div className="card-row"><button type="button" className="main" onClick={() => { void lessons.start(); }}>Try again</button></div></section>
+    );
+  }
+  if (phase === 'brief') {
+    return (
+      <section className="card brief" aria-label="Drill">
+        <h2>{lessons.shown ? 'Now you' : drill.title}</h2>
+        <p className="why">{drill.why}</p>
+        <p className="aim">{drill.aim(stars)}</p>
+        <StarPicker />
+        <div className="card-row">
+          {needsEar ? <button type="button" className="main" autoFocus onClick={() => setCalibrating(true)}>First, tune the tapping</button>
+            : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Start</button>}
+          {drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>{lessons.shown ? 'Watch again' : 'Watch me'}</button>}
+          {taps && !needsEar && <button type="button" className="plain" onClick={() => setCalibrating(true)}>Tune the tapping</button>}
+        </div>
+      </section>
+    );
+  }
+  if (!stage) return null;
+  const { result } = stage;
+  if (result && phase === 'done') {
+    const next = lessons.next();
+    return (
+      <section className={`card result ${result.passed ? 'won' : ''}`} aria-label="Result">
+        <h2>{result.passed ? <><Stars of={stars} size={22} /> {drill.title}</> : 'Not yet'}</h2>
+        <p role="status">{result.text}</p>
+        {result.passed && lessons.opened !== null && <p className="opened">{lessons.opened === 0 ? 'The gig is open. Your first people are waiting.' : `Level ${lessons.opened} is open, with new gear on your desk.`}</p>}
+        <div className="card-row">
+          {result.passed ? <button type="button" className="main" autoFocus onClick={next.go}>{next.label}</button> : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Try again</button>}
+          {result.passed ? <button type="button" className="soft" onClick={() => { void lessons.start(); }}>Once more</button> : drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>Watch me</button>}
+          {result.passed && stars < 3 && <button type="button" className="soft" onClick={() => lessons.setStars((stars + 1) as StarLevel)}>{stars + 1} stars</button>}
+          {!result.passed && stars > 1 && <button type="button" className="soft" onClick={() => lessons.setStars((stars - 1) as StarLevel)}>Easier</button>}
+          {!result.passed && lessons.session && <button type="button" className="plain" onClick={next.go}>{next.label}</button>}
+        </div>
+      </section>
+    );
+  }
+  const step = drill.steps[Math.min(stage.step, drill.steps.length - 1)]!;
+  const demo = phase === 'demo';
+  return (
+    <section className="card running" aria-label="Drill">
+      <header><h2>{demo ? 'Watch and listen' : drill.title}</h2>{demo && <button type="button" className="plain" onClick={() => lessons.endDemo()}>Stop</button>}</header>
+      {stage.call && <p className="call" role="status">{stage.call}</p>}
+      <ol className="steps">
+        {drill.steps.map((s, i) => <li key={i} className={!stage.ready ? '' : i === stage.step ? 'now' : i < stage.step ? 'past' : ''} aria-current={stage.ready && i === stage.step ? 'step' : undefined}>{s.text}</li>)}
+      </ol>
+      {!stage.ready && <p className="quiet">Putting the songs on the decks.</p>}
+      {stage.choices.length > 0 && <div className="choices">{stage.choices.map((c, i) => <button key={i} type="button" className="soft" data-control={`choice-${i + 1}`} onClick={() => stage.choose(i)}>{c}</button>)}</div>}
+      {taps && <TapPad />}
+      {stage.gauge && stars === 1 && <GaugeView gauge={stage.gauge} />}
+      <footer>
+        {stage.goal > 1 && <span className="lamps" role="img" aria-label={`${stage.count} of ${stage.goal} done`}>{Array.from({ length: stage.goal }, (_, i) => <i key={i} className={i < stage.count ? 'on' : ''} />)}</span>}
+        <span className="slips">{stage.misses === 0 ? `${stage.allowed} ${stage.allowed === 1 ? 'slip' : 'slips'} allowed` : `Slips: ${stage.misses} of ${stage.allowed}`}</span>
+      </footer>
+      {stage.ready && (stars === 1 || demo) && <Glow ids={step.on ?? []} />}
+    </section>
+  );
+}
+
+/** Space, on screen. It lights with every tap, and it can be clicked too. */
+function TapPad(): ReactNode {
+  const app = useApp();
+  const pad = useRef<HTMLButtonElement>(null);
+  const flash = (): void => { const el = pad.current; if (!el) return; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 110); };
+  useEffect(() => {
+    const down = (e: KeyboardEvent): void => { if (e.code === 'Space' && !e.repeat) flash(); };
+    window.addEventListener('keydown', down, true);
+    return () => window.removeEventListener('keydown', down, true);
+  }, []);
+  useFrame(() => { if (app.lessons.hands?.at === 'tap' && app.lessons.hands.pressed) flash(); });
+  return <button ref={pad} type="button" tabIndex={-1} className="tap-pad" data-control="tap" onPointerDown={(e) => { app.onTap?.(e.timeStamp); flash(); }}>Space</button>;
+}
+
+/** The hand of the demo, gliding from control to control. */
+export function GhostHand(): ReactNode {
+  const app = useApp();
+  const hand = useRef<SVGSVGElement>(null);
+  const place = useRef<{ x: number; y: number } | null>(null);
+  useFrame(() => {
+    const el = hand.current;
+    const { hands } = app.lessons;
+    if (!el) return;
+    const target = hands?.at ? document.querySelector<HTMLElement>(`[data-control="${CSS.escape(hands.at)}"]`) : null;
+    if (!target) { el.style.opacity = '0'; place.current = null; return; }
+    const cap = target.querySelector('i');
+    const box = (cap && target.classList.contains('fader-track') ? cap : target).getBoundingClientRect();
+    const goal = { x: box.left + box.width / 2, y: box.top + Math.min(box.height / 2, 60) };
+    const p = place.current ?? { x: window.innerWidth / 2, y: window.innerHeight };
+    p.x += (goal.x - p.x) * 0.16;
+    p.y += (goal.y - p.y) * 0.16;
+    place.current = p;
+    el.style.opacity = '1';
+    el.style.transform = `translate(${p.x - 15}px, ${p.y - 4}px) scale(${hands!.pressed ? 0.88 : 1})`;
+  });
+  return (
+    <svg ref={hand} className="ghost" width="46" height="58" viewBox="0 0 46 58" aria-hidden>
+      <path d="M15 3c2.7 0 4.6 2 4.6 4.7V24l12 2.3c5.7 1.1 9.3 5.4 8.7 11.2l-.9 8.5c-.7 6-5.4 10-11.4 10h-5.5c-4 0-7.5-1.8-10-5L4.4 38.6c-1.7-2.3-1.3-5.2.8-6.7 1.8-1.3 4-.9 5.5.8V7.7C10.7 5 12.5 3 15 3z" />
+    </svg>
+  );
+}

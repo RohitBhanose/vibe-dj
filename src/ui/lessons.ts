@@ -1,0 +1,213 @@
+import { drillById, GIGS, nextUp, planSession, recordGig, recordTry, starsOf, dayOf, type SessionStep } from '@/lessons/curriculum';
+import { GigRun, type Gig } from '@/lessons/gigs';
+import { Hands } from '@/lessons/hands';
+import type { Scene } from '@/lessons/scene';
+import { Stage } from '@/lessons/stage';
+import type { Drill } from '@/lessons/types';
+import { SKILLS, type StarLevel } from '@/shared/types';
+import { updateSkills, type Transition } from '@/judge/judge';
+import type { App } from './app';
+
+export type Phase = 'brief' | 'running' | 'demo' | 'done';
+export interface Session { steps: SessionStep[]; at: number }
+
+/** Runs drills, demos, gigs and sessions in the real app, and writes down what he reached. */
+export class Lessons {
+  drill: Drill | null = null;
+  stars: StarLevel = 1;
+  phase: Phase = 'brief';
+  stage: Stage | null = null;
+  gig: GigRun | null = null;
+  hands: Hands | null = null;
+  session: Session | null = null;
+  /** Set when a new level opened with the last result. */
+  opened: number | null = null;
+  shown = false;
+  private handsTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private readonly app: App) {
+    app.judge.on('transition', (t) => this.learn(t));
+  }
+
+  get scene(): Scene | null { return this.gig ?? this.stage; }
+
+  /** The skill bars follow every mix he plays himself. What Sync did is not his. */
+  private learn(t: Transition): void {
+    if (this.phase === 'demo' && this.stage) return;
+    const scores = t.sync ? { ...t.scores, beatmatch: null, tempo: null } : t.scores;
+    if (SKILLS.every((s) => scores[s] === null)) return;
+    const { progress } = this.app;
+    this.app.saveProgress({ ...progress, skills: updateSkills(progress.skills, scores) });
+  }
+
+  // ---- drills
+
+  open(id: string, stars?: StarLevel): void {
+    const drill = drillById(id);
+    if (!drill) return;
+    this.stop();
+    this.drill = drill;
+    this.stars = stars ?? (Math.min(3, starsOf(this.app.progress, id) + 1) as StarLevel);
+    this.phase = 'brief';
+    this.shown = false;
+    this.layOut();
+    this.app.show({ name: 'drill' });
+  }
+
+  private layOut(): void {
+    const { drill, stars, app } = this;
+    if (!drill) return;
+    app.desk.clear();
+    app.desk.notice = null;
+    app.desk.setGear(drill.level, drill.hide?.(stars) ?? []);
+  }
+
+  setStars(stars: StarLevel): void { if (this.phase === 'running' || this.phase === 'demo') return; this.stars = stars; this.phase = 'brief'; this.stop(); this.layOut(); this.app.changed(); }
+
+  async start(demo = false): Promise<void> {
+    const { drill, app } = this;
+    if (!drill) return;
+    this.stop();
+    this.opened = null;
+    this.phase = demo ? 'demo' : 'running';
+    const stage = new Stage(app.booth, drill, this.stars);
+    this.stage = stage;
+    stage.subscribe(() => { app.changed(); app.desk.changed(); });
+    app.onTap = (stamp) => stage.tap(app.heardAt(stamp));
+    app.changed();
+    await app.ctx.resume();
+    await stage.begin();
+    if (this.stage !== stage || !demo || stage.problem) return;
+    this.hands = new Hands(stage, (h) => drill.demo!(h, stage));
+    this.handsTimer = setInterval(() => this.playHands(), 5);
+    app.changed();
+  }
+
+  private playHands(): void {
+    try { this.hands?.tick(); } catch (error) { console.error(error); this.endDemo(); }
+  }
+
+  /** Back to the start of the drill, now for him. */
+  endDemo(): void {
+    this.stop();
+    this.phase = 'brief';
+    this.shown = true;
+    this.layOut();
+    this.app.changed();
+  }
+
+  tick(): void {
+    this.gig?.tick();
+    this.stage?.tick();
+    const { app } = this;
+    if (this.gig?.result && this.phase === 'running') { this.phase = 'done'; void this.closeGig(this.gig); return; }
+    const result = this.stage?.result;
+    if (!result || !this.drill) return;
+    if (this.phase === 'demo') {
+      // Let the last move ring out before the desk is cleared for him.
+      if (this.hands && !this.hands.done) return;
+      this.phase = 'done';
+      setTimeout(() => { if (this.stage?.result === result) this.endDemo(); }, 1200);
+      return;
+    }
+    if (this.phase !== 'running') return;
+    this.phase = 'done';
+    app.onTap = null;
+    const before = nextUp(app.progress);
+    const progress = recordTry(app.progress, this.drill.id, this.stars, result.passed, Date.now());
+    app.saveProgress(progress);
+    const after = nextUp(progress);
+    if (before.kind === 'drill' && ((after.kind === 'drill' && after.drill.level > before.drill.level) || after.kind === 'gig')) this.opened = after.kind === 'gig' ? 0 : after.drill.level;
+    app.changed();
+  }
+
+  // ---- gigs
+
+  async openGig(gig: Gig, minutes?: number): Promise<void> {
+    const { app } = this;
+    this.stop();
+    this.drill = null;
+    this.phase = 'running';
+    app.desk.notice = null;
+    const run = new GigRun(app.booth, gig, { minutes });
+    this.gig = run;
+    run.subscribe(() => app.changed());
+    app.show({ name: 'gig' });
+    await app.ctx.resume();
+    await run.begin();
+    await app.startMix(`${gig.title}, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, gig.id, run.log);
+    app.changed();
+  }
+
+  private async closeGig(run: GigRun): Promise<void> {
+    const { app } = this;
+    const saved = await app.endMix(true);
+    const score = Math.round(run.log.average);
+    app.saveProgress(recordGig(app.progress, run.gig.id, run.result!.passed, score, saved?.id ?? null, Date.now()));
+    if (saved) app.show({ name: 'replay', id: saved.id, gig: { id: run.gig.id, passed: run.result!.passed, text: run.result!.text, rules: run.gig.rules.map((r) => ({ text: r.text, ...r.state(run) })) } });
+    this.stop();
+    app.fadeOut();
+    this.nextStep(true);
+  }
+
+  // ---- sessions
+
+  startSession(): void { this.session = { steps: planSession(this.app.progress), at: 0 }; this.playStep(); }
+  stopSession(): void { this.session = null; this.app.changed(); }
+  get step(): SessionStep | null { return this.session?.steps[this.session.at] ?? null; }
+
+  playStep(): void {
+    const { step, app } = this;
+    if (!step) { this.session = null; app.home(); return; }
+    if (step.kind === 'drill') this.open(step.id, step.stars);
+    else if (step.kind === 'gig') { const gig = this.gigById(step.id); if (gig) void this.openGig(gig); } else if (step.kind === 'free') void app.openDesk('free', step.minutes);
+    else {
+      // The look back needs something to look at. Without a mix the session simply ends here.
+      const last = app.lastMix;
+      this.finishSession();
+      if (last) app.show({ name: 'replay', id: last }); else app.home();
+    }
+  }
+
+  /** Go on after a step is done. After a gig its replay is on screen, and he goes on from there. */
+  nextStep(stay = false): void {
+    if (!this.session) return;
+    this.session.at++;
+    if (stay) this.app.changed(); else this.playStep();
+  }
+
+  private finishSession(): void {
+    const { app } = this;
+    this.session = null;
+    const day = dayOf(Date.now());
+    if (!app.progress.sessions.includes(day)) app.saveProgress({ ...app.progress, sessions: [...app.progress.sessions, day] });
+  }
+
+  /** End whatever runs. The desk stays as it is. */
+  stop(): void {
+    if (this.handsTimer) clearInterval(this.handsTimer);
+    this.handsTimer = null;
+    this.hands = null;
+    this.stage?.end();
+    this.stage = null;
+    this.gig?.end();
+    this.gig = null;
+    this.app.onTap = null;
+  }
+
+  leave(): void { this.stop(); this.drill = null; this.phase = 'brief'; }
+
+  gigById(id: string): Gig | undefined { return GIGS.find((g) => g.id === id); }
+
+  /** What the big button offers once a drill is over. */
+  next(): { label: string; go: () => void } {
+    if (this.session) {
+      const step = this.session.steps[this.session.at + 1];
+      const label = !step ? 'Finish the session' : step.kind === 'drill' ? `Next: ${drillById(step.id)!.title}` : step.kind === 'free' ? `Next: ${step.minutes} minutes of free play` : step.kind === 'gig' ? 'Next: the gig' : 'Next: look back';
+      return { label, go: () => this.nextStep() };
+    }
+    const up = nextUp(this.app.progress);
+    if (up.kind === 'drill') return { label: `Next: ${up.drill.title}${up.drill.id === this.drill?.id ? `, ${up.stars} stars` : ''}`, go: () => this.open(up.drill.id, up.stars) };
+    return { label: 'To the map', go: () => this.app.home() };
+  }
+}

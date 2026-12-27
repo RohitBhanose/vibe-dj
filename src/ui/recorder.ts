@@ -4,7 +4,7 @@ import type { Recording, Timeline, VibeBridge } from '@/shared/model';
 /** Writes what leaves the desk to disk while it plays, so that a long set never sits in memory. */
 export class Recorder {
   id: string | null = null;
-  /** Audio time of the first recorded sample. */
+  /** Audio time of the first recorded sample. Null until the first sound. */
   startedAt: number | null = null;
   private pending: Int16Array[] = [];
   private size = 0;
@@ -19,12 +19,10 @@ export class Recorder {
     if (this.id) return;
     this.id = await this.bridge.call('startRecording', name, gig);
     this.startedAt = null;
-    await new Promise<void>((started) => {
-      this.graph.startRecording({
-        onStart: (time) => { this.startedAt = time; started(); },
-        onPcm: (pcm) => { this.pending.push(pcm); this.size += pcm.length; if (this.size > 88200) this.write(); },
-        onStop: () => { this.stopped?.(); },
-      });
+    this.graph.startRecording({
+      onStart: (time) => { this.startedAt = time; },
+      onPcm: (pcm) => { this.pending.push(pcm); this.size += pcm.length; if (this.size > 88200) this.write(); },
+      onStop: () => { this.stopped?.(); },
     });
   }
 
@@ -48,5 +46,11 @@ export class Recorder {
     await this.writing;
     this.id = null;
     return this.bridge.call('finishRecording', id, timeline);
+  }
+
+  /** Stop and forget. */
+  async discard(): Promise<void> {
+    const saved = await this.stop({ spans: [], moments: [], transitions: [], barSeconds: 2 });
+    if (saved) await this.bridge.call('deleteRecording', saved.id);
   }
 }

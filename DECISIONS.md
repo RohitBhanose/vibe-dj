@@ -27,3 +27,12 @@
 - Shift+Alt+pad key clears a pad, next to Shift-click, because the table has no key for it.
 - In drills the decks get a copy of the song without his cues, and nothing he sets there is saved.
 - Layout is also checked at 1536x816, which is what this laptop shows at its 125% scaling.
+- He is only judged on what his desk lets him control: bass and loudness are not scored before level 4.
+- A mix that is taken back after 8 beats or more costs flow in the next mix, so that a false start is not free.
+- What Sync did does not move the bars for beatmatching and tempo. They grow from his own hands only.
+- The map offers a level once with help (1 star) and then again without (2 stars), because section 10 lets two stars open the next level.
+- During drills a practice song that reaches its outro goes back to its drop on the phrase, so that nobody runs out of music while learning. Drills about running out switch this off.
+- A recording starts with the first sound, not with the button. Free play records by itself and keeps the last three mixes. A recording cut off by a crash is repaired at the next start if it is a minute or longer.
+- A gig ends after 30 seconds of silence. Waiting for the clock in an empty room teaches nothing.
+- Gigs 2 to 4 also ask for a minimum number of songs (5, 8 and 12), so that one lucky mix cannot carry a night.
+- The lights of a venue go on when the gig before it is passed.

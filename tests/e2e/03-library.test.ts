@@ -1,14 +1,13 @@
 import { copyFileSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { launch, ROOT, shot } from './harness';
+import { launch, openDesk, ROOT, shot } from './harness';
 
 const FIXTURES = join(ROOT, 'tests/fixtures');
 
 test('B2 MP3, WAV, FLAC, M4A, OGG and AAC import with tags and covers, and a corrupt file gets a clear message', async () => {
   const names = ['tagged.mp3', 'tagged.wav', 'tagged.flac', 'tagged.m4a', 'tagged.ogg', 'plain.aac', 'broken.mp3'];
   const { app, page, errors } = await launch({ env: { VIBE_DJ_DIALOG: names.map((n) => join(FIXTURES, n)).join('|') } });
-  await page.evaluate(() => { window.app.openDesk('full'); });
   await page.getByRole('button', { name: 'Add songs' }).click();
   await expect(page.getByRole('dialog')).toContainText('streaming apps are locked');
   await page.getByRole('button', { name: 'Choose files' }).click();
@@ -48,7 +47,7 @@ test('C4 search, sort, lists, filter folders, tags and covers stay quick with 2,
   });
   await page.reload();
   await page.waitForFunction(() => window.app?.library.tracks.size === 2012);
-  await page.evaluate(() => { window.app.openDesk('full'); });
+  await openDesk(page);
   await expect(page.locator('.count').first()).toHaveText('2012 songs');
   expect(await page.locator('.song').count()).toBeLessThan(60);
   const timed = async (act: () => Promise<unknown>, check: () => Promise<void>): Promise<number> => { const t = Date.now(); await act(); await check(); return Date.now() - t; };
@@ -93,7 +92,6 @@ test('E2 cues, grids, lists and settings survive a restart, a moved file can be 
   await one.page.evaluate(async (path) => {
     const { app } = window;
     await app.importSongs([path]);
-    app.openDesk('full');
     const song = [...app.library.tracks.values()].find((t) => t.title === 'Teen Taal')!;
     await app.desk.load(0, song.id);
     app.engine.seek(0, 5); app.engine.setHotCue(0, 2); app.engine.setCue(0, 3);
@@ -114,7 +112,7 @@ test('E2 cues, grids, lists and settings survive a restart, a moved file can be 
   const kept = await read();
   expect(kept).toMatchObject({ bpm: 61, beats: 7, lists: ['Sunday'], curve: 'scratch', engineCurve: 'scratch', gb: 7, missing: true });
   expect(kept.hot).toBeGreaterThan(4); expect(kept.cue).toBeGreaterThan(2);
-  await two.page.evaluate((id) => { window.app.openDesk('full'); window.app.desk.browse({ selected: id }); }, kept.id);
+  await two.page.evaluate((id) => { window.app.desk.browse({ selected: id }); }, kept.id);
   await two.page.getByRole('button', { name: 'Find file' }).click();
   await expect.poll(async () => (await read()).missing).toBe(false);
   await two.app.close();

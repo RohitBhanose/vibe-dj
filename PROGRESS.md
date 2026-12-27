@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 4 Judge (phases 0 to 3 are done)
+**Phase:** 6 House party (phases 0 to 5 are done)
 
 ## Done
 - Phase 0: repo, working rules, pinned packages, Electron window under Playwright, `npm run verify`
@@ -11,9 +11,14 @@
 - Phase 3: commands (`src/script`), control registry, pads, browser, grid editor, desk screen looked at in 1920x1080, 1536x816 (his laptop at 125%) and 1280x720
 - Phase 3: real app tests for every button, knob, jog wheel and shortcut, import, relocation, recovery, 2,000 tracks, 144 fps
 
+- Phase 4: judge, nine techniques, scores, coach sentences, skill bars, each technique with a near miss (`tests/unit/judge.test.ts`)
+- Phase 5: drills 1.1 to 3.3 with demos, good and bad bots at 3 star levels, Gig 1, recording with timeline, replay, recordings page, home map with four venues, sessions, tap calibration
+- Phase 5: real app from first launch to the end of level 1 with mouse and keyboard, and a short gig that is recorded, replayed and lights the next venue
+
 ## Next
-- Phase 4: unit tests of the judge and the coach
-- Phase 5: lessons, drills, demo hands, bots
+- Phase 6: levels 4 to 6 (`src/lessons/party.ts`), Gig 2, chaos mode
+- Phase 7: levels 7 to 9, Gig 3. Phase 8: levels 10 to 12, Gig 4, settings, help, key and pad editors, graduation
+- Phase 9: screenshots, endurance, installer, README, play through
 
 ## Known bugs
 - None known

@@ -11,6 +11,16 @@ function header(dataBytes: number, sampleRate: number): Buffer {
   return h;
 }
 
+/** Closes a file that was cut off by a crash. Returns its length in seconds. */
+export function repairWav(path: string, sampleRate: number): number {
+  const fd = openSync(path, 'r+');
+  try {
+    const bytes = Math.max(0, fstatSync(fd).size - HEADER);
+    writeSync(fd, header(bytes, sampleRate), 0, HEADER, 0);
+    return bytes / (sampleRate * 4);
+  } finally { closeSync(fd); }
+}
+
 /** Writes 16-bit stereo as it comes in. The header is refreshed often, so even a crash leaves a file that plays. */
 export class WavWriter {
   private readonly fd: number;

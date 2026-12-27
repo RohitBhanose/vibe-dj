@@ -71,9 +71,10 @@ class MeterProcessor extends AudioWorkletProcessor {
   }
 }
 
-/** Hands over the master as 16-bit stereo blocks while recording. */
+/** Hands over the master as 16-bit stereo blocks while recording. It begins with the first sound, not with the button. */
 class RecorderProcessor extends AudioWorkletProcessor {
   private active = false;
+  private armed = false;
   private block = new Int16Array(8192);
   private filled = 0;
 
@@ -81,12 +82,11 @@ class RecorderProcessor extends AudioWorkletProcessor {
     super();
     this.port.onmessage = (event: MessageEvent<'start' | 'stop'>) => {
       if (event.data === 'start') {
-        this.active = true;
+        this.armed = true;
         this.filled = 0;
-        this.port.postMessage({ started: currentTime });
       } else {
         this.flush();
-        this.active = false;
+        this.active = this.armed = false;
         this.port.postMessage({ stopped: currentTime });
       }
     };
@@ -100,9 +100,14 @@ class RecorderProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs: Float32Array[][]): boolean {
-    if (!this.active) return true;
     const left = inputs[0]?.[0];
     const right = inputs[0]?.[1] ?? left;
+    if (this.armed && (left?.some((x) => Math.abs(x) > 1e-4) || right?.some((x) => Math.abs(x) > 1e-4))) {
+      this.armed = false;
+      this.active = true;
+      this.port.postMessage({ started: currentTime });
+    }
+    if (!this.active) return true;
     for (let i = 0; i < 128; i++) {
       this.block[this.filled++] = Math.max(-1, Math.min(1, left?.[i] ?? 0)) * 32767;
       this.block[this.filled++] = Math.max(-1, Math.min(1, right?.[i] ?? 0)) * 32767;
