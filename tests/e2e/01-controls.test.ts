@@ -47,9 +47,11 @@ test('C3 every control appears at exactly the level listed', async () => {
     5: ['pfl', 'output', 'pitch', 'jog', 'nudge-', 'nudge+', 'keylock', 'range', 'preview'],
     6: ['loop', 'loophalf', 'loopdouble', 'loopin', 'loopout', 'pad2', 'pad8', 'page-beatjump', 'page-looproll', 'page-savedloops', 'quantize', 'stop', 'padpage'],
     7: ['fx-echo', 'fx-reverb', 'fx-flanger', 'fx-cut', 'fxamount', 'fxlength', 'echoout', 'backspin', 'brake'], 8: ['page-stems', 'page-stemsfx', 'page-slicer', 'page-sampler'],
-    9: ['vinyl', 'curve', 'slip'], 10: ['list-add', 'filter-add', 'energy'], 11: ['page-custom', 'keys-open', 'midi-open'], 12: ['record', 'sandbox', 'mic', 'limiter', 'plan-open'],
+    9: ['vinyl', 'curve', 'slip'], 10: ['grid-open', 'list-add', 'filter-add', 'energy'], 11: ['page-custom', 'keys-open', 'midi-open'], 12: ['record', 'sandbox', 'mic', 'limiter', 'plan-open'],
   };
   await reset(page);
+  // The beatgrid button is in the details of a song that lies on a deck.
+  await page.evaluate(() => window.app.desk.browse({ selected: 'practice-glass-garden' }));
   for (let level = 1; level <= 12; level++) {
     await page.evaluate((n) => window.app.desk.setGear(n), level);
     await page.waitForSelector(`.desk[data-level="${level}"]`);
@@ -58,6 +60,7 @@ test('C3 every control appears at exactly the level listed', async () => {
     expect(await page.locator('.deck-numbers .bpm').count() > 0, `BPM in level ${level}`).toBe(level >= 3);
     expect(await page.locator('.deck-numbers .key').count() > 0, `key in level ${level}`).toBe(level >= 3);
     expect(await page.locator('.channel .meter').count() > 0, `meters in level ${level}`).toBe(level >= 4);
+    expect(await page.getByRole('complementary', { name: 'Track details' }).count() > 0, `track details in level ${level}`).toBe(level >= 10);
   }
 });
 

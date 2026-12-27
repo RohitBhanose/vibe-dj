@@ -19,6 +19,13 @@ function Overview({ deck }: { deck: DeckId }): ReactNode {
     if (!canvas.current) return;
     const { ctx, width, height, ratio } = fit(canvas.current);
     painter.current.paint(ctx, width, height, ratio, app.engine, desk.hidden.has('waves') ? null : app.waves[deck]);
+    // For a screen reader, once a second.
+    const length = Math.floor(app.engine.decks[deck].track?.duration ?? 0);
+    const at = Math.min(length, Math.max(0, Math.floor(app.engine.position(deck))));
+    const text = length === 0 ? 'No song' : `${formatTime(at)} of ${formatTime(length)}`;
+    if (canvas.current.getAttribute('aria-valuetext') !== text) {
+      for (const [name, value] of [['aria-valuemax', length], ['aria-valuenow', at], ['aria-valuetext', text]] as const) canvas.current.setAttribute(name, String(value));
+    }
   });
   const jump = (x: number, el: HTMLElement): void => {
     const box = el.getBoundingClientRect();
@@ -27,7 +34,7 @@ function Overview({ deck }: { deck: DeckId }): ReactNode {
   };
   return (
     <canvas
-      ref={canvas} className="overview" data-control={`${deck + 1}.overview`} role="slider" tabIndex={0} aria-label={`Position in the song on deck ${deck + 1}`} aria-valuenow={0} title="The whole song. Click to go there."
+      ref={canvas} className="overview" data-control={`${deck + 1}.overview`} role="slider" tabIndex={0} aria-label={`Position in the song on deck ${deck + 1}`} aria-valuemin={0} aria-valuenow={0} title="The whole song. Click to go there."
       onPointerDown={(e) => { if (e.button === 0) jump(e.clientX, e.currentTarget); }}
       onKeyDown={(e) => {
         if (e.altKey || e.ctrlKey || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight')) return;
@@ -79,7 +86,7 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
       </div>
       <On gear="counter"><Counter deck={deck} /></On>
       <div className="deck-numbers">
-        <On gear="bpm">{track && <Live className="bpm" label="BPM" read={() => engine.bpm(deck)?.toFixed(engine.decks[deck].pitch === 0 ? 1 : 2) ?? ''} />}</On>
+        <On gear="bpm">{track && <Live className="bpm" label="BPM" read={() => engine.bpm(deck)?.toFixed(engine.decks.some((d) => d.pitch !== 0) ? 2 : 1) ?? ''} />}</On>
         <On gear="key">{track?.analysis && <span className="key" title="Key, for information">{track.analysis.key}</span>}</On>
         {track && <Live className="time" label="Time left" read={left} />}
       </div>

@@ -105,6 +105,7 @@ test('D1 the drills that need a practice song say why, and the card still fits a
     wrong.push(...await page.evaluate((x) => {
       const card = document.querySelector('.card')!;
       const edge = card.getBoundingClientRect();
+      if (card.scrollHeight > card.clientHeight) return [`${x}: the card is ${card.scrollHeight - card.clientHeight} px too small`];
       return [...card.querySelectorAll('h2, p, .main')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < edge.top || b.bottom > edge.bottom; }).map((el) => `${x}: "${el.textContent}" does not fit in the card`);
     }, drill.id));
     if (drill.id === '8.1') await shot(page, 'own-songs-practice-note');
@@ -139,6 +140,42 @@ test('D1 one press on the card takes his songs apart, and then the practice song
     const { app, real } = window as unknown as { app: typeof window.app; real: typeof window.app.loader.makeStems };
     app.stems.cancelAll(); app.loader.makeStems = real; await app.loader.refreshStems(); app.home();
   });
+});
+
+test('D1 two songs of his without stems are both named on the card, with what plays in their place', async () => {
+  const { page } = run;
+  await bring();
+  await page.evaluate(async (names) => {
+    const { app } = window;
+    app.loader.stems = { ...app.loader.stems, engine: { kind: 'gpu', device: 'test' } };
+    const id = (title: string): string => [...app.library.tracks.values()].find((t) => t.title === title)!.id;
+    await app.saveSettings({ deckSongs: [id(names[0]!), id(names[1]!)] });
+    app.lessons.open('8.4', 1);
+  }, ['Rain Dance', 'Late Train']);
+  const card = page.locator('.card');
+  await expect(card).toContainText('Rain Dance and Late Train have no stems yet, so practice songs play here.');
+  await shot(page, 'own-songs-both-without-stems');
+  // Downloads often have long titles. The card shows the start of them and still needs no scrollbar.
+  const room = await page.evaluate(() => {
+    const { app } = window;
+    const two = app.settings.deckSongs.map((id) => app.library.get(id!)!);
+    const names = two.map((t) => t.title);
+    for (const t of two) t.title = `${t.title} (Official Video) [Remastered 2024] feat. Somebody`;
+    app.home(); app.lessons.open('8.4', 1);
+    return new Promise<{ text: string; over: number }>((done) => { setTimeout(() => {
+      const el = document.querySelector('.card')!;
+      done({ text: el.textContent!, over: el.scrollHeight - el.clientHeight });
+      two.forEach((t, i) => { t.title = names[i]!; });
+      app.home(); app.lessons.open('8.4', 1);
+    }, 400); });
+  });
+  expect(room.text).toContain('Rain Dance (Official… and Late Train (Official… have no stems yet');
+  expect(room.over).toBe(0);
+  await page.getByRole('button', { name: 'Take Late Train off deck 2' }).click();
+  await expect(card).toContainText('Rain Dance has no stems yet, so practice songs play here.');
+  await page.getByRole('button', { name: 'Take Rain Dance off deck 1' }).click();
+  await expect(card).toContainText('Load the songs you want taken apart, or just press Start.');
+  await page.evaluate(async () => { const { app } = window; await app.loader.refreshStems(); app.home(); });
 });
 
 test('D1 a song he loads right after leaving a drill that still sounds stays on its deck', async () => {

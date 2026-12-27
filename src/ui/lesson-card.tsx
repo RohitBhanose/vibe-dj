@@ -33,7 +33,7 @@ export function Glow({ ids }: { ids: string[] }): ReactNode {
     [all]);
   if (ids.length === 0) return null;
   const at = ids.map(spot).join(',');
-  return <style>{`:is(${at}):not(#x){outline:2px solid var(--game);outline-offset:2px;animation:glow 1.4s ease-in-out infinite}`}</style>;
+  return <style>{`:is(${at}):not(#x){outline:2px solid var(--game);outline-offset:var(--glow-gap,2px);animation:glow 1.4s ease-in-out infinite}`}</style>;
 }
 
 /** The bigger desk of a new level. It only speaks when something new can be seen in this drill. */
@@ -84,7 +84,7 @@ function StarPicker(): ReactNode {
 }
 
 /** Titles of downloads can be long, and the card is small. */
-const brief = (title: string): string => (title.length > 34 ? `${title.slice(0, 32).trimEnd()}…` : title);
+const brief = (title: string, most = 34): string => (title.length > most ? `${title.slice(0, most - 2).trimEnd()}…` : title);
 
 /** Which songs the drill will play: his choice for each deck, and the list the rest comes from. One line says what stands in the way. */
 function Songs({ note }: { note: string | undefined }): ReactNode {
@@ -99,21 +99,25 @@ function Songs({ note }: { note: string | undefined }): ReactNode {
   const own = DECKS.flatMap((deck) => {
     const track = library.get(deckSongs[deck] ?? '');
     if (!track) return [];
-    const bare = needs.includes(deck) && !track.source.startsWith('practice:') && !stemmed(library, track.id);
-    return [{ deck, track, problem: barred(track) ?? (bare ? 'it has no stems yet' : null) }];
+    const problem = barred(track);
+    return [{ deck, track, problem, bare: problem === null && needs.includes(deck) && !track.source.startsWith('practice:') && !stemmed(library, track.id) }];
   });
   const problem = own.find((x) => x.problem !== null);
   const refused = problem && `${brief(problem.track.title)} cannot play here: ${problem.problem!}.`;
+  const bare = own.filter((x) => x.bare).map((x, _i, all) => brief(x.track.title, all.length > 1 ? 22 : 34));
+  // With a rough split "Make stems" is no way out, and the note says what is.
+  const unsplit = bare.length > 0 && !(note && library.stems.engine.kind === 'rough')
+    ? `${bare.join(' and ')} ${bare.length > 1 ? 'have' : 'has'} no stems yet, so ${note ? 'practice songs play' : bare.length > 1 ? 'other songs play' : 'another song plays'} here.` : undefined;
   const split = app.lessons.drill ? toSplit(app.lessons.drill, library, app.settings) : [];
   const jobs = app.stems.jobs.filter((j) => j.state !== 'failed');
   const busy = jobs.find((j) => j.state === 'working') ?? jobs[0];
   const failed = app.stems.jobs.find((j) => j.state === 'failed' && split.includes(j.id));
-  const line = failed ? `${brief(failed.title)}: ${failed.note}` : refused ?? note;
+  const line = failed ? `${brief(failed.title)}: ${failed.note}` : refused ?? unsplit ?? note;
   return (<>
-    {problem && barred(problem.track) !== null ? <p className="quiet">{refused}</p> : needs.length > 0 && busy ? <p className="quiet" role="status">{`${busy.progress === 0 ? `Getting ready to take ${brief(busy.title)} apart.` : `Taking ${brief(busy.title)} apart, ${Math.round(busy.progress * 100)}%.`}${jobs.length > 1 ? ` ${jobs.length - 1} more to go.` : ''}${note ? ' You can start with practice songs meanwhile.' : ' You can start already.'}`}</p>
+    {problem ? <p className="quiet">{refused}</p> : needs.length > 0 && busy ? <p className="quiet" role="status">{`${busy.progress === 0 ? `Getting ready to take ${brief(busy.title)} apart.` : `Taking ${brief(busy.title)} apart, ${Math.round(busy.progress * 100)}%.`}${jobs.length > 1 ? ` ${jobs.length - 1} more to go.` : ''}${note ? ' You can start with practice songs meanwhile.' : ' You can start already.'}`}</p>
       : line && <p className="quiet">{line}{split.length > 0 && <>{' '}<button type="button" className="plain" data-control="card-stems" title="Take a few of your songs apart into voice, drums, bass and melody, so that this drill can play them." onClick={() => app.stems.add(split)}>Make stems</button></>}</p>}
     <div className="songs-row">
-      {own.length === 0 && <span className="quiet">Load the songs you want on the decks, or just press Start.</span>}
+      {own.length === 0 && (!note || split.length > 0) && <span className="quiet">{note ? 'Load the songs you want taken apart, or just press Start.' : 'Load the songs you want on the decks, or just press Start.'}</span>}
       {own.map(({ deck, track }) => <span key={deck} className={`pick deck-${deck + 1}`}><b>{deck + 1}</b><span>{track.title}</span><button type="button" aria-label={`Take ${track.title} off deck ${deck + 1}`} onClick={() => app.lessons.choose(deck, null)}>×</button></span>)}
       {lists.length > 0 && (
         <label>Songs from <select value={lists.some((l) => l.id === songsFrom) ? songsFrom! : ''} onChange={(e) => { void app.saveSettings({ songsFrom: e.target.value || null }); }}>
@@ -125,7 +129,7 @@ function Songs({ note }: { note: string | undefined }): ReactNode {
   </>);
 }
 
-/** Beside the track list: what to do, how it is going, and what came of it. */
+/** Beside the track list, a new one for every drill: what to do, how it is going, and what came of it. */
 export function LessonCard(): ReactNode {
   const app = useApp();
   useDesk();
@@ -179,7 +183,7 @@ export function LessonCard(): ReactNode {
         <div className="card-row">
           {result.passed ? <button type="button" className="main" autoFocus onClick={next.go}>{next.label}</button> : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Try again</button>}
           {result.passed ? <button type="button" className="soft" onClick={() => { void lessons.start(); }}>Once more</button> : drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>Watch me</button>}
-          {result.passed && stars < 3 && <button type="button" className="soft" onClick={() => lessons.setStars((stars + 1) as StarLevel)}>{stars + 1} stars</button>}
+          {result.passed && stars < 3 && <button type="button" className="soft" onClick={() => lessons.setStars((stars + 1) as StarLevel)}>{`Try for ${stars + 1} stars`}</button>}
           {!result.passed && stars > 1 && <button type="button" className="soft" onClick={() => lessons.setStars((stars - 1) as StarLevel)}>Easier</button>}
           {!result.passed && lessons.session && <button type="button" className="plain" onClick={next.go}>{next.label}</button>}
         </div>

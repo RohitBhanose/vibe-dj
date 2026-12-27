@@ -208,7 +208,7 @@ const matchTempo: Drill = {
     engine.setCrossfader(0.5);
     const same = engine.rate(1);
     const gap = (): number => ahead(engine) * 100;
-    s.gauge = { label: 'Difference in tempo', unit: '%', within: limit, range: 5, digits: 2, ends: ['Deck 2 slower', 'Deck 2 faster'], read: () => (busy ? null : gap()) };
+    s.gauge = { label: 'Difference in tempo', unit: '% apart', within: limit, range: 5, digits: 2, ends: ['Deck 2 slower', 'Deck 2 faster'], read: () => (busy ? null : gap()) };
     let begun = 0, last = 0, since = 0;
     let busy = true, moved = false;
     const round = (): void => {

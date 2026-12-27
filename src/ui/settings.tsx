@@ -99,7 +99,7 @@ function Sound(): ReactNode {
       </Row>
       {(settings.openAll || gigPassed(app.progress, 3)) && (
         <Row name="Limiter" about="Catches the loudest peaks before they distort. You have learned to hear clipping, so now you may have the safety net. Good levels still sound better.">
-          <label className="switch-box"><input type="checkbox" checked={settings.limiter} onChange={(e) => { void app.saveSettings({ limiter: e.target.checked }); }} /> On</label>
+          <label className="switch-box"><input type="checkbox" checked={settings.limiter} onChange={(e) => { void app.saveSettings({ limiter: e.target.checked }); }} /> {settings.limiter ? 'On' : 'Off'}</label>
         </Row>
       )}
       {tuning && <div className="sheet" role="dialog" aria-label="Tune the tapping"><div className="sheet-card"><Calibration onDone={() => setTuning(false)} /></div></div>}
@@ -125,7 +125,7 @@ function Music(): ReactNode {
       <Row name="Your songs" about={own.length === 0 ? 'Only the 12 practice songs so far. MP3, WAV, FLAC, M4A, AAC and OGG files work, and they stay where they are.' : `${own.length} of your own, ${checked} with a checked beatgrid, and 12 practice songs.`}>
         <button type="button" className="soft" onClick={() => app.openImport()}>Add songs</button>
       </Row>
-      <Row name="Learn with" about={!app.settings.ownSongs ? 'The drills play the 12 practice songs. A song you load yourself before you press Start still plays.' : library.ownOnly ? `The drills play your own songs. ${library.usable.length} of ${own.length} fit. A few drills need a practice song and say why.` : `The drills play your songs, and practice songs beside them until ${OWN.enough} of yours fit: a steady tempo, four beats to the bar and about three minutes or more. So far ${library.usable.length === 0 ? 'none do' : library.usable.length === 1 ? 'one does' : `${library.usable.length} do`}.`}>
+      <Row name="Learn with" about={!app.settings.ownSongs ? 'The drills play the 12 practice songs. A song you load yourself before you press Start still plays.' : library.ownOnly ? `The drills play your own songs. ${library.usable.length} of ${own.length} fit. A few drills need a practice song and say why.` : `The drills play your songs, and practice songs beside them until ${OWN.enough} of yours fit: a steady tempo, four beats to the bar and about three minutes, or two when the song is fast. So far ${library.usable.length === 0 ? 'none do' : library.usable.length === 1 ? 'one does' : `${library.usable.length} do`}.`}>
         <Choice<'mine' | 'practice'> label="Learn with" value={app.settings.ownSongs ? 'mine' : 'practice'} options={[['mine', 'My songs'], ['practice', 'Practice songs']]} onChange={(v) => { void app.saveSettings(v === 'mine' ? { ownSongs: true } : { ownSongs: false, deckSongs: [null, null], songsFrom: null }); }} />
       </Row>
       <Row
@@ -178,7 +178,7 @@ function Data(): ReactNode {
     <>
       {told && <p role="status" className="told">{told}</p>}
       <Row name="Open every level" about="Every drill, gig and control at once, in any order. Your stars stay as they are, and switching it off brings the path back.">
-        <label className="switch-box"><input type="checkbox" checked={app.settings.openAll} onChange={(e) => { void app.saveSettings({ openAll: e.target.checked }); }} /> On</label>
+        <label className="switch-box"><input type="checkbox" checked={app.settings.openAll} onChange={(e) => { void app.saveSettings({ openAll: e.target.checked }); }} /> {app.settings.openAll ? 'On' : 'Off'}</label>
       </Row>
       <Row name="Backup" about="One file with your progress, settings, lists, cues and beatgrids. Songs and recordings are files of their own and are not in it. The app also keeps a copy by itself.">
         <button type="button" className="soft" onClick={() => { void run(async () => { const path = await app.bridge.call('saveBackup'); return path ? `Saved to ${path}` : null; }); }}>Save a backup</button>

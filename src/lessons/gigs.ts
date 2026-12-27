@@ -1,7 +1,7 @@
 import { MixLog } from '@/judge/mix-log';
 import { Coach, SKILL_NAMES, TECHNIQUE_NAMES } from '@/judge/coach';
 import { inSeconds } from '@/shared/music';
-import { GIG } from '@/shared/tuning';
+import { GIG, MIX } from '@/shared/tuning';
 import type { Gear } from '@/desk/gear';
 import type { Skill, Technique } from '@/shared/types';
 import { Chaos } from './chaos';
@@ -34,9 +34,9 @@ export interface Gig {
 }
 
 const songs = (atLeast: number): Rule => ({
-  code: 'too few songs', text: `Play ${atLeast} songs or more`, songs: atLeast,
+  code: 'too few songs', text: `Play ${atLeast} songs, ${MIX.trackSeconds} s each or more`, songs: atLeast,
   state: ({ log }) => ({ ok: log.tracks.size >= atLeast, now: `${log.tracks.size} of ${atLeast}` }),
-  missed: ({ log }) => `The room heard ${log.tracks.size === 1 ? 'one song' : `${log.tracks.size} songs`}. This night needs at least ${atLeast}.`,
+  missed: ({ log }) => `${log.tracks.size === 0 ? 'No song' : log.tracks.size === 1 ? 'Only one song' : `Only ${log.tracks.size} songs`} played for ${MIX.trackSeconds} seconds or more. This night needs at least ${atLeast}.`,
 });
 const gaps = (most: number): Rule => ({
   code: 'silence', text: most === 0 ? 'No silence at all' : 'One silence at most',

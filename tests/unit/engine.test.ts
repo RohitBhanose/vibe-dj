@@ -118,6 +118,20 @@ describe('A4 hot cues, loops, slip and preview', () => {
     engine.deleteHotCue(0, 0);
     expect(engine.decks[0].hotCues[0]).toBeNull();
   });
+  test('a jump while it plays keeps the beat and lands at most half a beat from the place asked for', () => {
+    const { engine, run } = makeDesk();
+    engine.play(0); run(3.13);
+    const of = (at: number): number => beatAt(engine.grid(0)!, at);
+    const phase = (x: number): number => x - Math.floor(x);
+    for (let goal = 20; goal < 23; goal += 0.07) {
+      const before = phase(of(engine.position(0)));
+      engine.seek(0, goal); run(0.02);
+      const now = of(engine.position(0)) - 0.02 / beat;
+      const off = Math.abs(phase(now) - before);
+      expect(Math.min(off, 1 - off), `beat kept at ${goal}`).toBeLessThan(0.001);
+      expect(Math.abs(now - of(goal)), `place at ${goal}`).toBeLessThan(0.5 + 0.03);
+    }
+  });
   test('a hot cue on a stopped deck plays while held', () => {
     const { engine, run } = makeDesk();
     engine.seek(0, 10.2); engine.setHotCue(0, 2); engine.seek(0, 0);

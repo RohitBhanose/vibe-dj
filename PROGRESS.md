@@ -35,6 +35,9 @@
 - Phase 9: the card of a drill that needs stems makes them itself ("Make stems"), tried on the RTX 4050: two songs in 23 s. A rough split stays until better stems are complete, and a gig pauses the separator
 - Phase 9: every text compared with what the app does (second review). Texts that only fitted the practice songs are gone, the coach speaks only of what is on the desk
 
+- Phase 9: five gaps in the tests closed (`14-details`): song overview, every part of the set list, Space in tap drills, Shift-click on a pad, the app without the separator. They showed that a jump with Quantize on could land up to a beat away. It now takes the nearest place in time
+- Phase 9: two fresh looks at all 54 screens per size. Fixed: glow boxes that crossed each other, uneven rows of pad tabs, wrong words about the length a song needs, a message that named one of two songs without stems, a squeezed song list beside wide cards at 1280x720
+
 ## Next
 - Phase 9: `npm run dist`, `npm run verify` and the endurance run on the final code (15 minutes, as he asked), then ACCEPTANCE.md
 

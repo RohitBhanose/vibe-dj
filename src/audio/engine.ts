@@ -468,7 +468,7 @@ export class Engine {
     if (!grid) return goal;
     const now = beatAt(grid, this.position(id, at));
     const phase = now - Math.round(now);
-    return timeAt(grid, Math.round(beatAt(grid, goal)) + phase);
+    return timeAt(grid, Math.round(beatAt(grid, goal) - phase) + phase);
   }
 
   // ---- tempo and sync

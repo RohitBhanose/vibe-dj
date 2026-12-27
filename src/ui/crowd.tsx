@@ -16,6 +16,8 @@ export function Crowd({ log }: { log: MixLog }): ReactNode {
   useFrame(() => {
     if (!canvas.current) return;
     const { ctx, width, height } = fit(canvas.current);
+    // On a low card the people keep their size, and only the room above them goes.
+    const tall = Math.max(height, 84);
     const all = people.current;
     if (all.length === 0) {
       // A fixed scatter, so the same faces come back.
@@ -37,7 +39,7 @@ export function Crowd({ log }: { log: MixLog }): ReactNode {
       if (p.here < 0.02) return;
       const phase = beat === null ? 0 : (beat % 1 + 1) % 1;
       const push = still.matches || silent ? 0 : Math.max(0, Math.sin(Math.PI * (1 - phase))) ** 1.5;
-      const size = height * (0.34 + p.row * 0.1) * p.size;
+      const size = tall * (0.34 + p.row * 0.1) * p.size;
       const lift = push * size * (0.05 + log.energy * 0.09 + (still.matches ? 0 : jumping * 0.22));
       const lean = still.matches || beat === null ? 0 : Math.sin(Math.PI * (beat / 2) + p.sway) * size * 0.05 * (0.4 + log.energy);
       const x = p.x * width + lean;

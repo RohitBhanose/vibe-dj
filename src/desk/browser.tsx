@@ -255,7 +255,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
         </div>
       </div>
       {!compact && desk.planOpen && desk.can('plan') && <PlanPanel />}
-      {!compact && !(desk.planOpen && desk.can('plan')) && <On gear="details">{track ? <Details key={track.id} track={track} /> : <aside className="details"><p className="quiet">Click a song to see its details.</p></aside>}</On>}
+      {!compact && !(desk.planOpen && desk.can('plan')) && <On gear="details">{track ? <Details key={track.id} track={track} /> : <aside className="details none"><p className="quiet">Click a song to see its details.</p></aside>}</On>}
     </section>
   );
 }

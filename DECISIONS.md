@@ -108,3 +108,6 @@
 - 7.2 is called "Cut on the one" and not "Cut on the drop" as in the specification, because nobody can know where the drop of his own song is. It is the same drill with the same limits. Other texts no longer mention fills, crashes, a singer or tempos that only the practice songs have.
 - The coach speaks only of what is on the desk. Before level 5 it names Sync and not the tempo slider or the nudge buttons.
 - The endurance run lasts 15 minutes and not 30, because he asked for it on 27 December 2026. `npm run endurance` still runs 30 minutes when no number is given.
+- A jump with Quantize on goes to the nearest place that keeps the beat, so at most half a beat from where he clicked. Before, it could be a whole one.
+- What a song needs for the drills is told as a plain requirement (steady beat, about three minutes, or two when it is fast), never as advice on what to pick.
+- Both decks show the BPM with two decimals as soon as one tempo is moved, so that equal tempos look equal.
