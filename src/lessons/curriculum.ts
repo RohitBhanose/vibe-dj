@@ -20,13 +20,13 @@ export { GIGS };
 export interface LevelInfo { n: number; title: string; line: string; note?: string }
 export const LEVELS: LevelInfo[] = [
   { n: 1, title: 'First sound', line: 'Play, cue and hand over' },
-  { n: 2, title: 'Count the beat', line: 'The one, the bar and the phrase' },
+  { n: 2, title: 'Count the beat', line: 'The one, bars and phrases' },
   { n: 3, title: 'First blend', line: 'Two songs at once, with Sync' },
   { n: 4, title: 'Own the mixer', line: 'Levels, bass and filter' },
   { n: 5, title: 'Ears only', line: 'Beatmatching without Sync' },
   { n: 6, title: 'Loops and cues', line: 'Bend a song to your plan' },
   { n: 7, title: 'Transitions', line: 'Six ways out of a song' },
-  { n: 8, title: 'Stems and pads', line: 'Take songs apart while they play' },
+  { n: 8, title: 'Stems and pads', line: 'Take songs apart live' },
   { n: 9, title: 'Scratch', line: 'Your hand on the record', note: 'The first two drills complete the level. The rest are a side quest, best played with a real jog wheel.' },
   { n: 10, title: 'Library prep', line: 'Get your own songs ready' },
   { n: 11, title: 'Make it yours', line: 'Your own pads and keys' },

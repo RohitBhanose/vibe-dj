@@ -174,3 +174,30 @@ test('C6 the desk draws at 55 fps or better with both decks playing', async () =
   console.log(`desk ${rate.toFixed(1)} fps`);
   expect(rate).toBeGreaterThanOrEqual(55);
 });
+
+test('E6 a song is handed to the audio thread, which never has to copy it while music plays', async () => {
+  const { page } = run;
+  await reset(page);
+  const sent = await page.evaluate(async () => {
+    const { app } = window;
+    const real = MessagePort.prototype.postMessage;
+    const large: { bytes: number; left: number }[] = [];
+    const weigh = (value: unknown): ArrayBufferView[] => (ArrayBuffer.isView(value) ? [value] : Array.isArray(value) ? value.flatMap(weigh) : value && typeof value === 'object' ? Object.values(value).flatMap(weigh) : []);
+    MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown, ...rest: unknown[]) {
+      const views = weigh(message);
+      const bytes = views.reduce((sum, v) => sum + v.byteLength, 0);
+      (real as (...all: unknown[]) => void).call(this, message, ...rest);
+      // What was handed over is empty on this side afterwards. What was copied is still there.
+      if (bytes > 1e6) large.push({ bytes, left: views.reduce((sum, v) => sum + v.byteLength, 0) });
+    } as typeof real;
+    app.engine.play(0);
+    await app.desk.load(1, 'practice-lift-the-lights', { force: true });
+    app.desk.toggleSandbox(); await new Promise((r) => setTimeout(r, 300)); app.desk.toggleSandbox();
+    MessagePort.prototype.postMessage = real;
+    return { large, sandboxAudio: app.engine.decks[0].playing, track: app.engine.decks[1].track?.id };
+  });
+  // The new song, and the playing one for the hidden deck of the sandbox.
+  expect(sent.large).toHaveLength(2);
+  for (const { bytes, left } of sent.large) { expect(bytes).toBeGreaterThan(50e6); expect(left).toBe(0); }
+  expect(sent).toMatchObject({ sandboxAudio: true, track: 'practice-lift-the-lights' });
+});

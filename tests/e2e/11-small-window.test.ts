@@ -47,6 +47,15 @@ for (const level of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) test(`E5 level ${le
   await page.evaluate(() => window.app.home());
 });
 
+test('E5 at 1280x720 every level and gig on the map can be read in full, also beside its star bars', async () => {
+  const { page } = run;
+  await page.evaluate(() => window.app.home());
+  const lines = page.locator('.level strong, .level small');
+  await expect(page.locator('.level-stars')).toHaveCount(12);
+  await expect(lines).toHaveCount(32);
+  expect(await lines.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))).toEqual([]);
+});
+
 test('E5 at 1280x720 and on his own laptop the songs of a list can be told apart, and the next drill shows all songs again', async () => {
   const { page } = run;
   const cutOff = () => page.locator('.song .c-title, .song .c-artist, .song .c-genre').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));

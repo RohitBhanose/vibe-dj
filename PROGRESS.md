@@ -23,10 +23,12 @@
 - Phase 9: endurance script (2 minutes passed, 30 still to do), README
 - Phase 9: tests that carry D4 (`demos`, `10-watch-me`), D6 and D7 (`words`), E4 (`09-alone`); all 48 demos passed in the real app in real time
 - Phase 9: the whole app played through as the player by always pressing the big button: levels 1 to 12 at 1 and 2 stars in the real app, to the first minute of each gig. The weakest moments are listed below and fixed
+- Phase 9: first 30-minute endurance run: everything passed except one dropout of 10 ms while both decks loaded. The audio thread was copying 90 MB per song. The copy is now made on the main thread and handed over (`01-controls`, test E6)
+- Phase 9: stems of an unknown song made on the RTX 4050 through the app in 29 s, and heard on the deck
 - Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens all 48 drills at 1280x720 and checks that the card fits and the thing to press glows in sight
 
 ## Next
-- Phase 9: 30-minute endurance run, `npm run dist`, `npm run verify`, ACCEPTANCE.md
+- Phase 9: `npm run dist`, `npm run verify` and the second 30-minute endurance run on the final code, then ACCEPTANCE.md
 
 ## Weakest moments of the play-through, all fixed
 1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.

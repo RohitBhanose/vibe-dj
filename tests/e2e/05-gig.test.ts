@@ -1,10 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from '@playwright/test';
 import { drive } from './driver';
 import { expect, launch, shot } from './harness';
 
 const FIRST_STAGE = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3'];
 
-test('E3 a gig is recorded, replayed from two bars before a mark, and lights the next venue', async () => {
+test('E3 a gig is recorded, replayed from two bars before a mark, saved as WAV and MP3, and lights the next venue', async () => {
   test.setTimeout(200_000);
   const { app, page, dataDir, errors } = await launch({ at: 'map' });
   await page.evaluate((ids) => {
@@ -56,6 +58,27 @@ test('E3 a gig is recorded, replayed from two bars before a mark, and lights the
   await expect(again.page.getByRole('region', { name: 'House party' })).toHaveClass(/open/);
   await again.page.getByRole('button', { name: 'Recordings' }).click();
   await expect(again.page.locator('.recording')).toHaveCount(1);
+  // Both files hold the whole night and can be played by anything else.
+  for (const format of ['WAV', 'MP3']) {
+    const file = join(dataDir, `my-night.${format.toLowerCase()}`);
+    await again.app.evaluate((_, path) => { process.env.VIBE_DJ_DIALOG = path; }, file);
+    await again.page.getByRole('button', { name: `Save as ${format}` }).click();
+    await expect(again.page.getByRole('status')).toContainText(`Saved to ${file}`, { timeout: 60_000 });
+    const heard = await again.page.evaluate(async (base64) => {
+      const buffer = await window.app.ctx.decodeAudioData(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer);
+      const data = buffer.getChannelData(0);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 7) sum += data[i]! ** 2;
+      return { seconds: buffer.duration, loudness: Math.sqrt((sum * 7) / data.length) };
+    }, readFileSync(file).toString('base64'));
+    expect(Math.abs(heard.seconds - saved.duration), format).toBeLessThan(0.5);
+    expect(heard.loudness, format).toBeGreaterThan(0.05);
+  }
+  await again.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(again.page.locator('.recording')).toHaveCount(1);
+  await again.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(again.page.locator('.recording')).toHaveCount(0);
+  expect(existsSync(join(dataDir, 'recordings', `${saved.id}.wav`))).toBe(false);
   expect(again.errors).toEqual([]);
   await again.app.close();
 });

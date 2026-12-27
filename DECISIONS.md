@@ -86,3 +86,5 @@
 - A drill moves only the skill bars it trains, and drills in which he only listens or tries buttons (1.1, 4.1) move none.
 - The tempo of a mix is not scored when the old song leaves by echo out or backspin with less than 4 beats together. The two tempos are never heard side by side.
 - Every drill and gig starts with all songs in the list, because most of them do not show the names of the lists.
+- A song is copied on the main thread and handed to the audio thread without a second copy. The audio thread stood still for 9 to 18 ms per load before, with 10 ms in reserve, and the first 30-minute run lost one block that way. The limit of zero dropouts stays.
+- Levels that are still locked and steps that are done keep a contrast of at least 4.5 to 1. Quiet must not mean unreadable.

@@ -386,7 +386,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .steps { list-style: none; padding: 0; display: grid; gap: 5px; }
 .steps li { color: var(--dim); padding-left: 14px; position: relative; }
 .steps li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.steps li.past { opacity: 0.6; }
+.steps li.past { opacity: 0.75; }
 .steps li.now { color: var(--text); font-weight: 600; font-size: 16px; line-height: 1.3; }
 .steps li.now::before { background: var(--game); }
 .card footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); }
@@ -463,7 +463,9 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .place ul { list-style: none; padding: 0 16px 0 16px; display: grid; gap: 2px; }
 .level { width: 100%; display: flex; align-items: center; gap: 11px; padding: 6px 12px; border-radius: 6px; text-align: left; min-height: 46px; }
 .level:not(:disabled):hover { background: var(--panel); }
-.level:disabled { opacity: 0.55; }
+/* Clearly not his yet, and still easy to read (4.9 to 1). */
+.level:disabled { opacity: 0.75; }
+.level:disabled strong { color: var(--dim); }
 .level b { width: 24px; font-size: 21px; font-weight: 700; font-stretch: 90%; color: var(--dim); text-align: center; flex: none; }
 .level.complete b { color: var(--game); }
 .level > span:not(.level-stars) { flex: 1; min-width: 0; display: grid; line-height: 1.25; }

@@ -294,7 +294,12 @@ export class AudioGraph implements Backend {
   now(): number { return this.ctx.currentTime; }
 
   send(player: Player, command: DeckAction & { at?: number; seq: number }): void {
-    this.strips[player]!.player.port.postMessage(command);
+    const { port } = this.strips[player]!.player;
+    if (command.type !== 'load') { port.postMessage(command); return; }
+    // A song is about 90 MB. Sent as it is, the audio thread would have to copy it, which takes longer than one buffer of
+    // sound and can leave a hole when both decks load at once. So the copy is made here and only changes hands there.
+    const parts = command.parts.map((part) => ({ ...part, channels: part.channels.map((c) => c.slice()) }));
+    port.postMessage({ ...command, parts }, parts.flatMap((part) => part.channels.map((c) => c.buffer as ArrayBuffer)));
   }
 
   onReport(listener: (player: Player, report: DeckReport) => void): void { this.reportListener = listener; }
