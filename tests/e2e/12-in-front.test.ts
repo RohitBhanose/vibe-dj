@@ -1,3 +1,4 @@
+import { constants, getPriority } from 'node:os';
 import { expect, test } from '@playwright/test';
 import koffi from 'koffi';
 import { launch, type Running } from './harness';
@@ -50,4 +51,17 @@ test('E6 the music keeps its full speed when he works in another window or minim
     expect(await speed(), away).toBeLessThan(inFront * 2);
   }
   expect(await page.evaluate(() => window.app.engine.decks.every((d) => d.playing))).toBe(true);
+});
+
+test('E6 the music goes before other programs in every process, also after the window was minimised', async () => {
+  const { app, page } = run;
+  // The thread that makes the sound does not wait for helper threads, which other programs can hold up.
+  expect(await app.evaluate(({ app: a }) => a.commandLine.getSwitchValue('js-flags'))).toBe('--single-threaded-gc');
+  const behind = async (): Promise<string[]> => (await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ pid: m.pid, type: m.name ?? m.type }))))
+    .filter((p) => getPriority(p.pid) > constants.priority.PRIORITY_ABOVE_NORMAL).map((p) => p.type);
+  for (const what of ['minimize', 'restore'] as const) {
+    await app.evaluate(({ BrowserWindow }, w) => { BrowserWindow.getAllWindows()[0]![w](); }, what);
+    await page.waitForTimeout(300);
+    await expect.poll(behind, { message: what, timeout: 8000 }).toEqual([]);
+  }
 });

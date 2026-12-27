@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session } from 'electron';
 import { API_NAMES, type VibeApi } from '@/shared/model';
 import { createApi, recordingPath } from './api';
-import { keepFullSpeed } from './full-speed';
+import { keepFullSpeed, SOUND_FIRST } from './full-speed';
 import { Stems } from './stems';
 import { Store } from './store';
 
@@ -18,6 +18,7 @@ protocol.registerSchemesAsPrivileged([
 if (process.env.VIBE_DJ_TEST && process.env.VIBE_DJ_SIZE) app.commandLine.appendSwitch('force-device-scale-factor', '1');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
+app.commandLine.appendSwitch(...SOUND_FIRST);
 
 const MIME: Record<string, string> = {
   html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png',

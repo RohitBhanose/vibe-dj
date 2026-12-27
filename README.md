@@ -83,6 +83,7 @@ npm start               build and open the app
 npm run dev             the same, and it reloads while you edit
 npm run verify          every check, ending in VERIFY: ALL PASS
 npm run endurance       30 minutes of mixing by itself, watching memory and dropouts
+npm run busy            a minute of music while every thread of the processor is kept busy
 npm run dist            the installer and the portable app in release/
 ```
 
