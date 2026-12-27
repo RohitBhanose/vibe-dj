@@ -25,6 +25,47 @@ const listen = (page: Page, where: 'room' | 'ear'): Promise<number> => page.eval
   return w === 'room' ? Math.max(...app.meter.peaks) : data.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 }, where);
 
+test('A5 Play still works when the sound device is pulled out, and the sound goes back when it returns', async () => {
+  const { app, page, errors } = await launch({ at: 'map', args: ['--use-fake-device-for-media-stream'] });
+  await page.getByRole('button', { name: 'Full desk' }).click();
+  const device = await page.evaluate(async () => {
+    const a = window.app;
+    const id = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.kind === 'audiooutput' && !['default', 'communications'].includes(d.deviceId))!.deviceId;
+    await a.saveSettings({ mainDevice: id });
+    await a.desk.load(0, [...a.library.tracks.keys()][0]!, { force: true });
+    return id;
+  });
+  const sink = (): Promise<string> => page.evaluate(() => (window.app.ctx as AudioContext & { sinkId: string }).sinkId);
+  const place = (): Promise<number> => page.evaluate(() => window.app.engine.position(0));
+  await expect.poll(sink).toBe(device);
+
+  // Pulled out: Windows no longer lists it and its clock stands still.
+  await page.evaluate(async (gone) => {
+    const media = navigator.mediaDevices, real = media.enumerateDevices.bind(media);
+    media.enumerateDevices = async () => (await real()).filter((d) => d.deviceId !== gone);
+    Object.assign(window, { plugIn: () => { media.enumerateDevices = real; media.dispatchEvent(new Event('devicechange')); } });
+    await window.app.ctx.suspend();
+    media.dispatchEvent(new Event('devicechange'));
+  }, device);
+  await expect(page.getByText('The main output is not connected, so the sound goes to the default device.')).toBeVisible();
+  await expect.poll(sink).toBe('');
+  const start = await place();
+  await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+  await expect.poll(place).toBeGreaterThan(start + 0.5);
+
+  await page.evaluate(() => { (window as unknown as { plugIn(): void }).plugIn(); });
+  await expect(page.getByText('Your sound device is connected again.')).toBeVisible();
+  await expect.poll(sink).toBe(device);
+
+  // A clock that stops without a word from Windows is started again as well.
+  await page.evaluate(() => window.app.ctx.suspend());
+  await expect.poll(() => page.evaluate(() => window.app.ctx.state), { timeout: 5000 }).toBe('running');
+  const later = await place();
+  await expect.poll(place).toBeGreaterThan(later + 0.5);
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
 test('A5 the sound settings switch between Split, Speakers and two real devices, and the preview follows', async () => {
   const { app, page, dataDir, errors } = await launch({ at: 'map', args: ['--use-fake-device-for-media-stream'] });
   await settings(page, 'Sound');

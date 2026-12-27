@@ -116,3 +116,4 @@
 - The endurance run ends as soon as a limit is broken, because it cannot pass any more. The limits are the same.
 - In the endurance run a small window of a second program takes the front after a third of the time (`scripts/other-window.mjs`). Before, the app only gave up the front, and in one run Windows left it there.
 - I ended testing on 27 December 2026 to start playing. What was not run is listed in `PROGRESS.md`, and nothing is ticked for it.
+- When the chosen sound device disappears, the sound moves to the default device by itself and the app says so. It goes back when the device returns. His choice in the settings stays as it was.

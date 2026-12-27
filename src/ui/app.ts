@@ -120,6 +120,7 @@ export class App {
     engine.setPreviewLevel(settings.previewLevel);
     graph.limiter(settings.limiter);
     void app.outputs.apply(settings).then((problem) => { if (problem) desk.tell(problem, 'warn'); });
+    app.outputs.watch(() => app.settings, (text, tone) => { desk.tell(text, tone); app.changed(); });
     void app.loadSamples();
     void loader.refreshStems().then(() => app.changed());
     if (boot.recovered) desk.tell(boot.recovered, 'warn');
@@ -238,6 +239,8 @@ export class App {
     const level = mode === 'full' ? FULL_LEVEL : deskLevel(this.progress, this.settings);
     this.desk.setGear(level);
     this.judge.skills = skillsAt(level);
+    // Said once more here, because the message from the start was on another page.
+    if (this.outputs.problem) this.desk.tell(this.outputs.problem, 'warn');
     this.show({ name: 'desk', mode });
     await this.ctx.resume();
     this.freeUntil = minutes ? this.engine.now() + minutes * 60 : null;

@@ -39,6 +39,7 @@
 - Phase 9: two fresh looks at all 54 screens per size. Fixed: glow boxes that crossed each other, uneven rows of pad tabs, wrong words about the length a song needs, a message that named one of two songs without stems, a squeezed song list beside wide cards at 1280x720
 - Phase 9: two 15-minute endurance runs failed: they lost about four and two seconds of sound, in bursts, while other programs were busy. The app now goes before other programs (`src/main/full-speed.ts`, test `12-in-front`, check `npm run busy`: 0, 0 and 1 lost blocks beside 0, 16 and 32 busy programs)
 - Phase 9: two later 15-minute runs lost one block each (21 ms after 15 minutes, one block after 4.8), both times while new songs were loaded. A real second window now takes the front in that run (`scripts/other-window.mjs`)
+- Phase 9: he pressed Play and nothing happened: his main sound device was gone while the app was open, and the sound clock stood still. The app now follows devices that come and go and starts a stopped clock again (`src/ui/outputs.ts`, test `08-pages` "A5 Play still works when the sound device is pulled out")
 
 ## Next
 - I stopped testing on 27 December 2026 to start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`
