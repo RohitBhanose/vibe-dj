@@ -55,7 +55,7 @@ async function record(s: Stage, ear: Ear): Promise<Play> {
 
 const HAND = { text: 'Vinyl is on. Press the middle of the right record and hold it.', on: ['2.jog'] };
 /** Moves the record to and fro, turning around so many times a beat. */
-const wiggle = (h: Hands, perBeat: number, speed: number): number => {
+export const wiggle = (h: Hands, perBeat: number, speed: number): number => {
   const at = h.engine.beat(0)! * perBeat;
   return (Math.floor(at) % 2 === 0 ? 1 : -1) * speed;
 };
@@ -86,9 +86,10 @@ const baby: Drill = {
   *demo(h, s) {
     h.say('To and fro, and the turns fall on the beat and in between.');
     yield* h.reach('2.jog');
-    let slot = NaN, late = 0;
+    let slot = NaN, late = 0, half = false;
     yield* h.scratch(1, () => {
       if (s.result) return null;
+      if (s.count >= 12 && !half) { half = true; h.say('Small moves. The drums lead, and the hand follows.'); }
       const at = h.engine.beat(0)! * 2;
       if (Math.floor(at) !== slot) { slot = Math.floor(at); late = Math.abs(h.manner.error()) * (h.engine.bpm(0)! / 30); }
       return ((at - slot < late ? slot - 1 : slot) % 2 === 0 ? 1 : -1) * 0.9;
@@ -129,13 +130,13 @@ const scribble: Drill = {
     });
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       h.say('Small and fast, for one bar.');
       const until = h.engine.now() + (5.5 * 60) / h.engine.bpm(0)!;
       yield* h.scratch(1, () => (h.engine.now() > until ? null : wiggle(h, s.by(4, 5, 7), 0.8)));
       h.say('And rest.');
       yield* h.beats(0, 3);
-    }
+    });
   },
 };
 

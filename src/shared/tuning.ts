@@ -97,3 +97,6 @@ export const CHAOS = {
   /** Percent of tempo from where it was that counts as put back. */
   tempoBack: 0.6,
 } as const;
+
+/** "Watch me": seconds until the drill comes back when the hands are finished without a result, or have not moved. */
+export const DEMO = { settle: 8, stuck: 90 } as const;

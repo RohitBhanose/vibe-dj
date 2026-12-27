@@ -21,7 +21,7 @@
     "test:e2e": "playwright test --project e2e",
     "verify": "node scripts/verify.mjs",
     "endurance": "node scripts/endurance.mjs",
-    "dist": "electron-vite build && electron-builder --win",
+    "dist": "node scripts/dist.mjs",
     "stems:setup": "node scripts/stems-setup.mjs"
   },
   "dependencies": {
@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@breezystack/lamejs": "1.2.7",
-    "@electron/rebuild": "4.2.1",
     "@eslint/js": "10.0.1",
     "@fontsource-variable/archivo": "6.0.0",
     "@playwright/test": "1.66.1",

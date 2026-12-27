@@ -112,7 +112,7 @@ const loopIt: Drill = {
     };
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       h.say('Loop on the one.');
       yield* h.pressAt('1.loop', 0, h.line(0, 4, 3));
       h.say('Round it goes. One, two, three, four times.');
@@ -125,7 +125,7 @@ const loopIt: Drill = {
       h.say('And out, with the kick.');
       yield* h.pressOnLine('1.loop', 0, 1, 1);
       yield* h.beats(0, 6);
-    }
+    });
   },
 };
 
@@ -170,7 +170,7 @@ const rescueOutro: Drill = {
     });
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       yield ready(h);
       const from = s.room, to = other(from);
       yield () => h.engine.position(from) > h.engine.decks[from].track!.duration * 0.8;
@@ -184,7 +184,7 @@ const rescueOutro: Drill = {
       yield* h.beats(to, s.by(33, 49, 65));
       yield* h.move('crossfader', h.side(to), 1.5);
       yield* h.wait_(1);
-    }
+    });
   },
 };
 

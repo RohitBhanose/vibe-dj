@@ -54,7 +54,7 @@ const echo: Drill = {
     s.gauge = null;
     return { ...play, act({ deck, name }) { if (name === 'echo out' && deck === s.room) echoed = true; } };
   },
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* echoOut(h); },
+  *demo(h, s) { yield* h.rounds(s, () => echoOut(h)); },
 };
 
 const cutOnDrop: Drill = {
@@ -95,11 +95,12 @@ const cutOnDrop: Drill = {
     return play;
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       yield ready(h);
       const from = s.room, to = other(from);
+      h.say('Sync first. The crossfader stays where it is.');
       yield* h.press(at(to, 'sync'));
-      h.say('Start it as the phrase begins. Only your left ear knows.');
+      h.say('Start it as the phrase begins. Only your right ear knows.');
       yield* h.startOn(to, 32, 3);
       h.say('Eight bars until the drop.');
       yield* h.reach('crossfader');
@@ -108,7 +109,7 @@ const cutOnDrop: Drill = {
       yield* h.beat(to, DROP, 0.05);
       yield* h.move('crossfader', h.side(to), 0.08);
       yield* h.wait_(1.2);
-    }
+    });
   },
 };
 
@@ -140,7 +141,7 @@ const spinBack: Drill = {
     s.gauge = null;
     return { ...play, act({ deck, name, time }) { if (name === 'backspin' && deck === s.room) spin = { deck, time, beat: engine.beat(deck, time)!, bpm: engine.bpm(deck)! }; } };
   },
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* backspin(h); },
+  *demo(h, s) { yield* h.rounds(s, () => backspin(h)); },
 };
 
 const bigJump: Drill = {
@@ -187,9 +188,9 @@ const bigJump: Drill = {
     };
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* (i) {
       yield () => h.engine.decks[0].playing && s.room === 0 && h.engine.decks[1].track !== null && !h.engine.decks[1].playing && !s.desk.busy && h.engine.crossfader < 0.1;
-      if (i === 0) { yield* echoOut(h); continue; }
+      if (i === 0) { yield* echoOut(h); return; }
       h.say('Or with the brake: the record dies, and something new begins.');
       yield* h.move('crossfader', 0.5, 0.6);
       yield* h.pressAt('1.brake', 0, h.line(0, 4, 3));
@@ -197,7 +198,7 @@ const bigJump: Drill = {
       yield* h.wait_(0.85);
       yield* h.press('2.play');
       yield* h.wait_(2);
-    }
+    });
   },
 };
 

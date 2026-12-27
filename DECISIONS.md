@@ -73,3 +73,8 @@
 - A restore keeps a copy of what was there before, just as a reset does.
 - The name of the other program stands only on the page "Where to go from here". Buttons that lead there do not use it.
 - A pause overtakes a start that is still waiting for its time. Before, Pause within 12 ms of Play left the deck running while the screen said paused.
+- The installer is checked with its own Setup program and a switch, `/files-only=DIR`, that unpacks exactly what it installs and stops before shortcuts and the uninstall entry. A normal install writes to the registry, which the rules forbid during the build.
+- The installed app takes the stem separator from the `python` folder of this project, because it is 6 GB. Without that folder the rough split takes over.
+- The endurance run ignores silence in the first 5 seconds of a recording, before its first song has faded in.
+- A demo plays a try again, at most twice, when it did not count, and hands the drill back after 8 seconds without a result. On a busy laptop a scratch could be missed, and he would have watched a still hand.
+- Lesson texts named the wrong ear for Split. They now follow section 4.3: the room on the left, the next song on the right.

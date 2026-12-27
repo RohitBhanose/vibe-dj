@@ -74,9 +74,10 @@ const levelMatch: Drill = {
       },
     };
   },
-  *demo(h) {
-    for (const fresh of [1, 0] as DeckId[]) {
-      yield () => h.engine.decks[fresh].playing && h.engine.decks[other(fresh)].playing && !h.s.desk.busy;
+  *demo(h, s) {
+    for (const [round, fresh] of ([1, 0] as DeckId[]).entries()) {
+      // The gauge is empty while the drill puts on the next song.
+      yield () => s.count === round && s.gauge !== null && s.gauge.read() !== null && h.engine.decks[fresh].playing;
       yield* h.wait_(0.6);
       h.say('Over to the new song, and back. One is clearly weaker.');
       yield* h.move('crossfader', h.side(fresh), 0.5);
@@ -201,7 +202,7 @@ const filterFade: Drill = {
     });
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       yield ready(h);
       const from = s.room, to = other(from);
       yield* h.press(at(to, 'sync'));
@@ -213,7 +214,7 @@ const filterFade: Drill = {
       h.say('Only a whisper is left. Slide across.');
       yield* h.glide('crossfader', h.side(to), from, 2);
       yield* h.wait_(0.8);
-    }
+    });
   },
 };
 
@@ -268,7 +269,7 @@ const together16: Drill = {
     },
     good: (t) => `${beatsText(t.measures.overlapBeats)}, one bassline, one level. Clean.`,
   }),
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* cleanBlend(h, 22); },
+  *demo(h, s) { yield* h.rounds(s, () => cleanBlend(h, 22)); },
 };
 
 export const MIXER: Drill[] = [levelMatch, bassSwap, filterFade, together16];

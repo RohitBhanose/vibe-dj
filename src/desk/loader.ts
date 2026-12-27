@@ -80,8 +80,9 @@ export class Loader {
     return { audio, analysis, waveform };
   }
 
-  private async decode(url: string): Promise<AudioBuffer> {
-    const response = await fetch(url);
+  /** Only ever something of this app, which the type makes sure of. */
+  private async decode(path: `/${string}`): Promise<AudioBuffer> {
+    const response = await fetch(path);
     if (!response.ok) throw new Error('missing');
     return this.decoder.decodeAudioData(await response.arrayBuffer());
   }

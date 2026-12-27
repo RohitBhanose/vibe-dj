@@ -4,6 +4,7 @@ import { Hands } from '@/lessons/hands';
 import type { Scene } from '@/lessons/scene';
 import { Stage } from '@/lessons/stage';
 import type { Drill } from '@/lessons/types';
+import { DEMO } from '@/shared/tuning';
 import { SKILLS, type StarLevel } from '@/shared/types';
 import { updateSkills, type Transition } from '@/judge/judge';
 import type { App } from './app';
@@ -25,6 +26,9 @@ export class Lessons {
   opened: number | null = null;
   shown = false;
   private handsTimer: ReturnType<typeof setInterval> | null = null;
+  /** What the hands were last seen doing, and since when. */
+  private handsSign = '';
+  private handsSince = 0;
 
   constructor(private readonly app: App) {
     app.judge.on('transition', (t) => this.learn(t));
@@ -86,7 +90,14 @@ export class Lessons {
   }
 
   private playHands(): void {
-    try { this.hands?.tick(); } catch (error) { console.error(error); this.endDemo(); }
+    const { hands } = this;
+    if (!hands) return;
+    try { hands.tick(); } catch (error) { console.error(error); this.endDemo(); return; }
+    // A demo that got nowhere must never leave him watching a still hand.
+    const now = this.app.engine.now();
+    const sign = `${hands.at} ${hands.pressed} ${hands.caption} ${hands.done}`;
+    if (sign !== this.handsSign) { this.handsSign = sign; this.handsSince = now; }
+    if (!this.stage?.result && now - this.handsSince > (hands.done ? DEMO.settle : DEMO.stuck)) this.endDemo();
   }
 
   /** Back to the start of the drill, now for him. */

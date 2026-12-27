@@ -22,7 +22,12 @@ export default tseslint.config(
   { files: ['tests/**/*.ts'], rules: { 'no-console': 'off' } },
   {
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly', console: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', URL: 'readonly' } },
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', URL: 'readonly', Buffer: 'readonly' } },
     rules: { 'no-console': 'off' },
+  },
+  // These two also hold small pieces of code that run inside the app's page.
+  {
+    files: ['scripts/endurance.mjs', 'scripts/check-package.mjs'],
+    languageOptions: { globals: { window: 'readonly', performance: 'readonly', requestAnimationFrame: 'readonly', setInterval: 'readonly' } },
   },
 );

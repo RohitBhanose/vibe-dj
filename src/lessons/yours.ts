@@ -106,12 +106,12 @@ const firstScript: Drill = {
   *demo(h, s) {
     h.say('The last pad page belongs to you.');
     yield* writePad(h, 0, 0, 'Loop + echo', EXAMPLE);
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       h.say('On the one.');
       yield* h.pressOnLine('1.pad1', 0, 4, 3);
       h.say('Four beats, going round in their own echo.');
       yield* h.wait_(3.4);
-    }
+    });
   },
 };
 

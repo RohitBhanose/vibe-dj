@@ -14,11 +14,11 @@ const NO_SYNC = ['sync'] as const;
 
 const twoRooms: Drill = {
   id: '5.1', level: 5, title: 'Two rooms', skills: ['beatmatch'],
-  why: 'Your left ear hears the next song, your right ear hears the room. This is what headphones are for.',
+  why: 'Your left ear hears the room, your right ear hears the next song. This is what headphones are for.',
   aim: (stars) => `Switch to Split, listen to deck 2 with PFL, and line it up within ${[0, 40, 25, 15][stars]} ms for 8 beats, while the crowd hears nothing of it.${stars === 1 ? '' : ' Twice.'}`,
   steps: [
     { text: 'Press Output until it says Split. Now each ear has a job.', on: ['output'] },
-    { text: 'Press PFL on deck 2. It means "listen before the fader": only your left ear gets it.', on: ['2.pfl'] },
+    { text: 'Press PFL on deck 2. It means "listen before the fader": only your right ear gets it.', on: ['2.pfl'] },
     { text: 'Start deck 2 on the one of deck 1. The crossfader stays where it is.', on: ['2.play'] },
     { text: 'Push or hold back deck 2 with its jog wheel until both kicks are one, and keep them there.', on: ['2.jog', '2.nudge-', '2.nudge+'] },
   ],
@@ -43,7 +43,7 @@ const twoRooms: Drill = {
       act({ deck, name }) {
         if (deck === 0 && name === 'stop') { s.after(0.3, () => engine.play(0)); return; }
         if (deck !== 1 || name !== 'play' || busy) return;
-        if (!previewing()) { s.miss('no preview', engine.output === 'speakers' ? 'You started it blind. In Speakers mode nobody hears deck 2, not even you. Switch to Split first.' : 'You started it blind. Press PFL on deck 2, so your left ear hears it.'); again(); }
+        if (!previewing()) { s.miss('no preview', engine.output === 'speakers' ? 'You started it blind. In Speakers mode nobody hears deck 2, not even you. Switch to Split first.' : 'You started it blind. Press PFL on deck 2, so your right ear hears it.'); again(); }
       },
       tick() {
         if (busy) return;
@@ -62,16 +62,16 @@ const twoRooms: Drill = {
     };
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       yield () => h.engine.decks[1].track !== null && !h.engine.decks[1].playing && !h.s.desk.busy;
-      if (h.engine.output === 'speakers') { h.say('Split puts the room in your right ear and the next song in your left.'); yield* h.press('output'); yield* h.wait_(0.8); }
-      if (!h.engine.decks[1].pfl) { h.say('PFL sends deck 2 to your left ear.'); yield* h.press('2.pfl'); yield* h.wait_(0.5); }
+      if (h.engine.output === 'speakers') { h.say('Split puts the room in your left ear, and the next song in your right.'); yield* h.press('output'); yield* h.wait_(0.8); }
+      if (!h.engine.decks[1].pfl) { h.say('PFL sends deck 2 to your right ear.'); yield* h.press('2.pfl'); yield* h.wait_(0.5); }
       h.say('Start on the one. This press comes a little late, as real ones do.');
       yield* h.pressAt('2.play', 0, h.line(0, 4, 4), AUDIO.startLead - 0.07);
       yield* h.beats(0, 5);
       h.say('Hear the double kick? Push the wheel forward, a little at a time, until it is one.');
       yield* h.tighten(1, 6, 5);
-    }
+    });
   },
 };
 

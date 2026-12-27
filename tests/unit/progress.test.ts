@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { dayOf, deskLevel, DRILLS, drillsOf, gigOpen, levelComplete, levelOpen, LEVELS, nextUp, planSession, recordGig, recordTry, weekOf } from '@/lessons/curriculum';
 import { NEW_PROGRESS, type Progress } from '@/shared/model';
@@ -72,6 +73,14 @@ describe('every drill is complete', () => {
   });
   test('the first explanation is under 60 words before he does something', () => {
     expect(DRILLS.map((d) => [d.id, `${d.why} ${d.aim(1)} ${d.steps[0]!.text}`.split(/\s+/).length] as const).filter(([, words]) => words > 60)).toEqual([]);
+  });
+  // What Split really does is measured in `A5 Split puts the room in the left ear and the preview in the right`.
+  test('no text sends the next song to the wrong ear', () => {
+    const files = ['lessons', 'ui', 'judge', 'desk'].flatMap((folder) => readdirSync(`src/${folder}`).filter((f) => /\.tsx?$/.test(f)).map((f) => `src/${folder}/${f}`));
+    const said = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((line) => line.match(/[^'"`,.;:?]*\b(left|right) ears?\b[^'"`,.;:?]*/gi) ?? []).map((words) => words.trim()));
+    expect(said.length).toBeGreaterThan(7);
+    expect(said.filter((words) => /left ear/i.test(words) && !/\broom\b/i.test(words))).toEqual([]);
+    expect(said.filter((words) => /right ear/i.test(words) && /\b(puts the room|hears the room|the room in)\b/i.test(words))).toEqual([]);
   });
   test('ids are unique and follow their level', () => {
     expect(new Set(DRILLS.map((d) => d.id)).size).toBe(DRILLS.length);

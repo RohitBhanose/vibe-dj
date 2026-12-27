@@ -86,7 +86,7 @@ const faults = (atLeast: number): Rule => ({
   missed: ({ chaos }) => `You put ${chaos?.saved === 1 ? 'one fault' : `${chaos?.saved ?? 0} faults`} right, and tonight asks for ${atLeast}. When something sounds wrong, look for what has moved.`,
 });
 const SKILL_ADVICE: Record<Skill, string> = {
-  beatmatch: 'Line the kicks up in your left ear before the room hears them.', tempo: 'Take longer over the tempo slider before you start the blend.',
+  beatmatch: 'Line the kicks up in your right ear before the room hears them.', tempo: 'Take longer over the tempo slider before you start the blend.',
   phrasing: 'Start new songs when a phrase begins.', bass: 'One bassline at a time.', loudness: 'Set Gain while only you can hear the song.', flow: 'Keep the music going.',
 };
 

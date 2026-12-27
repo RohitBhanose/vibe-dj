@@ -19,11 +19,14 @@
 - Phase 8: levels 10 to 12 (`prep.ts`, `yours.ts`, `saves.ts`), Gig 4 with faults, good and bad bots for all of it
 - Phase 8: editors for beatgrid, custom pads, keys, MIDI and the plan of a night, each button pressed by mouse and keyboard in the real app (`07-editors`)
 - Phase 8: settings, help, graduation, "Moving to VirtualDJ", each used in the real app (`08-pages`), screenshots looked at in 1536x816 and 1280x720
+- Phase 9: installer and portable app (`npm run dist`), both unpacked, started and heard by `scripts/check-package.mjs`
+- Phase 9: endurance script (2 minutes passed, 30 still to do), README
+- Phase 9: tests that carry D4 (`demos`, `10-watch-me`), D6 and D7 (`words`), E4 (`09-alone`); all 48 demos passed in the real app in real time
 
 ## Next
-- Phase 9: installer with NSIS and portable, endurance script and 30-minute run, README
-- Phase 9: tests that carry D4, D5, D6, D7, E4; every screen looked at in 1920x1080 and 1280x720
-- Phase 9: play through as the player, the ten weakest moments, `npm run verify`, ACCEPTANCE.md
+- Phase 9: play through as the player from a first launch (`.tmp/play.mjs`), fix the ten weakest moments
+- Phase 9: every screen looked at in 1920x1080 and 1280x720
+- Phase 9: 30-minute endurance run, `npm run dist`, `npm run verify`, ACCEPTANCE.md
 
 ## Known bugs
 - None known

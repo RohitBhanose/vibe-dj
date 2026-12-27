@@ -126,7 +126,7 @@ const startPoint: Drill = {
     };
   },
   *demo(h, s) {
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       h.say('Play, and wait for a good place.');
       yield* h.press('1.play');
       yield* h.wait_(3.1);
@@ -139,7 +139,7 @@ const startPoint: Drill = {
       h.say('Cue again, and the song is back on it.');
       yield* h.press('1.cue');
       yield* h.wait_(0.4);
-    }
+    });
   },
 };
 
@@ -330,7 +330,7 @@ const meetSync: Drill = {
     },
     good: (t) => `${beatsText(t.measures.overlapBeats)} of two songs as one. That is a blend.`,
   }),
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* syncedBlend(h, 21, 32); },
+  *demo(h, s) { yield* h.rounds(s, () => syncedBlend(h, 21, 32)); },
 };
 
 const slowHands: Drill = {
@@ -353,7 +353,7 @@ const slowHands: Drill = {
     },
     good: (t) => `${beatsText(t.measures.overlapBeats)} together. Smooth.`,
   }),
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* syncedBlend(h, 28); },
+  *demo(h, s) { yield* h.rounds(s, () => syncedBlend(h, 28)); },
 };
 
 const threeInARow: Drill = {
@@ -378,7 +378,7 @@ const threeInARow: Drill = {
     },
     good: () => 'On the phrase. Both songs turned the corner together.',
   }),
-  *demo(h, s) { for (let i = 0; i < s.goal; i++) yield* syncedBlend(h, 22); },
+  *demo(h, s) { yield* h.rounds(s, () => syncedBlend(h, 22)); },
 };
 
 export const BEDROOM: Drill[] = [pressPlay, startPoint, handover, findTheOne, feelThePhrase, startOnTheOne, meetSync, slowHands, threeInARow];

@@ -3,6 +3,7 @@ import { mod } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
 import { practiceId, type Scene } from './scene';
+import type { Stage } from './stage';
 
 /** What the hands are waiting for. */
 export type Wait = () => boolean;
@@ -175,6 +176,15 @@ export class Hands {
   }
 
   // ---- whole moves that many demos share
+
+  /** Do it as often as the drill asks, and up to twice more when a try did not count. */
+  *rounds(s: Stage, one: (round: number) => Script): Script {
+    for (let i = 0; i < s.goal + 2; i++) {
+      if (i >= s.goal) { const end = this.engine.now() + 5; yield () => s.result !== null || this.engine.now() >= end; }
+      if (s.result) return;
+      yield* one(i);
+    }
+  }
 
   /** The fader position at which only this deck is heard. */
   side(deck: DeckId): number { return deck === 0 ? 0 : 1; }

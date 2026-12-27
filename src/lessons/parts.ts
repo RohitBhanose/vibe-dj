@@ -78,14 +78,14 @@ const dropVocal: Drill = {
   *demo(h, s) {
     h.say('The song is four parts. The pads can take each one out.');
     yield* padPage(h, 0, 'stems');
-    for (let i = 0; i < s.goal; i++) {
+    yield* h.rounds(s, function* () {
       h.say('On the one, the voice goes.');
       yield* h.pressOnLine('1.pad1', 0, 4, 3);
       h.say('One, two, three, four. One, two, three, four.');
       yield* h.pressOnLine('1.pad1', 0, 4, 5);
       h.say('And back.');
       yield* h.beats(0, 5);
-    }
+    });
   },
 };
 

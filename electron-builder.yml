@@ -1,0 +1,34 @@
+appId: local.vibedj.app
+productName: VIBE DJ
+copyright: Made for one player
+directories:
+  output: release
+  buildResources: build
+# The Electron that is already installed and tested, instead of a second download.
+electronDist: node_modules/electron/dist
+npmRebuild: false
+files:
+  - out/**
+  - package.json
+  # The page the audio tests render in.
+  - '!out/renderer/lab.html'
+  - '!out/renderer/assets/lab-*'
+  - '!node_modules/better-sqlite3/{deps,src,binding.gyp}'
+  - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
+electronLanguages: [en-US, en-GB]
+win:
+  icon: build/icon.ico
+  target:
+    - { target: nsis, arch: x64 }
+    - { target: portable, arch: x64 }
+nsis:
+  artifactName: VIBE DJ Setup ${version}.${ext}
+  oneClick: true
+  perMachine: false
+  shortcutName: VIBE DJ
+  include: build/installer.nsh
+  # His progress stays when he removes the app.
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+portable:
+  artifactName: VIBE DJ Portable ${version}.${ext}

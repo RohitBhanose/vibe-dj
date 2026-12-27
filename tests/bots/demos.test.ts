@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'vitest';
+import { DRILLS } from '@/lessons/curriculum';
+import type { StarLevel } from '@/shared/types';
+import { SHOWING } from '@/lessons/hands';
+import { wiggle } from '@/lessons/scratch';
+import { expectPass, playDrill, type Bot } from './rig';
+
+const shown = DRILLS.filter((d) => d.demo);
+
+describe('D4 "Watch me"', () => {
+  test('every technique drill has a demonstration, and every other drill that does not need his own songs', () => {
+    expect(DRILLS.filter((d) => d.technique && !d.demo).map((d) => d.id)).toEqual([]);
+    expect(DRILLS.filter((d) => !d.demo).map((d) => d.id)).toEqual(['10.4']);
+  });
+  // The same hands with the same exact timing that he sees on the desk, with something to read at every moment of it.
+  test.each(shown.flatMap((d) => ([1, 2, 3] as StarLevel[]).map((stars) => [d.id, stars] as const)))('%s at %i stars is shown so well that it would pass', async (id, stars) => {
+    const played = await playDrill(id, stars, undefined, SHOWING, { showing: true });
+    expectPass(played);
+    expect(played.hands.caption.length).toBeGreaterThan(5);
+  });
+
+  test('a try that did not count is shown once more, and never more than twice', async () => {
+    const slip = (tries: number): Bot => function* (h, s) {
+      let made = 0;
+      yield* h.rounds(s, function* () {
+        made++;
+        const until = h.engine.now() + (5.5 * 60) / h.engine.bpm(0)!;
+        // A computer that was busy with something else: the arm hardly moves.
+        const turns = made <= tries ? 1 : 4;
+        yield* h.scratch(1, () => (h.engine.now() > until ? null : wiggle(h, turns, 0.8)));
+        yield* h.beats(0, 3);
+      });
+      h.say(`${made} tries`);
+    };
+    const once = await playDrill('9.2', 1, slip(1), SHOWING, { showing: true });
+    expectPass(once);
+    const never = await playDrill('9.2', 1, slip(9), SHOWING, { showing: true });
+    expect(never.result?.passed ?? false).toBe(false);
+    expect(never.hands.caption).toBe('3 tries');
+  });
+});

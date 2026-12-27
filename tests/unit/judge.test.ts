@@ -54,7 +54,7 @@ function bassSwap(b: Booth, options: { on?: number; earlyMs?: number; lateBeats?
   return b.last();
 }
 
-describe('F1 a transition', () => {
+describe('a transition', () => {
   test('a clean mix scores 100 for every skill', () => {
     const t = bassSwap(booth());
     expect(t.measures.offsetMs).toBeLessThan(6);
@@ -95,7 +95,7 @@ describe('F1 a transition', () => {
   });
 });
 
-describe('F1 what is measured', () => {
+describe('what is measured', () => {
   test('beat offset, early and late, survives into a signed number', () => {
     const early = bassSwap(booth(), { earlyMs: 30 }), late = bassSwap(booth(), { earlyMs: -30 });
     expect(early.measures.signedMs).toBeCloseTo(30, -1); expect(late.measures.signedMs).toBeCloseTo(-30, -1);
@@ -155,7 +155,7 @@ describe('F1 what is measured', () => {
   });
 });
 
-describe('F1 silence', () => {
+describe('silence', () => {
   test('a gap over 0.25 s is reported with its length', () => {
     const b = booth(); b.run(3); b.engine.pause(0); b.engine.setCrossfader(1); b.run(1.2); b.engine.play(1); b.run(1);
     expect(b.gaps).toHaveLength(1); expect(b.gaps[0]!.seconds).toBeCloseTo(1.2, 1); expect(b.last().scores.flow).toBeCloseTo(40, -1);
@@ -178,7 +178,7 @@ describe('F1 silence', () => {
   });
 });
 
-describe('F1 techniques: each with a near miss', () => {
+describe('D5 techniques: each with a near miss', () => {
   const both = (b: Booth, on = 32): void => { b.start(on); b.engine.setCrossfader(0.5); };
   const leave = (b: Booth): Transition => { b.engine.setCrossfader(1); b.run(0.6); return b.last(); };
 
@@ -228,7 +228,7 @@ describe('F1 techniques: each with a near miss', () => {
   });
 });
 
-describe('F2 the coach', () => {
+describe('D6 the coach', () => {
   const worst: [string, (b: Booth) => Transition, RegExp][] = [
     ['beatmatch early', (b) => bassSwap(b, { earlyMs: 40 }), /4\d ms|3\d ms/],
     ['beatmatch late', (b) => bassSwap(b, { earlyMs: -40 }), /4\d ms|3\d ms/],
@@ -260,7 +260,7 @@ describe('F2 the coach', () => {
     const synced: Transition = { ...good, technique: 'blend', sync: true };
     for (let i = 0; i < 12; i++) expect(coach.sentence(synced)).not.toMatch(/\bms\b/);
   });
-  test('it never talks about the choice of songs', () => {
+  test('D7 it never talks about the choice of songs', () => {
     const all = [...Object.values(PROBLEMS), ...Object.values(PRAISE)].flat().map((say) => say({ n: 'N', m: 'M', name: 'Cut' }));
     for (const text of all) expect(text).not.toMatch(/choice|choose|wrong song|better song|genre|taste|does not fit|key/i);
   });
