@@ -47,11 +47,21 @@ for (const level of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) test(`E5 level ${le
   await page.evaluate(() => window.app.home());
 });
 
-test('E5 at 1280x720 the songs beside the plan can still be told apart', async () => {
+test('E5 at 1280x720 and on his own laptop the songs of a list can be told apart, and the next drill shows all songs again', async () => {
   const { page } = run;
+  const cutOff = () => page.locator('.song .c-title, .song .c-artist, .song .c-genre').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
   await page.evaluate(async () => { const { app } = window; await app.openDesk('full'); const list = app.library.addList('Warm-up', 'list'); app.library.addToList(list.id, [...app.library.tracks.keys()].slice(0, 5)); app.desk.browse({ list: list.id }); });
   await page.locator('[data-control="plan-open"]').click();
-  const cut = await page.locator('.song .c-title').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
   expect(await page.locator('.song').count()).toBeGreaterThan(3);
-  expect(cut).toEqual([]);
+  expect(await cutOff()).toEqual([]);
+  await page.locator('[data-control="plan-open"]').click();
+  for (const [width, height] of [[1280, 720], [1536, 816]] as const) for (const list of [true, false]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((x) => { const { desk, library } = window.app; desk.browse({ list: x ? library.lists[0]!.id : null, sort: x ? 'order' : 'key', selected: [...library.tracks.keys()][1]! }); }, list);
+    await expect(page.locator('.song')).not.toHaveCount(0);
+    expect(await cutOff(), `${width}, ${list ? 'a list' : 'all songs'}`).toEqual([]);
+    expect((await page.locator('.song-head').boundingBox())!.height).toBeLessThan(30);
+  }
+  await page.evaluate(() => { const { desk, library, lessons } = window.app; desk.browse({ list: library.lists[0]!.id, search: 'a' }); window.app.home(); lessons.open('1.3', 1); });
+  await expect(page.locator('.song-tools .count').first()).toHaveText('12 songs');
 });

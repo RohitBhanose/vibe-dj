@@ -53,7 +53,7 @@ const fixGrid: Drill = {
   steps: [
     { text: 'Press Play and "Click over the song": one click for every two kicks.', on: ['1.play', 'grid-click'] },
     { text: 'That is half the tempo. Press Double.', on: ['grid-double'] },
-    { text: 'Pause. Turn the jog wheel until the centre line stands on the very first kick, then press "Beat 1 is here".', on: ['1.play', '1.jog', 'grid-one'] },
+    { text: 'Pause. Turn the jog wheel until the centre line stands on the very first kick, then press "Beat 1 is here".', on: (s) => (s.engine.decks[0].playing ? ['1.play'] : ['1.jog', 'grid-one']) },
     { text: 'Play it once more. When click and kick are one hit, press "Mark as checked".', on: ['1.play', 'grid-checked'] },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
@@ -170,9 +170,11 @@ const findFast: Drill = {
       const w = wanted.get(s);
       if (!w) return;
       const by = w.text.includes('BPM') ? 'bpm' : w.text.includes('key') ? 'key' : 'genre';
-      h.say(by === 'bpm' ? 'Sort by BPM, and all the candidates stand together.' : by === 'key' ? 'Sort by key.' : 'Sort by genre.');
-      yield* h.reach(`sort-${by}`);
-      s.desk.browse({ sort: by, down: false });
+      // The genre column has no room in a small window, but the search box always knows the genre.
+      const genre = w.text.replace('Some ', '');
+      h.say(by === 'bpm' ? 'Sort by BPM, and all the candidates stand together.' : by === 'key' ? 'Sort by key.' : `Type ${genre}, and only those are left.`);
+      yield* h.reach(by === 'genre' ? 'search' : `sort-${by}`);
+      s.desk.browse(by === 'genre' ? { search: genre } : { sort: by, down: false });
       yield* h.wait_(0.4);
       const song = [...s.library.tracks.values()].find((t) => w.ok(t))!;
       yield* h.loadId(s.engine.decks[0].track ? 1 : 0, song.id);

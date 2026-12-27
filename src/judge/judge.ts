@@ -298,12 +298,14 @@ export class Judge {
     const technique = same ? 'cut' : this.techniqueOf(t, now);
     const [gOld, gFresh] = [this.engine.grid(t.from), this.engine.grid(t.to)];
     const jump = t.tempoGap !== null && Math.abs(t.tempoGap) > JUDGE.jump.tempoGap && t.overlapBeats < JUDGE.jump.overlapBeats;
+    // An echo or a spin covers the end of the old song, so nobody hears its tempo against the new one.
+    const covered = (technique === 'echo out' || technique === 'backspin') && t.overlapBeats < JUDGE.jump.overlapBeats;
     const counted = t.offsetCount > 0 && !jump && !same;
     // Songs with different bars, and songs that spin or brake away, have no common beat to hold.
     const meets = gOld !== null && gFresh !== null && gOld.beatsPerBar === gFresh.beatsPerBar;
     const measures: Measures = {
       offsetMs: counted && meets ? t.offsets / t.offsetCount : null, signedMs: counted && meets ? t.signed / t.offsetCount : null,
-      tempoGap: jump || !meets || same ? null : t.tempoGap,
+      tempoGap: jump || covered || !meets || same ? null : t.tempoGap,
       phraseBeats: t.phrase?.error ?? null, phraseLength: t.phrase?.length ?? 32,
       bassBeats: same ? null : t.bassBeats, loudnessDb: t.loudnessCount > 0 && !same ? t.loudness / t.loudnessCount : null,
       silence: t.silence, abandoned: this.abandoned, overlapBeats: t.overlapBeats, swapBeats: t.swapBeats, bars: gOld && gFresh ? [gOld.beatsPerBar, gFresh.beatsPerBar] : null,
@@ -425,6 +427,11 @@ export class Judge {
 
 /** Exponential average, so that a good evening counts and an old one fades. */
 export const blendSkill = (old: number | null, score: number): number => (old === null ? score : old + JUDGE.skillWeight * (score - old));
+
+/** What a mix says about his hands. What Sync did is not his, and a drill only moves the bars that it trains. */
+export function scoresToLearn(t: Transition, trained: Skill[] | null): Record<Skill, number | null> {
+  return Object.fromEntries(SKILLS.map((s) => [s, (t.sync && (s === 'beatmatch' || s === 'tempo')) || (trained && !trained.includes(s)) ? null : t.scores[s]])) as Record<Skill, number | null>;
+}
 
 export function updateSkills(skills: Record<Skill, number | null>, scores: Record<Skill, number | null>): Record<Skill, number | null> {
   return Object.fromEntries(SKILLS.map((s) => [s, scores[s] === null ? skills[s] : blendSkill(skills[s], scores[s])])) as Record<Skill, number | null>;

@@ -1,5 +1,6 @@
 import { MixLog } from '@/judge/mix-log';
 import { Coach, SKILL_NAMES, TECHNIQUE_NAMES } from '@/judge/coach';
+import { inSeconds } from '@/shared/music';
 import { GIG } from '@/shared/tuning';
 import type { Gear } from '@/desk/gear';
 import type { Skill, Technique } from '@/shared/types';
@@ -142,7 +143,7 @@ export class GigRun extends Scene {
       this.chaos = new Chaos(this.booth, {
         strike: (f) => mark('info', 'Fault', f.what),
         hint: (f) => this.say(f.what, 'warn'),
-        saved: (f, seconds) => { this.say(`Saved after ${Math.max(1, Math.round(seconds))} seconds. The floor noticed nothing.`, 'good'); mark('good', 'Saved', f.what); },
+        saved: (f, seconds) => { this.say(`Saved after ${inSeconds(seconds)}. The floor noticed nothing.`, 'good'); mark('good', 'Saved', f.what); },
         lost: (f) => { this.say(`${f.what} The sound engineer has put it right.`, 'warn'); mark('bad', 'Fault not found', f.what); },
       }, this.random, GIG.faultPause);
     }

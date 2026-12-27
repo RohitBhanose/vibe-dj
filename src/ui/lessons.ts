@@ -6,7 +6,7 @@ import { Stage } from '@/lessons/stage';
 import type { Drill } from '@/lessons/types';
 import { DEMO } from '@/shared/tuning';
 import { SKILLS, type StarLevel } from '@/shared/types';
-import { updateSkills, type Transition } from '@/judge/judge';
+import { scoresToLearn, updateSkills, type Transition } from '@/judge/judge';
 import type { App } from './app';
 
 const LAST_GIG = GIGS[GIGS.length - 1]!.id;
@@ -36,10 +36,10 @@ export class Lessons {
 
   get scene(): Scene | null { return this.gig ?? this.stage; }
 
-  /** The skill bars follow every mix he plays himself. What Sync did is not his. */
+  /** The skill bars follow every mix he plays himself. */
   private learn(t: Transition): void {
-    if (this.phase === 'demo' && this.stage) return;
-    const scores = t.sync ? { ...t.scores, beatmatch: null, tempo: null } : t.scores;
+    if (this.stage && (this.phase === 'demo' || !this.stage.mixes)) return;
+    const scores = scoresToLearn(t, this.stage ? this.stage.drill.skills : null);
     if (SKILLS.every((s) => scores[s] === null)) return;
     const { progress } = this.app;
     this.app.saveProgress({ ...progress, skills: updateSkills(progress.skills, scores) });
@@ -63,9 +63,13 @@ export class Lessons {
     const { drill, stars, app } = this;
     if (!drill) return;
     app.desk.clear();
+    this.allSongs();
     app.desk.notice = null;
     app.desk.setGear(drill.level, drill.hide?.(stars) ?? []);
   }
+
+  /** A list or a search from before would hide songs, and most drills do not show the way back to all of them. */
+  private allSongs(): void { this.app.desk.browse({ list: null, search: '' }); }
 
   setStars(stars: StarLevel): void { if (this.phase === 'running' || this.phase === 'demo') return; this.stars = stars; this.phase = 'brief'; this.stop(); this.layOut(); this.app.changed(); }
 
@@ -141,6 +145,7 @@ export class Lessons {
     this.stop();
     this.drill = null;
     this.phase = 'running';
+    this.allSongs();
     app.desk.notice = null;
     const run = new GigRun(app.booth, gig, { minutes });
     this.gig = run;

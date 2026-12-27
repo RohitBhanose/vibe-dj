@@ -285,7 +285,7 @@ const TOUCH: Record<Move, (s: Stage) => string[]> = {
 const calledOf = (s: Stage): Move | null => CALLS.find((c) => TECHNIQUE_NAMES[c] === s.call) ?? null;
 
 const sixOnRequest: Drill = {
-  id: '7.6', level: 7, title: 'Six on request', skills: ['flow', 'phrasing', 'bass'], technique: true,
+  id: '7.6', level: 7, title: 'Six on request', skills: ['flow', 'phrasing'], technique: true,
   why: 'Now they are tools. Somebody names one, and your hands already know where to go.',
   aim: (stars) => `The coach names a way out: bass swap, cut, echo out, filter fade, loop out or backspin. Do all six.${stars === 1 ? '' : ` You have ${[0, 0, 90, 60][stars]} seconds for each.`}`,
   steps: [{ text: 'Read the call, and leave the song that way.', on: (s) => { const call = calledOf(s); return call ? TOUCH[call](s) : []; } }],

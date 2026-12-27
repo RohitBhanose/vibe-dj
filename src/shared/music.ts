@@ -97,6 +97,9 @@ export function addAnchor(grid: Grid, time: number): Grid {
   return ordered ? { ...grid, anchors } : grid;
 }
 
+/** "1 second", "4 seconds". */
+export const inSeconds = (seconds: number): string => { const n = Math.max(1, Math.round(seconds)); return `${n} second${n === 1 ? '' : 's'}`; };
+
 export const formatTime = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

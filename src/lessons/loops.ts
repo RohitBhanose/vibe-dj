@@ -16,7 +16,7 @@ const markTheMap: Drill = {
   id: '6.1', level: 6, title: 'Mark the map', skills: ['phrasing'],
   why: 'Hot cues are pencil marks in the song. Put them where phrases begin, and you can jump to any good moment.',
   aim: () => 'Set 4 hot cues on 4 different phrase starts while the song plays.',
-  steps: [{ text: 'When a new phrase begins, press an empty pad. The eight lamps count the bars. You may skip ahead in the overview.', on: (s) => [...pads(0, 'hotcues', 1, 2, 3, 4)(s), '1.counter'] }],
+  steps: [{ text: 'When a new phrase begins, press an empty pad. The eight lamps count the bars. You may skip ahead in the overview.', on: (s) => [...pads(0, 'hotcues', ...[1, 2, 3, 4].filter((n) => !s.engine.decks[0].hotCues[n - 1]))(s), '1.counter'] }],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : stars === 2 ? ['counter'] : []),
   async play(s) {
     const { engine } = s;
@@ -192,7 +192,7 @@ const calledShots: Drill = {
   id: '6.4', level: 6, title: 'Called shots', skills: ['phrasing'],
   why: 'Knowing your cues is one thing. Hitting the right one on the bar line, when it counts, is another.',
   aim: (stars) => `The coach calls a cue. Press that pad on the next bar line, within ${['', '1 beat', '0.6 of a beat', '0.35 of a beat'][stars]}. Eight hits.`,
-  steps: [{ text: 'Read the number, count to the end of the bar, press on the one.', on: pads(0, 'hotcues', 1, 2, 3, 4) }],
+  steps: [{ text: 'Read the number, count to the end of the bar, press on the one.', on: (s) => (s.call ? pads(0, 'hotcues', Number(s.call.slice(-1)))(s) : []) }],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
     const { engine } = s;

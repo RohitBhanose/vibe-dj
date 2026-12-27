@@ -59,7 +59,7 @@ To jump ahead instead, switch on **Open every level** on the same page.
 | What you notice | What to do |
 | --- | --- |
 | No sound | Settings, Sound: choose your earphones and press **Try it** |
-| One ear is silent | That is Split. The left ear hears the room, the right ear hears what you preview with PFL. Press **Output** on the desk to change it |
+| One ear is silent | That is Split. The left ear hears the room, the right ear hears what you preview with PFL. Press **Split** under the faders on the desk to change it |
 | Tap drills say you are always late | Settings, Sound, **Tune it**. It takes ten seconds |
 | Sync slips on one song | Its beatgrid is off. Load it and press **Edit beatgrid** |
 | A song cannot be loaded | The file moved, or it is locked by a streaming app. The message says which |

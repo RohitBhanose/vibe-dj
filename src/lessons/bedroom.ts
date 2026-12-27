@@ -48,6 +48,8 @@ const pressPlay: Drill = {
   async play(s) {
     const { engine } = s;
     s.aimFor(1, s.by(3, 2, 1));
+    // He tries Play, stops, and takes his time. That says nothing about his flow yet.
+    s.mixes = false;
     await s.put(0, 'chai-and-chrome');
     engine.setCrossfader(0.15);
     let since: number | null = null;

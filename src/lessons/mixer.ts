@@ -25,6 +25,8 @@ const levelMatch: Drill = {
     const { engine } = s;
     const limit = s.by(2.5, 2, 1.2);
     s.aimFor(2, s.by(4, 3, 2));
+    // He slides across to hear that the songs are not equal. That is listening, not mixing.
+    s.mixes = false;
     let fresh: DeckId = 1;
     let last = 0, since = 0, lastClip = -9;
     let moved = false, busy = true;

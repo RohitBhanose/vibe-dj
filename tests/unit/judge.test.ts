@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { Engine } from '@/audio/engine';
 import { SimBackend } from '@/audio/sim';
 import { Coach, PRAISE, PROBLEMS } from '@/judge/coach';
-import { blendSkill, Judge, phraseScore, scoresOf, updateSkills, type JudgeEvents, type Measures, type Transition } from '@/judge/judge';
+import { blendSkill, Judge, phraseScore, scoresOf, scoresToLearn, updateSkills, type JudgeEvents, type Measures, type Transition } from '@/judge/judge';
 import { SKILLS, type DeckId } from '@/shared/types';
 import { makeTrack } from './sim';
 
@@ -155,6 +155,13 @@ describe('what is measured', () => {
   });
 });
 
+test('a drill moves only the bars it trains, and Sync moves neither beatmatching nor tempo', () => {
+  const t = bassSwap(booth());
+  expect(SKILLS.filter((s) => scoresToLearn(t, null)[s] !== null)).toEqual(SKILLS);
+  expect(SKILLS.filter((s) => scoresToLearn(t, ['bass', 'phrasing'])[s] !== null).sort()).toEqual(['bass', 'phrasing']);
+  expect(SKILLS.filter((s) => scoresToLearn({ ...t, sync: true }, null)[s] === null).sort()).toEqual(['beatmatch', 'tempo']);
+});
+
 describe('silence', () => {
   test('a gap over 0.25 s is reported with its length', () => {
     const b = booth(); b.run(3); b.engine.pause(0); b.engine.setCrossfader(1); b.run(1.2); b.engine.play(1); b.run(1);
@@ -197,6 +204,12 @@ describe('D5 techniques: each with a near miss', () => {
   test('echo out', () => {
     const b = booth(); b.until(31.9); b.engine.echoOut(0); b.start(33); b.engine.setCrossfader(1); b.run(1);
     expect(b.last().technique).toBe('echo out'); expect(b.gaps).toHaveLength(0);
+  });
+  test('an echo or a spin covers a change of tempo, a cut from song to song does not', () => {
+    const b = booth({ bpm: 120 }, { bpm: 124 }); b.until(31.9); b.engine.echoOut(0); b.start(33); b.engine.setCrossfader(1); b.run(1);
+    expect(b.last()).toMatchObject({ technique: 'echo out', scores: { tempo: null } });
+    const c = booth({ bpm: 120 }, { bpm: 124 }); c.start(32); c.run(0.02);
+    expect(leave(c)).toMatchObject({ technique: 'cut', scores: { tempo: 0 } });
   });
   test('not an echo out when the new song only comes in long after the tail', () => {
     const b = booth(); b.until(31.9); b.engine.echoOut(0); b.run(6); b.engine.setCrossfader(1); b.engine.play(1); b.run(1);

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DRILLS } from '@/lessons/curriculum';
-import { DECKS, other, type StarLevel } from '@/shared/types';
+import { scoresToLearn } from '@/judge/judge';
+import { DECKS, other, type Skill, type StarLevel } from '@/shared/types';
 import { SHOWING } from '@/lessons/hands';
 import { wiggle } from '@/lessons/scratch';
 import { expectPass, playDrill, type Bot } from './rig';
@@ -31,6 +32,17 @@ describe('D4 "Watch me"', () => {
       for (const name of ['play', 'cue', 'load', 'stop']) if (lit.includes(`${s.room + 1}.${name}`)) wrong.add(`${step.text} lights ${s.room + 1}.${name}`);
     } });
     expect([...wrong]).toEqual([]);
+  });
+
+  test.each(DRILLS.filter((d) => d.demo).map((d) => d.id))('%s played well never pulls a skill bar down', async (id) => {
+    const learnt: Partial<Record<Skill, number[]>> = {};
+    let watched = false;
+    expectPass(await playDrill(id, 1, undefined, SHOWING, { showing: true, look: (s) => {
+      if (watched) return;
+      watched = true;
+      s.judge.on('transition', (t) => { if (s.mixes) for (const [skill, score] of Object.entries(scoresToLearn(t, s.drill.skills))) if (score !== null) (learnt[skill as Skill] ??= []).push(score); });
+    } }));
+    for (const [skill, scores] of Object.entries(learnt)) expect(scores.reduce((a, b) => a + b, 0) / scores.length, `${skill}: ${scores.map(Math.round).join(', ')}`).toBeGreaterThan(55);
   });
 
   test('a try that did not count is shown once more, and never more than twice', async () => {

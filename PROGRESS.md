@@ -22,11 +22,23 @@
 - Phase 9: installer and portable app (`npm run dist`), both unpacked, started and heard by `scripts/check-package.mjs`
 - Phase 9: endurance script (2 minutes passed, 30 still to do), README
 - Phase 9: tests that carry D4 (`demos`, `10-watch-me`), D6 and D7 (`words`), E4 (`09-alone`); all 48 demos passed in the real app in real time
-- Phase 9: played through from a first launch to the offer of Gig 1 by always pressing the big button, all levels 1 to 3 at 1 and 2 stars; twelve weak moments fixed (see DECISIONS.md)
+- Phase 9: the whole app played through as the player by always pressing the big button: levels 1 to 12 at 1 and 2 stars in the real app, to the first minute of each gig. The weakest moments are listed below and fixed
 - Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens all 48 drills at 1280x720 and checks that the card fits and the thing to press glows in sight
 
 ## Next
 - Phase 9: 30-minute endurance run, `npm run dist`, `npm run verify`, ACCEPTANCE.md
+
+## Weakest moments of the play-through, all fixed
+1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.
+2. Steps lit the Play or Sync of the song the room was hearing, or a pad while another pad page was up.
+3. Skill bars fell for things a drill never asked for: Tempo at 0 after a clean echo out, Flow at 19 after the very first drill.
+4. An evening of drills did not count for the week.
+5. Volume faders and crossfader had no names on the first desk.
+6. "Not analysed yet" stood on every practice song during the first minutes.
+7. "Click over the song" and some drill titles were out of sight at 1280x720.
+8. After "Build a crate" the next drills showed only the four songs of that list, with no way back.
+9. Titles and genres were cut off in lists on his own laptop.
+10. Texts that left him guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
 - None known

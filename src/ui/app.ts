@@ -16,6 +16,7 @@ import { Chaos } from '@/lessons/chaos';
 import { deskLevel, gigPassed } from '@/lessons/curriculum';
 import { skillsAt, type Booth } from '@/lessons/scene';
 import { makeSample } from '@/pack/samples';
+import { inSeconds } from '@/shared/music';
 import { NEW_PROGRESS, type BootData, type Progress, type Recording, type Settings, type VibeBridge } from '@/shared/model';
 import { DECKS, type Waveform } from '@/shared/types';
 import { Outputs } from './outputs';
@@ -275,7 +276,7 @@ export class App {
     this.chaos = on ? new Chaos(this.booth, {
       strike: (f) => { this.desk.tell('Something just went wrong. Listen, and find it.', 'warn'); mark('info', 'Fault', f.what); },
       hint: (f) => this.desk.tell(`${f.what} ${f.how}`, 'warn'),
-      saved: (f, seconds) => { this.desk.tell(`Saved after ${Math.max(1, Math.round(seconds))} seconds. ${this.chaos!.saved} so far tonight.`, 'good'); mark('good', 'Saved', f.what); },
+      saved: (f, seconds) => { this.desk.tell(`Saved after ${inSeconds(seconds)}. ${this.chaos!.saved} so far tonight.`, 'good'); mark('good', 'Saved', f.what); },
       lost: (f) => { this.desk.tell(`${f.what} Eight bars went by, so it has been put right for you.`, 'warn'); mark('bad', 'Fault not found', f.what); },
     }) : null;
     if (on) this.desk.tell('Chaos mode: things will break while you mix. You have eight bars to put each one right.');

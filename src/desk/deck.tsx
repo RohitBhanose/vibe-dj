@@ -74,7 +74,7 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
       {track?.hasCover && <img className="cover" src={`/cover/${encodeURIComponent(track.id)}`} alt="" />}
       <div className="deck-song">
         <strong>{loading ? `Loading ${loading.title}` : track?.title ?? `Deck ${deck + 1} is empty`}</strong>
-        <span>{track ? track.artist || 'Unknown artist' : 'Pick a song below and press Load'}</span>
+        <span>{track ? track.artist || 'Unknown artist' : loading ? 'One moment' : 'Pick a song below and press Load'}</span>
       </div>
       <On gear="counter"><Counter deck={deck} /></On>
       <div className="deck-numbers">

@@ -83,3 +83,6 @@
 - Weak moments: a day counts for the week after a passed drill, a gig or a full session, not only after a session. An evening of single drills was practice too.
 - Weak moments: practice songs no longer say "Not analysed yet" while the pack is being made, and the volume faders and the crossfader have their names on them until level 4.
 - At 1280x720 the song list drops the Time column when it gets narrower than 460 px, so that titles stay whole beside the plan.
+- A drill moves only the skill bars it trains, and drills in which he only listens or tries buttons (1.1, 4.1) move none.
+- The tempo of a mix is not scored when the old song leaves by echo out or backspin with less than 4 beats together. The two tempos are never heard side by side.
+- Every drill and gig starts with all songs in the list, because most of them do not show the names of the lists.

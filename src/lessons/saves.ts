@@ -1,6 +1,6 @@
 import { orderOf, PARTS, PART_NAMES, type Part } from '@/desk/plan';
 import type { Gear } from '@/desk/gear';
-import { tempoGap, timeAt } from '@/shared/music';
+import { inSeconds, tempoGap, timeAt } from '@/shared/music';
 import { AUDIO, SAVES } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
 import { ready } from './bedroom';
@@ -278,7 +278,7 @@ const fiveFaults: Drill = {
         if (s.stars === 1) { s.call = f.what; s.say(`${f.what} ${f.how}`, 'warn'); } else if (s.stars === 2) { s.call = 'Something broke'; s.say('Something just went wrong. Listen, and look.', 'warn'); }
         s.changed();
       },
-      saved(f, seconds) { s.call = null; s.good(`Saved after ${Math.max(1, Math.round(seconds))} seconds. ${s.stars === 1 ? '' : f.what}`.trim()); },
+      saved(f, seconds) { s.call = null; s.good(`Saved after ${inSeconds(seconds)}. ${s.stars === 1 ? '' : f.what}`.trim()); },
       lost(f) { s.call = null; s.miss('not found', `Eight bars went by. ${f.what} ${f.how}`); },
     }, s.random, SAVES.faultPause);
     faults.set(s, chaos);
