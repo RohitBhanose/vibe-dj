@@ -69,7 +69,7 @@ export function CommandList({ onPick }: { onPick?: (example: string) => void }):
       <input type="search" aria-label="Search commands" placeholder="Search commands, such as echo" value={find} onChange={(e) => setFind(e.target.value)} />
       <ul>
         {verbs.map(([name, v]) => (
-          <li key={name}>{onPick ? <button type="button" title={v.gear ? GEAR_NAMES[v.gear] : undefined} onClick={() => onPick(v.example)}><code>{v.example}</code><span>{v.about}</span></button> : <div><code>{v.example}</code><span>{v.about}</span></div>}</li>
+          <li key={name}>{onPick ? <button type="button" title={v.gear ? GEAR_NAMES[v.gear] : undefined} onClick={() => onPick(v.example)}><code>{v.example}</code><span>{v.about}{v.own && ' Only this app has it.'}</span></button> : <div><code>{v.example}</code><span>{v.about}{v.own && ' Only this app has it.'}</span></div>}</li>
         ))}
         {verbs.length === 0 && <li className="quiet">No command does that. Try a shorter word.</li>}
       </ul>

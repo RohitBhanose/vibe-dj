@@ -194,7 +194,7 @@ export class AudioGraph implements Backend {
   private readonly micBus: GainNode;
   private micSource: MediaStreamAudioSourceNode | null = null;
   private readonly playing = new Map<number, { source: AudioBufferSourceNode; gain: GainNode }>();
-  private readonly slots: (AudioBuffer | null)[] = Array.from({ length: 8 }, () => null);
+  readonly slots: (AudioBuffer | null)[] = Array.from({ length: 8 }, () => null);
   private reportListener: (player: Player, report: DeckReport) => void = () => undefined;
   private meterListener: (reading: MeterReading) => void = () => undefined;
   private sink: RecorderSink | null = null;

@@ -104,6 +104,12 @@ export class DeckCore {
   }
 
   post(command: DeckCommand): void {
+    // A stop, or a newer start, overtakes the starts and jumps that are still waiting for their time.
+    // Without this a deck paused within milliseconds of Play would start after all.
+    if (command.type === 'pause' || command.type === 'play' || command.type === 'load' || command.type === 'unload') {
+      const from = command.at ?? -Infinity;
+      this.queue = this.queue.filter((c) => (c.type !== 'play' && c.type !== 'seek') || c.at! < from);
+    }
     if (command.at === undefined) {
       this.run(command, 0);
       return;

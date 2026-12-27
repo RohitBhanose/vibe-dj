@@ -67,3 +67,9 @@
 - A list opens in the order he gave it, with its own "No." column. Before, moving a song in a list had no visible effect.
 - Record is only on the free desk. Gigs are always recorded and show the time instead, and drills are not worth a file.
 - No MIDI controller is at hand, so MIDI is tested with a simulated one. The MIDI panel says so.
+- Command names were checked against the public command list of the real program. Two of ours became `quantize_all` and `loop_delete`, with the old names still accepted. Six commands exist only here, and the command list says so.
+- Passing Gig 4 for the first time opens the graduation page instead of the replay. The replay is one button away, and the page stays on the map.
+- Keys and MIDI can be changed in the settings from the first day. On the desk their buttons still join in level 11.
+- A restore keeps a copy of what was there before, just as a reset does.
+- The name of the other program stands only on the page "Where to go from here". Buttons that lead there do not use it.
+- A pause overtakes a start that is still waiting for its time. Before, Pause within 12 ms of Play left the deck running while the screen said paused.

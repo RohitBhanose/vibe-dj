@@ -117,7 +117,8 @@ export interface VibeApi {
   storeRoughStems(id: string, stems: Record<StemName, Uint8Array>): Promise<void>;
   clearStems(): Promise<void>;
   saveBackup(): Promise<string | null>;
-  restoreBackup(): Promise<boolean>;
+  /** Null when he picked nothing, false when the file is not a backup. */
+  restoreBackup(): Promise<boolean | null>;
   resetProgress(): Promise<void>;
   showDataFolder(): Promise<void>;
 }

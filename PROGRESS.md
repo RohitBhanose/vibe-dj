@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 8 Headliner (phases 0 to 7 are done)
+**Phase:** 9 Finish (phases 0 to 8 are done)
 
 ## Done
 - Phase 0: repo, working rules, pinned packages, Electron window under Playwright, `npm run verify`
@@ -18,10 +18,12 @@
 - Phase 7: levels 7 to 9 (`club.ts`, `parts.ts`, `scratch.ts`, shared moves in `moves.ts`), Gig 3, scratching passed with a real mouse and N
 - Phase 8: levels 10 to 12 (`prep.ts`, `yours.ts`, `saves.ts`), Gig 4 with faults, good and bad bots for all of it
 - Phase 8: editors for beatgrid, custom pads, keys, MIDI and the plan of a night, each button pressed by mouse and keyboard in the real app (`07-editors`)
+- Phase 8: settings, help, graduation, "Moving to VirtualDJ", each used in the real app (`08-pages`), screenshots looked at in 1536x816 and 1280x720
 
 ## Next
-- Phase 8: settings, help, graduation and the "Moving to VirtualDJ" page
-- Phase 9: screenshots, endurance, installer, README, play through
+- Phase 9: installer with NSIS and portable, endurance script and 30-minute run, README
+- Phase 9: tests that carry D4, D5, D6, D7, E4; every screen looked at in 1920x1080 and 1280x720
+- Phase 9: play through as the player, the ten weakest moments, `npm run verify`, ACCEPTANCE.md
 
 ## Known bugs
 - None known

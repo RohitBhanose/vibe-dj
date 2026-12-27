@@ -5,13 +5,24 @@ import { Live } from '@/desk/widgets';
 import { useApp } from './app';
 import { CoachLine } from './coach-line';
 import { GigCard } from './gig-card';
+import { Graduation } from './graduation';
+import { Help } from './help';
 import { Home } from './home';
+import { ImportPanel } from './import-panel';
+import { listen } from './keyboard';
 import { GhostHand, LessonCard } from './lesson-card';
 import { Recordings, Replay } from './replay';
+import { Settings } from './settings';
 
 export function Shell(): ReactNode {
   const app = useApp();
   useEffect(() => { void app.library.preparePractice(); }, [app]);
+  useEffect(() => listen(app), [app]);
+  return <><Screen />{app.importing && <ImportPanel />}</>;
+}
+
+function Screen(): ReactNode {
+  const app = useApp();
   const { view, lessons } = app;
   const leave = (): void => { void app.leaveToMap(); };
   switch (view.name) {
@@ -31,5 +42,8 @@ export function Shell(): ReactNode {
     );
     case 'replay': return <Replay key={view.id} id={view.id} gig={view.gig} />;
     case 'recordings': return <Recordings />;
+    case 'settings': return <Settings key={view.at} at={view.at} />;
+    case 'help': return <Help key={view.at} at={view.at} />;
+    case 'graduation': return <Graduation gig={view.gig} />;
   }
 }

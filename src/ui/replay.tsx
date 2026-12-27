@@ -73,7 +73,7 @@ export function Replay({ id, gig }: { id: string; gig?: GigEnd }): ReactNode {
   const first = app.recordings.find((r) => r.gig === 'gig-1');
   const [beside, setBeside] = useState(false);
   const canCompare = recording?.gig && recording.gig !== 'free' && recording.gig !== 'gig-1' && first;
-  if (!recording) return <main className="page"><p>This recording is gone.</p><button type="button" className="main" onClick={() => app.home()}>To the map</button></main>;
+  if (!recording && !gig) return <main className="page"><p>This recording is gone.</p><button type="button" className="main" onClick={() => app.home()}>To the map</button></main>;
   const { session } = app.lessons;
   return (
     <main className="page replay">
@@ -93,8 +93,8 @@ export function Replay({ id, gig }: { id: string; gig?: GigEnd }): ReactNode {
           {!gig.passed && <button type="button" className="main" onClick={() => { const g = app.lessons.gigById(gig.id); if (g) void app.lessons.openGig(g); }}>Play it again</button>}
         </section>
       )}
-      <Verdict recording={recording} />
-      <Tape recording={recording} playing={active === recording.id} onPlay={(on) => setActive(on ? recording.id : null)} />
+      {recording ? <><Verdict recording={recording} /><Tape recording={recording} playing={active === recording.id} onPlay={(on) => setActive(on ? recording.id : null)} /></>
+        : <p className="quiet">This night could not be recorded. Look whether the disk is full.</p>}
       {beside && first && <><p className="quiet">And this is where you started.</p><Tape recording={first} playing={active === first.id} onPlay={(on) => setActive(on ? first.id : null)} /></>}
     </main>
   );

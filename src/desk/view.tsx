@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useApp, useDesk } from '@/ui/app';
-import { listen } from '@/ui/keyboard';
 import { TrackBrowser } from './browser';
 import { DeckPanel } from './deck';
 import { RhythmPainter } from './draw';
@@ -48,42 +47,12 @@ function TopStrip({ name, onLeave, extra, children }: { name: string; onLeave: (
   );
 }
 
-function ImportPanel(): ReactNode {
-  const app = useApp();
-  const [result, setResult] = useState<{ added: number; problems: string[] } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const bring = async (paths: string[]): Promise<void> => {
-    if (paths.length === 0) return;
-    setBusy(true);
-    setResult(null);
-    try { setResult(await app.importSongs(paths)); } finally { setBusy(false); }
-  };
-  const drop = (e: DragEvent): void => { e.preventDefault(); void bring([...e.dataTransfer.files].map((f) => app.bridge.pathOf(f)).filter(Boolean)); };
-  return (
-    <div className="sheet" role="dialog" aria-label="Add songs" onKeyDown={(e) => { if (e.code === 'Escape' && !busy) app.openImport(false); }}>
-      <div className="sheet-card import" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
-        <h2>Add your songs</h2>
-        <p>Choose files or a whole folder, or drop them here. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are.</p>
-        <p className="quiet">Downloads from Spotify, Apple Music, JioSaavn and other streaming apps are locked, so no DJ program can load them. Use songs you own as files.</p>
-        {busy && <p role="status">{app.library.busy ? `${app.library.busy.label}, ${app.library.busy.done} of ${app.library.busy.total}` : 'Working'}</p>}
-        {result && <p role="status" className="result">{result.added === 0 ? 'No new songs were added.' : result.added === 1 ? 'One song added.' : `${result.added} songs added.`}</p>}
-        {result && result.problems.length > 0 && <ul className="problems">{result.problems.slice(0, 40).map((p, i) => <li key={i}>{p}</li>)}</ul>}
-        <div className="row">
-          <button type="button" className="main" autoFocus disabled={busy} onClick={() => { void app.bridge.call('pickFiles').then(bring); }}>Choose files</button>
-          <button type="button" className="soft" disabled={busy} onClick={() => { void app.bridge.call('pickFolder').then(bring); }}>Choose a folder</button>
-          <button type="button" className="plain" disabled={busy} onClick={() => app.openImport(false)}>Close</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface DeskProps { name: string; onLeave: () => void; strip: ReactNode; extra?: ReactNode; side?: ReactNode; compact?: boolean }
 
 export function DeskView({ name, onLeave, strip, extra, side, compact = false }: DeskProps): ReactNode {
   const app = useApp();
   const desk = useDesk();
-  useEffect(() => { app.deskOpen = true; const stop = listen(app); return () => { app.deskOpen = false; stop(); }; }, [app]);
+  useEffect(() => { app.deskOpen = true; return () => { app.deskOpen = false; }; }, [app]);
   const waves = desk.can('waves') || desk.hidden.has('waves');
   const size = desk.level >= 6 ? 'large' : desk.level >= 4 ? 'medium' : 'small';
   return (
@@ -95,7 +64,6 @@ export function DeskView({ name, onLeave, strip, extra, side, compact = false }:
         {side}
         {desk.panel ? <EditorPanel /> : <TrackBrowser compact={compact} />}
       </div>
-      {app.importing && <ImportPanel />}
     </main>
   );
 }

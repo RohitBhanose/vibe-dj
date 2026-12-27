@@ -51,7 +51,7 @@ export function padsOf(desk: Desk, page: PadPage): Pad[] {
     case 'hotcues': return eight((i) => ({ label: String(i + 1), script: `hot_cue ${i + 1}`, clear: `delete_cue ${i + 1}` }));
     case 'beatjump': return JUMPS.map((n) => ({ label: `${n > 0 ? 'Forward' : 'Back'} ${Math.abs(n)}`, script: `beatjump ${n > 0 ? '+' : ''}${n}` }));
     case 'looproll': return ROLLS.map((n) => ({ label: beats(n), script: `loop_roll ${beats(n)}` }));
-    case 'savedloops': return eight((i) => ({ label: String(i + 1), script: `saved_loop ${i + 1}`, clear: `delete_saved_loop ${i + 1}` }));
+    case 'savedloops': return eight((i) => ({ label: String(i + 1), script: `saved_loop ${i + 1}`, clear: `loop_delete ${i + 1}` }));
     case 'stems': return STEM_PADS;
     case 'stemsfx': return STEM_FX_PADS;
     case 'slicer': return eight((i) => ({ label: `Beat ${i + 1}`, script: `slicer ${i + 1}` }));

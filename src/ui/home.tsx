@@ -78,7 +78,7 @@ function Place({ stage, onLevel }: { stage: StageInfo; onLevel: (level: LevelInf
   );
 }
 
-function Skills(): ReactNode {
+export function Skills(): ReactNode {
   const { progress } = useApp();
   if (SKILLS.every((s) => progress.skills[s] === null)) return <section className="skills" aria-label="Your skills"><h3>Your hands and ears</h3><p className="quiet">Six bars will grow here with your first mixes: beatmatching, tempo, phrasing, bass control, loudness and flow.</p></section>;
   return (
@@ -122,10 +122,11 @@ function Today(): ReactNode {
         <div><h1>{up.drill.title}</h1><p>{up.drill.why}</p></div>
       ) : up.kind === 'gig' ? (
         <div><h1>{up.gig.title}</h1><p>{up.gig.brief}</p></div>
-      ) : <div><h1>Everything is lit</h1><p>You have played every stage. Now the desk is yours.</p></div>}
+      ) : <div><h1>Everything is lit</h1><p>You have played every stage. The desk is yours now, and the third star in each drill is still there to win.</p></div>}
       <div className="card-row">
         {up.kind === 'drill' && <button type="button" className="main large" autoFocus onClick={() => lessons.open(up.drill.id, up.stars)}>{first ? 'Make some sound' : 'Play it'}{!first && <Stars of={up.stars} size={15} />}</button>}
         {up.kind === 'gig' && <button type="button" className="main large" autoFocus onClick={() => { void lessons.openGig(up.gig); }}>Start the night</button>}
+        {up.kind === 'done' && <><button type="button" className="main large" autoFocus onClick={() => app.open({ name: 'graduation' })}>Your big night</button><button type="button" className="soft large" onClick={() => app.open({ name: 'help', at: 'moving' })}>Where to go from here</button></>}
         {!first && (lessons.session
           ? <><button type="button" className="soft large" onClick={() => lessons.playStep()}>Carry on with the session</button><button type="button" className="plain" onClick={() => lessons.stopSession()}>End it</button></>
           : <button type="button" className="soft large" onClick={() => lessons.startSession()}>25-minute session</button>)}
@@ -153,6 +154,8 @@ export function Home(): ReactNode {
           <button type="button" className="soft" title="The desk with everything you have unlocked" onClick={() => { void app.openDesk('free'); }}>Free play</button>
           <button type="button" className="soft" title="Every control at once, for exploring" onClick={() => { void app.openDesk('full'); }}>Full desk</button>
           {app.recordings.length > 0 && <button type="button" className="soft" onClick={() => app.show({ name: 'recordings' })}>Recordings</button>}
+          <button type="button" className="soft" onClick={() => app.open({ name: 'help' })}>Help</button>
+          <button type="button" className="soft" onClick={() => app.open({ name: 'settings' })}>Settings</button>
         </nav>
       </header>
       <div className="places">{STAGES.map((s) => <Place key={s.n} stage={s} onLevel={setLevel} />)}</div>

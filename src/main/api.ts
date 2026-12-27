@@ -134,7 +134,9 @@ export function createApi(store: Store, stems: Stems, folder: string, window: ()
     },
     async restoreBackup() {
       const [from] = await pickOpen({ title: 'Choose a backup', properties: ['openFile'], filters: [{ name: 'VIBE DJ backup', extensions: ['db'] }] });
-      return from ? store.restore(from) : false;
+      if (!from) return null;
+      await store.backup(join(folder, 'backup', `before-restore-${Date.now()}.db`));
+      return store.restore(from);
     },
     async resetProgress() {
       await store.backup(join(folder, 'backup', `before-reset-${Date.now()}.db`));

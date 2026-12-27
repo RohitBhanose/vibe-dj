@@ -8,6 +8,7 @@ import { SKILLS, type StarLevel } from '@/shared/types';
 import { updateSkills, type Transition } from '@/judge/judge';
 import type { App } from './app';
 
+const LAST_GIG = GIGS[GIGS.length - 1]!.id;
 export type Phase = 'brief' | 'running' | 'demo' | 'done';
 export interface Session { steps: SessionStep[]; at: number }
 
@@ -142,10 +143,13 @@ export class Lessons {
 
   private async closeGig(run: GigRun): Promise<void> {
     const { app } = this;
-    const saved = await app.endMix(true);
+    // The night counts even when the disk had no room for it.
+    const saved = await app.endMix(true).catch(() => null);
     const score = Math.round(run.log.average);
     app.saveProgress(recordGig(app.progress, run.gig.id, run.result!.passed, score, saved?.id ?? null, Date.now()));
-    if (saved) app.show({ name: 'replay', id: saved.id, gig: { id: run.gig.id, passed: run.result!.passed, text: run.result!.text, rules: run.gig.rules.map((r) => ({ text: r.text, ...r.state(run) })) } });
+    const end = { id: run.gig.id, passed: run.result!.passed, text: run.result!.text, rules: run.gig.rules.map((r) => ({ text: r.text, ...r.state(run) })) };
+    const graduates = end.passed && run.gig.id === LAST_GIG && !app.progress.graduated;
+    if (graduates) { app.saveProgress({ ...app.progress, graduated: true }); app.show({ name: 'graduation', gig: end }); } else app.show({ name: 'replay', id: saved?.id ?? '', gig: end });
     this.stop();
     app.fadeOut();
     this.nextStep(true);

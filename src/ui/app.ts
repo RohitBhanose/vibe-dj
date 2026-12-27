@@ -16,7 +16,7 @@ import { Chaos } from '@/lessons/chaos';
 import { deskLevel, gigPassed } from '@/lessons/curriculum';
 import { skillsAt, type Booth } from '@/lessons/scene';
 import { makeSample } from '@/pack/samples';
-import type { BootData, Progress, Recording, Settings, VibeBridge } from '@/shared/model';
+import { NEW_PROGRESS, type BootData, type Progress, type Recording, type Settings, type VibeBridge } from '@/shared/model';
 import { DECKS, type Waveform } from '@/shared/types';
 import { Outputs } from './outputs';
 import { Lessons } from './lessons';
@@ -28,7 +28,10 @@ declare global { interface Window { vibe: VibeBridge } }
 export interface GigEnd { id: string; passed: boolean; text: string; rules: { text: string; ok: boolean; now: string }[] }
 export type View =
   | { name: 'home' } | { name: 'drill' } | { name: 'gig' } | { name: 'desk'; mode: 'free' | 'full' }
-  | { name: 'replay'; id: string; gig?: GigEnd } | { name: 'recordings' };
+  | { name: 'replay'; id: string; gig?: GigEnd } | { name: 'recordings' } | { name: 'settings'; at?: SettingsPage } | { name: 'help'; at?: HelpPage }
+  | { name: 'graduation'; gig?: GigEnd };
+export type SettingsPage = 'sound' | 'music' | 'sampler' | 'keys' | 'midi' | 'data';
+export type HelpPage = 'words' | 'desk' | 'keys' | 'commands' | 'moving';
 
 const today = (): string => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
@@ -46,7 +49,7 @@ export class App {
   readonly midi: MidiLink;
   importing = false;
   /** Keyboard shortcuts only act while the desk is on screen. */
-  deskOpen = true;
+  deskOpen = false;
   /** Set while Space taps along, with the time of the key event. */
   onTap: ((timeStamp: number) => void) | null = null;
   private mic: MediaStream | null = null;
@@ -160,6 +163,15 @@ export class App {
   }
   private levelsAt: [number, number, number] | null = null;
 
+  /** Back to the first evening. Songs, cues, lists, recordings and settings stay, and a full copy is made first. */
+  async resetProgress(): Promise<void> {
+    if (this.saving) { clearTimeout(this.saving); this.saving = null; }
+    await this.bridge.call('resetProgress');
+    this.lessons.session = null;
+    this.progress = structuredClone(NEW_PROGRESS);
+    this.changed();
+  }
+
   saveProgress(progress: Progress): void {
     this.progress = progress;
     this.changed();
@@ -250,6 +262,9 @@ export class App {
     };
     step();
   }
+
+  /** The settings and the help are read, not played, so whatever was running stops first. */
+  open(view: Extract<View, { name: 'settings' | 'help' | 'graduation' }>): void { this.lessons.leave(); this.show(view); this.fadeOut(); }
 
   get chaosOpen(): boolean { return this.settings.openAll || gigPassed(this.progress, 2); }
 

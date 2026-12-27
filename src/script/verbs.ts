@@ -20,6 +20,8 @@ export interface Verb {
   holds?: boolean;
   /** Belongs to the whole desk instead of one deck. */
   shared?: boolean;
+  /** Only this app knows it. Every other command has the same name in the big programs. */
+  own?: boolean;
   run?: (c: VerbContext) => Undo;
   get?: (c: VerbContext) => Value;
 }
@@ -138,7 +140,7 @@ export const VERBS: Record<string, Verb> = {
     run: (c) => { c.desk.engine.sliceDown(c.deck, slot(c, 0, 'the slice')); return () => c.desk.engine.rollUp(c.deck); },
   },
   saved_loop: press('savedloops', 'Save the loop here, or jump into it.', 'saved_loop 1', (c) => c.desk.engine.savedLoop(c.deck, slot(c, 0, 'the loop')), (c) => deckOf(c).savedLoops[slot(c, 0, 'the loop')] !== null),
-  delete_saved_loop: press('savedloops', 'Clear a saved loop.', 'delete_saved_loop 1', (c) => c.desk.engine.deleteSavedLoop(c.deck, slot(c, 0, 'the loop'))),
+  loop_delete: press('savedloops', 'Clear a saved loop.', 'loop_delete 1', (c) => c.desk.engine.deleteSavedLoop(c.deck, slot(c, 0, 'the loop'))),
   beatjump: press('beatjump', 'Jump by beats without losing the groove.', 'beatjump +4', (c) => c.desk.engine.beatjump(c.deck, number(c, 0, 'a number of beats').value)),
   hot_cue: {
     gear: 'hotcue', holds: true, about: 'Set a hot cue, or jump to it.', example: 'hot_cue 1',
@@ -199,20 +201,23 @@ export const VERBS: Record<string, Verb> = {
   master_volume: slider('master', 'The master volume.', 'master_volume 50%', (c) => c.desk.engine.master, (c, v) => c.desk.engine.setMaster(v), true),
   headphone_volume: slider('preview', 'The preview volume.', 'headphone_volume 80%', (c) => c.desk.engine.previewLevel, (c, v) => c.desk.engine.setPreviewLevel(v), true),
   pfl: toggle('pfl', 'Hear the deck in the preview ear.', 'pfl', (c) => deckOf(c).pfl, (c, on) => c.desk.engine.setPfl(c.deck, on)),
-  quantize: { ...toggle('quantize', 'Snap cues and loops to the beat.', 'quantize', (c) => c.desk.engine.quantize, (c, on) => c.desk.engine.setQuantize(on)), shared: true },
+  quantize_all: { ...toggle('quantize', 'Snap cues and loops to the beat.', 'quantize_all', (c) => c.desk.engine.quantize, (c, on) => c.desk.engine.setQuantize(on)), shared: true },
 
   effect_active: {
     gear: 'effect', about: 'Switch an effect on or off.', example: "effect_active 'echo' on",
     run: (c) => {
       const deck = deckOf(c);
-      const first = arg(c, 0);
+      // A layout with several slots counts them. Here every deck has one, so 1 may be said and nothing else.
+      const at = arg(c, 0)?.kind === 'number' && c.args.length > 1 ? 1 : 0;
+      if (at === 1 && number(c, 0, 'the slot').value !== 1) fail(c, 'Each deck has one effect slot here, number 1.');
+      const first = arg(c, at);
       const named = first?.kind === 'text' || (first?.kind === 'word' && !['on', 'off', 'toggle'].includes(first.value));
-      const effect: EffectName = named ? name(c, 0, EFFECTS, 'an effect') : deck.effect.name;
+      const effect: EffectName = named ? name(c, at, EFFECTS, 'an effect') : deck.effect.name;
       const was = { ...deck.effect };
-      c.desk.engine.setEffect(c.deck, { name: effect, on: flag(c, named ? 1 : 0, was.on && was.name === effect) });
+      c.desk.engine.setEffect(c.deck, { name: effect, on: flag(c, at + (named ? 1 : 0), was.on && was.name === effect) });
       return () => c.desk.engine.setEffect(c.deck, { on: was.on, name: was.name });
     },
-    get: (c) => { const e = deckOf(c).effect; const a = arg(c, 0); return e.on && (a?.kind !== 'text' || a.value.toLowerCase() === e.name); },
+    get: (c) => { const e = deckOf(c).effect; const a = arg(c, arg(c, 0)?.kind === 'number' ? 1 : 0); return e.on && (a?.kind !== 'text' || a.value.toLowerCase() === e.name); },
   },
   effect_select: press('effect', 'Choose the effect without switching it on.', "effect_select 'reverb'", (c) => c.desk.engine.setEffect(c.deck, { name: name(c, 0, EFFECTS, 'an effect') }), (c) => deckOf(c).effect.name),
   effect_slider: {
@@ -300,8 +305,12 @@ export const VERBS: Record<string, Verb> = {
   nothing: { gear: null, shared: true, about: 'Do nothing. Useful after ":".', example: 'play ? nothing : play', run: () => undefined, get: () => false },
 };
 
+/** Checked against the public list of the real command language in December 2026. */
+export const ONLY_HERE = ['both_pitch', 'crossfader_cut', 'brake', 'echo_out', 'all_stems', 'other_playing'] as const;
+for (const verb of ONLY_HERE) VERBS[verb]!.own = true;
+
 const ALIASES: Record<string, string> = {
-  hotcue: 'hot_cue', master_tempo: 'key_lock', echoout: 'echo_out', loop_length: 'loop', effect: 'effect_active', playpause: 'play_pause',
+  quantize: 'quantize_all', delete_saved_loop: 'loop_delete', hotcue: 'hot_cue', master_tempo: 'key_lock', echoout: 'echo_out', loop_length: 'loop', effect: 'effect_active', playpause: 'play_pause',
   headphones: 'pfl', scratch_mode: 'vinyl_mode', load_selected: 'load',
 };
 

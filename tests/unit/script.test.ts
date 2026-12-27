@@ -3,7 +3,8 @@ import { padsOf, PAD_PAGES } from '@/desk/pads';
 import { comboName, comboOf, DEFAULT_KEYS, keyMap } from '@/script/keys';
 import { parse } from '@/script/parser';
 import { repeats, Scripts } from '@/script/scripts';
-import { VERBS } from '@/script/verbs';
+import { ONLY_HERE, VERBS } from '@/script/verbs';
+import { GRAMMAR, MOVING } from '@/ui/help';
 import { makeBench } from './bench';
 
 const ready = async () => { const b = makeBench(); await b.load(0, 'practice-glass-garden'); await b.load(1, 'practice-last-local'); return b; };
@@ -21,6 +22,24 @@ describe('C5 command parser', () => {
     const asked = 'play pause play_pause stop cue set_cue sync play_sync match_bpm loop loop_in loop_out loop_exit loop_half loop_double loop_roll beatjump hot_cue delete_cue pitch pitch_bend key_lock eq_low eq_mid eq_high gain filter level crossfader effect_active effect_slider backspin pfl slip_mode vinyl_mode mute_stem only_stem sampler_play record wait set get_var'.split(' ');
     for (const verb of asked) expect(VERBS[verb], verb).toBeDefined();
     for (const [name, verb] of Object.entries(VERBS)) if (verb.run) expect(Scripts.check(verb.example), `${name}: ${verb.example}`).toBeNull();
+  });
+  test('the names are the real ones, older names of ours still work, and an effect may be called by its slot', async () => {
+    for (const verb of ONLY_HERE) expect(VERBS[verb]?.own, verb).toBe(true);
+    expect(Object.values(VERBS).filter((v) => v.own)).toHaveLength(ONLY_HERE.length);
+    expect(MOVING.flatMap((g) => g.rows).some(([, text]) => ONLY_HERE.every((v) => text.includes(v)))).toBe(true);
+    const { desk, engine } = await ready();
+    const was = engine.quantize;
+    desk.scripts.run('quantize'); expect(engine.quantize).toBe(!was);
+    desk.scripts.run('quantize_all'); expect(engine.quantize).toBe(was);
+    desk.scripts.run("effect_active 1 'echo' on", { deck: 0 }); expect(engine.decks[0].effect).toMatchObject({ on: true, name: 'echo' });
+    desk.scripts.run("effect_active 1 'echo' off", { deck: 0 }); expect(engine.decks[0].effect.on).toBe(false);
+    desk.scripts.run("effect_active 2 'echo' on", { deck: 0 }); expect(desk.notice?.text).toContain('one effect slot');
+    expect(engine.decks[0].effect.on).toBe(false);
+  });
+  test('every example on the help page runs', async () => {
+    const { desk, engine, run } = await ready();
+    for (const [script] of GRAMMAR) { desk.notice = null; expect(Scripts.check(script), script).toBeNull(); desk.scripts.run(script, { deck: 0 }); expect(desk.notice, script).toBeNull(); }
+    run(1); engine.stop(0);
   });
   test('a wrong command gives a helpful sentence, never a silent failure', () => {
     const cases: [string, RegExp][] = [
