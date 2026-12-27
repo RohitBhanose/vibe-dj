@@ -4,9 +4,10 @@ import { DECKS, type StarLevel } from '@/shared/types';
 import { useFrame } from '@/desk/frame';
 import type { Gauge } from '@/lessons/types';
 import { gearText } from '@/desk/gear';
-import { barred } from '@/lessons/cast';
+import { barred, practiceNote, stemmed } from '@/lessons/cast';
 import { drillsOf, starsOf } from '@/lessons/curriculum';
 import { useApp, useDesk, useLibrary } from './app';
+import { useStems } from './hooks';
 import { Calibration } from './calibration';
 
 export function Star({ on, size = 16 }: { on: boolean; size?: number }): ReactNode {
@@ -91,7 +92,13 @@ function Songs(): ReactNode {
     // The library changes in place, so its version stands for its content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [library, library.version]);
-  const own = DECKS.flatMap((deck) => { const track = library.get(deckSongs[deck] ?? ''); return track ? [{ deck, track, problem: barred(track) }] : []; });
+  const needs = app.lessons.drill?.practice?.stems ?? [];
+  const own = DECKS.flatMap((deck) => {
+    const track = library.get(deckSongs[deck] ?? '');
+    if (!track) return [];
+    const bare = needs.includes(deck) && !track.source.startsWith('practice:') && !stemmed(library, track.id);
+    return [{ deck, track, problem: barred(track) ?? (bare ? 'it has no stems yet' : null) }];
+  });
   const problem = own.find((x) => x.problem !== null);
   return (
     <div className="songs-row">
@@ -112,6 +119,8 @@ function Songs(): ReactNode {
 export function LessonCard(): ReactNode {
   const app = useApp();
   useDesk();
+  // Stems that finish while he reads the card change what it says.
+  useStems();
   const { lessons } = app;
   const { drill, stage, phase, stars } = lessons;
   const [calibrating, setCalibrating] = useState(false);
@@ -129,7 +138,7 @@ export function LessonCard(): ReactNode {
   }
   if (phase === 'brief') {
     // He expects to hear his own songs, so a drill that cannot use them tells him why.
-    const note = app.library.ownOnly ? drill.practice?.why : undefined;
+    const note = app.library.ownOnly ? practiceNote(drill, app.library) : undefined;
     return (
       <section className="card brief" aria-label="Drill">
         <div className="brief-head"><h2>{lessons.shown ? 'Now you' : drill.title}</h2>{fresh && <NewGear level={drill.level} />}</div>

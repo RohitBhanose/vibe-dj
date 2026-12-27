@@ -420,7 +420,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .ghost path { fill: var(--game); stroke: #2b2209; stroke-width: 2; stroke-linejoin: round; }
 .strip .free-clock { margin-left: 12px; font-weight: 500; font-size: 14px; color: var(--game); }
 /* A full desk leaves little height for the card, so only the step at hand is shown. */
-@media (max-height: 860px) { .size-large .steps li:not(.now), .size-medium .steps li:not(.now) { display: none; } .size-large .card, .size-medium .card { padding: 10px 14px; gap: 7px; } .desk .card.brief { width: clamp(430px, 56vw, 860px); } .desk .brief-foot { flex-flow: row wrap; align-items: center; gap: 8px 14px; } .desk .brief .star-picker button { flex: none; white-space: nowrap; flex-direction: row; align-items: center; } }
+@media (max-height: 860px) { .size-large .steps li:not(.now), .size-medium .steps li:not(.now) { display: none; } .size-large .card, .size-medium .card { padding: 10px 14px; gap: 7px; } .desk .card.brief { width: clamp(430px, 56vw, 860px); } .desk .card.brief p { max-width: none; } .desk .brief-foot { flex-flow: row wrap; align-items: center; gap: 8px 14px; } .desk .brief .star-picker button { flex: none; white-space: nowrap; flex-direction: row; align-items: center; } }
 @media (max-height: 760px) { .card { padding: 9px 13px; gap: 6px; line-height: 1.3; } .card h2 { font-size: 17px; } .card .call { font-size: 21px; } .size-large .card, .size-medium .card { padding: 8px 14px; gap: 5px; } .gauge-bar { height: 14px; } .star-picker button { padding: 4px 8px; } }
 
 .songs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-width: 0; }

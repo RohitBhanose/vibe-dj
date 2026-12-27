@@ -26,7 +26,10 @@
 - Phase 9: first 30-minute endurance run: everything passed except one dropout of 10 ms while both decks loaded. The audio thread was copying 90 MB per song. The copy is now made on the main thread and handed over (`01-controls`, test E6)
 - Phase 9: second endurance run: clean for 10 minutes, then 36,000 dropouts once another window was in front. Windows 11 ran the app at a sixth of its speed. The app now asks Windows never to slow it down (`src/main/full-speed.ts`, test `12-in-front`), and the endurance run spends two thirds of its time behind another window
 - Phase 9: stems of an unknown song made on the RTX 4050 through the app in 29 s, and heard on the deck
-- Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens all 48 drills at 1280x720 and checks that the card fits and the thing to press glows in sight
+- Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens every drill at 1280x720 and checks that the card fits and the thing to press glows in sight
+
+- Phase 9: his wish of 27 December: he picks the songs himself, the app teaches the handling. Four or more usable songs of his replace the practice songs (`src/lessons/cast.ts`, tests `own-songs`, `own-choice`, `13-own-songs`). Before a drill he loads any song on a deck or chooses a list. 10.2, 10.3 and 12.3 teach search, lists and the set list, never what to play
+- Phase 9: his songs also in 6.5 and levels 8 and 9 once they have stems. `src/lessons/voice.ts` hears where somebody sings. Only 10.1 always plays a practice song
 
 ## Next
 - Phase 9: `npm run dist`, `npm run verify` and the third 30-minute endurance run on the final code, then ACCEPTANCE.md

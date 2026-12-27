@@ -1,5 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { DRILLS } from '@/lessons/curriculum';
 import { launch, ROOT, shot, type Running } from './harness';
@@ -111,6 +111,54 @@ test('D1 the drills that need a practice song say why, and the card still fits a
   }
   expect(wrong).toEqual([]);
   await page.evaluate(() => window.app.home());
+});
+
+test('D1 he puts his own choice on the decks before a drill, and the drill plays exactly those songs', async () => {
+  const { page } = run;
+  const p = new Player(page);
+  await bring();
+  const deck = (n: 1 | 2) => page.locator(`.deck-${n} .deck-song strong`);
+  await page.evaluate(() => window.app.lessons.open('3.1', 1));
+  await expect(page.locator('.songs-row')).toContainText('Load the songs you want on the decks');
+  await page.locator('.song').filter({ hasText: 'Rain Dance' }).locator('.deck-1').click();
+  await expect(deck(1)).toHaveText('Rain Dance');
+  await page.locator('.song').filter({ hasText: 'Late Train' }).locator('.deck-2').click();
+  await expect(page.locator('.songs-row .pick')).toHaveText([/Rain Dance/, /Late Train/]);
+  await shot(page, 'own-choice');
+  await p.button('Start');
+  await page.waitForFunction(() => window.app.lessons.stage?.ready, null, { timeout: 20_000 });
+  await expect(deck(1)).toHaveText('Rain Dance');
+  await expect(deck(2)).toHaveText('Late Train');
+
+  // His choice stays for the next drill, until he takes a song off again.
+  await page.evaluate(() => { window.app.home(); window.app.lessons.open('1.3', 1); });
+  await expect(deck(1)).toHaveText('Rain Dance');
+  await page.getByRole('button', { name: 'Take Rain Dance off deck 1' }).click();
+  await page.getByRole('button', { name: 'Take Late Train off deck 2' }).click();
+  await expect(page.locator('.songs-row')).toContainText('Load the songs you want on the decks');
+  await expect(deck(1)).toHaveText('Deck 1 is empty');
+  // A song that cannot carry a drill says why.
+  await page.locator('.song').filter({ hasText: 'Jingle' }).locator('.deck-1').click();
+  await expect(page.locator('.songs-row')).toContainText('Jingle cannot play here: it is too short.');
+  await page.getByRole('button', { name: 'Take Jingle off deck 1' }).click();
+  await page.evaluate(() => window.app.home());
+});
+
+test('B2 D1 a folder he drops becomes a list, and a drill takes its songs from there', async () => {
+  const { page } = run;
+  await bring();
+  const folder = dirname(files[0]!);
+  await page.evaluate((path) => { const { app } = window; app.openImport(); const real = app.bridge; Object.defineProperty(app, 'bridge', { value: { ...real, call: real.call.bind(real), pathOf: () => path }, configurable: true }); }, folder);
+  await page.locator('.sheet-card').evaluate((el) => { const data = new DataTransfer(); data.items.add(new File([''], 'folder')); el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); });
+  await expect(page.locator('.result')).toContainText(`The list “${basename(folder)}” holds this folder.`, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.evaluate(() => window.app.lessons.open('3.2', 1));
+  await page.getByLabel('Songs from').selectOption({ label: basename(folder) });
+  await shot(page, 'own-list');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForFunction(() => window.app.lessons.stage?.ready, null, { timeout: 20_000 });
+  expect(await page.locator('.deck-song strong').allTextContents()).toEqual(['Late Train', 'Paper Moon']);
+  await page.evaluate(() => { window.app.home(); void window.app.saveSettings({ songsFrom: null }); });
 });
 
 test('D1 "Learn with" in the settings brings the practice songs back, and his own again', async () => {

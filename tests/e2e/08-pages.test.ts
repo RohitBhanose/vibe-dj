@@ -169,7 +169,7 @@ test('songs, stems and keys can be looked after from the settings', async () => 
   await page.getByRole('button', { name: 'Choose files' }).click();
   await expect(page.getByText('One song added.')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('.setting', { hasText: 'Your songs' })).toContainText('1 of your own');
+  await expect(page.locator('.setting').filter({ has: page.getByText('Your songs', { exact: true }) })).toContainText('1 of your own');
   await page.evaluate(async () => {
     const own = [...window.app.library.tracks.values()].find((t) => !t.source.startsWith('practice:'))!;
     const part = new Uint8Array(400_000).fill(9);

@@ -2,7 +2,8 @@ import { unfit, type Library } from '@/desk/library';
 import { gainToDb, trimGain, trimKnob } from '@/shared/curves';
 import type { DeckSongs } from '@/shared/model';
 import { OWN } from '@/shared/tuning';
-import { DECKS, type DeckId, type Track } from '@/shared/types';
+import { DECKS, other, type DeckId, type Track } from '@/shared/types';
+import type { Drill } from './types';
 
 export const practiceId = (slug: string): string => `practice-${slug}`;
 
@@ -15,12 +16,26 @@ export interface CastRules {
   alone: boolean;
   /** A slow and a fast song that should not match. */
   far?: [slow: string, fast: string] | undefined;
-  /** What else a song of his must have to play a part here. */
-  fits?: (track: Track) => boolean;
+  /** The most beats a minute a song should have, when the app picks it. */
+  calm?: number | undefined;
 }
 
 /** Why a song cannot play a part in the drills, or null when it can. A practice song always can. */
 export const barred = (track: Track): string | null => (track.source.startsWith('practice:') ? null : unfit(track));
+
+/** Stems made by the separator. In a rough split the band leaks into the voice, so nobody can tell where the voice is. */
+export const stemmed = (library: Library, id: string): boolean => (library.stems.ready[id] ?? 'rough') !== 'rough';
+/** His own songs that can play a part which needs stems. */
+export const withStems = (library: Library): Track[] => library.usable.filter((t) => stemmed(library, t.id));
+
+/** Why the drill plays practice songs beside his own, and the way out. Nothing once it no longer does. */
+export function practiceNote(drill: Drill, library: Library): string | undefined {
+  const { practice } = drill;
+  if (!practice?.stems) return practice?.why;
+  if (withStems(library).length >= practice.stems.length) return undefined;
+  const rough = library.stems.engine.kind === 'rough' && Object.values(library.stems.ready).includes('rough');
+  return rough ? 'It plays practice songs, because a rough split cannot show where a voice is. The README tells how to install the separator.' : practice.why;
+}
 
 /**
  * The drills are written for the practice songs. His own take their places, each as loud as the song it stands in for.
@@ -32,6 +47,9 @@ export class Cast {
   private readonly roles = new Map<string, string>();
   private readonly lost = new Set<string>();
   private readonly begun = new Set<DeckId>();
+  /** The songs that could play a part with stems, and the one that does and sets the tempo for the rest. */
+  private sung: Track[] = [];
+  private leader: Track | null = null;
 
   constructor(private readonly library: Library, private readonly random: () => number, private readonly rules: CastRules, private readonly wish: { decks: DeckSongs; from: string | null } = { decks: [null, null], from: null }) {}
 
@@ -63,7 +81,43 @@ export class Cast {
     return track && this.can(track) ? track : null;
   }
 
-  private can(track: Track): boolean { return !this.lost.has(track.id) && barred(track) === null && (this.rules.fits?.(track) ?? true); }
+  private can(track: Track): boolean { return !this.lost.has(track.id) && barred(track) === null; }
+
+  /**
+   * His songs for a part that needs stems, best first: the one that played it before, what he put on this deck, his list,
+   * then the rest. Beside a song of his, the app only adds ones close to it in tempo. `beside` is the song on the other deck.
+   */
+  stemmedFor(slug: string, deck: DeckId, beside: string | null): Track[] {
+    const role = this.library.get(this.roles.get(slug) ?? '');
+    const theirs = beside === null ? undefined : this.library.get(beside);
+    const bpm = theirs && !theirs.source.startsWith('practice:') ? theirs.analysis?.grid.bpm : undefined;
+    const near = (a: Track, b: number): boolean => apart(a.analysis!.grid.bpm, b) <= this.rules.limit;
+    let rest = this.mixed(this.songs.filter((t) => stemmed(this.library, t.id)));
+    if (bpm !== undefined) rest = rest.filter((t) => near(t, bpm));
+    else {
+      // Songs that have company in tempo come first, so that a second one can join them.
+      const company = (t: Track): number => (rest.some((o) => o !== t && near(o, t.analysis!.grid.bpm)) ? 0 : this.partner(t) ? 1 : 2);
+      rest.sort((a, b) => company(a) - company(b));
+    }
+    const kept = this.wished(other(deck))?.id;
+    const all = [role, this.wished(deck), ...this.list(), ...rest].flatMap((t) => t ?? []);
+    this.sung = [...new Set(all)].filter((t) => stemmed(this.library, t.id) && this.can(t) && t.id !== beside && t.id !== kept);
+    return this.sung;
+  }
+
+  /** This song plays the part, and what the app adds after it follows its tempo. */
+  take(slug: string, id: string): void {
+    this.roles.set(slug, id);
+    this.leader = this.library.get(id) ?? null;
+  }
+  /** It could not play it after all. */
+  leave(slug: string): void { this.roles.delete(slug); this.leader = null; }
+
+  /** The practice song nearest in tempo to this one. */
+  nearest(id: string): string | null {
+    const song = this.library.get(id);
+    return song?.analysis ? this.partner(song)?.id ?? null : null;
+  }
 
   /** The songs of the list he chose, in his order. Each drill goes on where the last one stopped. */
   private list(): Track[] {
@@ -84,7 +138,7 @@ export class Cast {
   /** By how much all songs step back, so that the quietest of them can be as loud as the others and still keep the room above it that a practice song has. */
   private headroom(): number {
     const loudest = Math.max(OWN.loudness, ...[...this.library.tracks.values()].flatMap((t) => (t.source.startsWith('practice:') && t.analysis ? t.analysis.loudness : [])));
-    const playing = [...[...this.roles.values()].flatMap((id) => this.library.get(id) ?? []), ...DECKS.flatMap((d) => this.wished(d) ?? [])];
+    const playing = [...this.sung, ...[...this.roles.values()].flatMap((id) => this.library.get(id) ?? []), ...DECKS.flatMap((d) => this.wished(d) ?? [])];
     const short = [...new Set([...this.group ?? [], ...playing])].filter((t) => t.analysis && !t.source.startsWith('practice:')).map((t) => loudest - t.analysis!.loudness + gainToDb(t.analysis!.peak / OWN.peak));
     return Math.min(OWN.headroom, Math.max(0, ...short));
   }
@@ -134,15 +188,26 @@ export class Cast {
     return pair;
   }
 
+  /** For a song that only keeps the beat: his slow ones, or the slowest he has when none is. */
+  private slow(songs: Track[], ordered: boolean, most: number): Track[] {
+    const taken = new Set(this.roles.values());
+    const free = songs.filter((t) => !taken.has(t.id));
+    const slow = free.filter((t) => t.analysis!.grid.bpm <= most);
+    if (slow.length > 0) return ordered ? slow : this.mixed(slow);
+    return free.sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm).slice(0, 1);
+  }
+
   private gather(): Track[] {
     const chosen = this.list();
+    const { calm } = this.rules;
+    if (calm !== undefined) return this.slow(chosen.length > 0 ? chosen : this.songs, chosen.length > 0, calm);
     if (chosen.length > 1) { const from = this.library.turn++ % chosen.length; return [...chosen.slice(from), ...chosen.slice(0, from)]; }
     const songs = [...new Set([...chosen, ...this.songs])];
     if (songs.length === 0) return [];
     const bpm = (t: Track): number => t.analysis!.grid.bpm;
     const near = songs.map((c) => songs.filter((t) => t !== c && apart(bpm(t), bpm(c)) <= this.rules.limit));
     // What he put on a deck, or the only song of his list, leads. Otherwise any song that has enough company may lead, so that the drills do not always play the same ones.
-    const own = chosen[0] ?? DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? null;
+    const own = this.leader ?? chosen[0] ?? DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? null;
     if (own) {
       const others = songs.filter((t) => t !== own);
       const close = others.filter((t) => apart(bpm(t), bpm(own)) <= this.rules.limit);

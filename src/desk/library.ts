@@ -1,6 +1,7 @@
 import { outline } from '@/pack/compose';
 import { SONGS } from '@/pack/songs';
-import type { BootData, TrackList, VibeBridge } from '@/shared/model';
+import type { BootData, StemStatus, TrackList, VibeBridge } from '@/shared/model';
+import type { Voice } from '@/lessons/voice';
 import type { Track, Waveform } from '@/shared/types';
 import { timeAt } from '@/shared/music';
 import { OWN } from '@/shared/tuning';
@@ -63,6 +64,10 @@ export class Library {
   }
 
   get(id: string): Track | undefined { return this.tracks.get(id); }
+
+  /** What stems are ready, and where the voice is in a song that was on a deck with them. The loader knows both. */
+  get stems(): StemStatus { return this.loader.stems; }
+  voice(id: string): Voice | undefined { return this.loader.voices.get(id); }
 
   /** What he chose in the settings. */
   preferOwn = true;

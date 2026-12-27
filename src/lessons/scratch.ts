@@ -5,10 +5,15 @@ import { DROP } from './pair';
 import type { Stage } from './stage';
 import { Strokes, type Stroke } from './strokes';
 import type { Drill, Play } from './types';
+import { voiceEntry } from './voice';
 
 /** Level 9, "Scratch". Deck 1 keeps the beat, deck 2 is the record under his hand. */
 
 const VOICE_AT = 1;
+/** A fast beat is hard to scratch to with a mouse, so the app picks a calm one for deck 1. */
+const CALM = 105;
+/** Where the mid knob of a song without stems stands, so that the voice on the record stays in front. */
+const THIN = 0.25;
 
 interface Ear {
   /** The record changed direction. `beat` is on the clock of deck 1, `open` tells whether the fader let it through. */
@@ -21,10 +26,13 @@ async function record(s: Stage, ear: Ear): Promise<Play> {
   const { engine, desk } = s;
   const { curve } = engine;
   s.atEnd(() => { engine.setCurve(curve); });
+  // The record starts one beat into the voice, where there is sound to both sides of the needle.
+  await s.putVoice(1, 'dil-on-the-line', (voice) => { const entry = voiceEntry(voice); return entry === null ? null : entry + 1; }, VOICE_AT);
   await s.put(0, 'chai-and-chrome', { beat: DROP, play: true });
-  engine.setStem(0, 'vocal', false);
-  engine.setStem(0, 'melody', false);
-  await s.put(1, 'dil-on-the-line', { beat: VOICE_AT });
+  if (engine.decks[0].hasStems) { engine.setStem(0, 'vocal', false); engine.setStem(0, 'melody', false); } else {
+    engine.setKnob(0, 'mid', THIN);
+    if (!s.line) s.say('Deck 1 has no stems, so its mid knob is down to leave room for the voice.');
+  }
   engine.onlyStem(1, 'vocal');
   engine.setVinyl(1, true);
   // The scratch curve leaves both decks at full level in the middle.
@@ -228,4 +236,4 @@ const transform: Drill = {
 };
 
 export const SCRATCH: Drill[] = [baby, scribble, tear, chirp, transform]
-  .map((d) => ({ ...d, practice: { all: true, why: 'It plays practice songs, because the app has to know exactly where their voices begin.' } }));
+  .map((d) => ({ ...d, calm: CALM, practice: { all: false, stems: [1], why: 'Deck 2 plays a practice song because none of your own has stems yet. Press Make stems for this list in Free play.' } }));

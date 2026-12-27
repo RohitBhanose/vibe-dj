@@ -340,12 +340,12 @@ export class App {
   /** A folder of songs is a playlist he has already made, so it becomes a list under its own name. */
   private listOf(paths: string[]): string | null {
     const { library } = this;
-    const from = new Set(paths);
-    const ids = [...library.tracks.values()].filter((t) => from.has(t.source)).map((t) => t.id);
+    const ids = new Map([...library.tracks.values()].map((t) => [t.source, t.id]));
+    const inOrder = paths.flatMap((p) => ids.get(p) ?? []);
     const name = folderOf(paths);
-    if (ids.length === 0 || !name) return null;
+    if (inOrder.length === 0 || !name) return null;
     const list = library.lists.find((l) => l.kind === 'list' && l.name === name) ?? library.addList(name, 'list');
-    library.addToList(list.id, ids);
+    library.addToList(list.id, inOrder);
     return name;
   }
 

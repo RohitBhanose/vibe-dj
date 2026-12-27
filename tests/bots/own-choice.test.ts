@@ -3,20 +3,24 @@ import { DRILLS } from '@/lessons/curriculum';
 import { SHOWING } from '@/lessons/hands';
 import type { DeckSongs, Settings, TrackList } from '@/shared/model';
 import type { StarLevel, Track } from '@/shared/types';
-import { COLLECTION, song } from './collection';
+import { COLLECTION, song, sung } from './collection';
 import { expectPass, playDrill } from './rig';
 
 /** The songs each deck played, in the order in which they were put there. */
 async function songs(id: string, stars: StarLevel, own: Track[], settings: Partial<Settings>, list?: string[]): Promise<[string[], string[]]> {
   const on: [string[], string[]] = [[], []];
   const lists: TrackList[] = list ? [{ id: 'mine-1', name: 'Party', kind: 'list', trackIds: list, rule: '' }] : [];
+  // The drills that want a voice can only take his songs once these have stems.
+  const voices = sung(DRILLS.find((d) => d.id === id)!.practice?.stems ? own : []);
   expectPass(await playDrill(id, stars, undefined, SHOWING, {
-    showing: true, own, settings, prepare: ({ library }) => { library.lists = lists; },
+    showing: true, own, voices, settings, prepare: ({ library }) => { library.lists = lists; },
     look: (s) => { for (const d of [0, 1] as const) { const track = s.engine.decks[d].track?.id; if (track && on[d].at(-1) !== track) on[d].push(track); } },
   }));
   return on;
 }
 const CHOOSING = DRILLS.filter((d) => d.demo && !d.library && !d.practice?.all);
+/** It has a deck that only ever plays a practice song. */
+const fixed = (drill: string): boolean => { const { practice } = DRILLS.find((d) => d.id === drill)!; return practice !== undefined && !practice.stems; };
 const id = (bpm: number): string => COLLECTION.find((t) => t.analysis!.grid.bpm === bpm)!.id;
 
 describe('songs he picked himself', () => {
@@ -25,8 +29,8 @@ describe('songs he picked himself', () => {
       for (const stars of [1, 3] as const) {
         const [one, two] = await songs(drill, stars, COLLECTION, { deckSongs: pair });
         expect(one[0], 'deck 1').toBe(pair[0]);
-        // Some drills leave deck 2 to him, and one needs a practice song there.
-        if (two.length > 0 && drill !== '1.1' && drill !== '12.1' && !DRILLS.find((d) => d.id === drill)!.practice) expect(two[0], 'deck 2').toBe(pair[1]);
+        // Some drills leave deck 2 to him.
+        if (two.length > 0 && drill !== '1.1' && drill !== '12.1' && !fixed(drill)) expect(two[0], 'deck 2').toBe(pair[1]);
       }
     }
   });
@@ -36,7 +40,7 @@ describe('songs he picked himself', () => {
     const on = (await songs(drill, 2, COLLECTION, { songsFrom: 'mine-1' }, list)).flat();
     // In 1.1 he picks the second song himself, and a wrong song on the deck is one of the faults of 12.4.
     if (drill === '1.1' || drill === '12.4') return;
-    expect(on.filter((t) => !list.includes(t)).length, on.join()).toBeLessThanOrEqual(DRILLS.find((d) => d.id === drill)!.practice ? 1 : 0);
+    expect(on.filter((t) => !list.includes(t)).length, on.join()).toBeLessThanOrEqual(fixed(drill) ? 1 : 0);
   });
 
   test('a drill with many songs plays his list in its order, and the next drill goes on from there', async () => {

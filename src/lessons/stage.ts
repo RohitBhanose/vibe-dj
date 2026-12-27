@@ -1,9 +1,10 @@
 import { phraseBeats, timeAt } from '@/shared/music';
 import { OWN } from '@/shared/tuning';
 import { DECKS, other, type DeckId, type StarLevel } from '@/shared/types';
-import { Cast, practiceId } from './cast';
+import { Cast, practiceId, withStems } from './cast';
 import { Scene, skillsAt, type Booth, type PutOptions } from './scene';
 import type { Drill, Gauge, Play } from './types';
+import type { Voice } from './voice';
 
 /** One drill from the first press to the result. It runs on the audio clock, for him, for the demo and for bots. */
 export class Stage extends Scene {
@@ -18,6 +19,8 @@ export class Stage extends Scene {
   gauge: Gauge | null = null;
   /** The deck the current step is about, when it is not simply the one that waits. */
   focus: DeckId | null = null;
+  /** Beats from where a deck stands to the part the demo has to jump to. */
+  jump = 32;
   /** A practice song never runs out while he is still working, unless running out is the point. */
   endless = true;
   /** The mixes made here are meant as mixes, so they move the skill bars. */
@@ -25,6 +28,8 @@ export class Stage extends Scene {
   /** The hands are playing it for him. What they change is put back at the end. */
   showing = false;
   private handlers: Play = {};
+  /** A song of his was listened to and had no part for this drill. */
+  private turnedDown = false;
   private timers: { at: number; run: () => void }[] = [];
 
   private readonly cast: Cast;
@@ -34,7 +39,7 @@ export class Stage extends Scene {
     // Where he matches tempos by hand, the slider has to reach.
     const limit = drill.level <= 2 ? OWN.apart : drill.level === 5 || drill.id === '12.2' ? OWN.byHand : OWN.mix;
     const { deckSongs, songsFrom } = booth.desk.settings;
-    this.cast = new Cast(booth.library, this.random, { limit, alone: drill.level <= 2, far: drill.far }, { decks: deckSongs, from: songsFrom });
+    this.cast = new Cast(booth.library, this.random, { limit, alone: drill.level <= 2, far: drill.far, calm: drill.calm }, { decks: deckSongs, from: songsFrom });
   }
 
   async begin(): Promise<void> {
@@ -124,6 +129,59 @@ export class Stage extends Scene {
   override songFor(slug: string, deck: DeckId): string {
     return this.drill.practice?.all ? practiceId(slug) : this.cast.id(slug, deck, this.engine.decks[other(deck)].track?.id ?? null);
   }
+
+  /** Enough of his own songs have stems for the parts of this drill that need them. */
+  get hasStems(): boolean {
+    const parts = this.drill.practice?.stems?.length;
+    return parts !== undefined && withStems(this.library).length >= parts;
+  }
+
+  /**
+   * Put a song of his with stems on this deck, one in whose voice `find` finds what the drill needs, and say what it found.
+   * Null when none of his will do. A song has to be on a deck before its voice is known, so only a few are tried.
+   */
+  async putOwn<T>(deck: DeckId, slug: string, find: (voice: Voice) => T | null): Promise<T | null> {
+    let tries = 0;
+    for (const { id, title } of this.cast.stemmedFor(slug, deck, this.engine.decks[other(deck)].track?.id ?? null)) {
+      // What he put there himself is not swapped without a word.
+      const no = (): void => {
+        this.turnedDown = true;
+        if (id === this.desk.settings.deckSongs[deck]) this.say(`${title} has no part this drill can use, so another song plays.`);
+      };
+      const known = this.library.voice(id);
+      if (known && find(known) === null) { no(); continue; }
+      if (tries++ === 3) break;
+      this.cast.take(slug, id);
+      try { await this.putTrack(deck, id, { gain: this.cast.gain(slug, id, undefined) }); } catch (error) {
+        this.cast.leave(slug);
+        if (this.over || !this.cast.drop(id)) throw error;
+        continue;
+      }
+      if (this.over) return null;
+      const voice = this.engine.decks[deck].hasStems ? this.library.voice(id) : undefined;
+      const found = voice ? find(voice) : null;
+      if (found !== null) return found;
+      this.cast.leave(slug);
+      no();
+    }
+    return null;
+  }
+
+  /** Say why practice songs play although his have stems. */
+  noPart(): void { if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs.'); }
+
+  /**
+   * A deck whose voice matters: his song with stems, standing on the beat that `find` gives, or else the practice song on
+   * the beat where its voice is known to be. Returns the beat.
+   */
+  async putVoice(deck: DeckId, slug: string, find: (voice: Voice) => number | null, beat: number): Promise<number> {
+    const own = this.hasStems ? await this.putOwn(deck, slug, find) : null;
+    if (own === null) { this.noPart(); await this.put(deck, slug, { beat, known: true }); } else this.stand(deck, own);
+    return own ?? beat;
+  }
+
+  /** The practice song nearest in tempo to the song on the other deck. */
+  nearest(deck: DeckId): string | null { return this.cast.nearest(this.engine.decks[other(deck)].track?.id ?? ''); }
 
   async put(deck: DeckId, slug: string, options: PutOptions = {}): Promise<void> {
     for (;;) {

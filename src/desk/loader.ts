@@ -1,4 +1,5 @@
 import type { WorkerAnswer, WorkerRequest } from '@/analysis/worker';
+import { hearVoice, type Voice } from '@/lessons/voice';
 import type { StemStatus, VibeBridge } from '@/shared/model';
 import { STEMS, type Analysis, type AudioPart, type BeatsPerBar, type StemName, type Track, type TrackAudio, type Waveform } from '@/shared/types';
 
@@ -70,6 +71,8 @@ export class Loader {
   private readonly pool = new Pool(Math.max(2, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 3))));
   private readonly decoder = new OfflineAudioContext(2, 1, SAMPLE_RATE);
   stems: StemStatus = { engine: { kind: 'rough', reason: '' }, cacheBytes: 0, ready: {} };
+  /** Where somebody sings, in the songs that were last loaded with stems of the separator. */
+  readonly voices = new Map<string, Voice>();
 
   constructor(private readonly bridge: VibeBridge) {}
 
@@ -105,9 +108,13 @@ export class Loader {
   async load(track: Track): Promise<Loaded> {
     if (track.source.startsWith('practice:')) return this.practice(track.source.slice(9), track.analysis === null);
     const quality = this.stems.ready[track.id];
+    this.voices.delete(track.id);
     if (quality) {
       try {
         const parts = await this.cachedStems(track.id);
+        // The drills want to know where the voice is. It takes a few ms while the stems are at hand.
+        const vocal = parts.find((p) => p.stem === 'vocal');
+        if (vocal && track.analysis && quality !== 'rough') this.voices.set(track.id, hearVoice(vocal.channels, SAMPLE_RATE, track.analysis.grid));
         return { audio: { sampleRate: SAMPLE_RATE, length: parts[0]!.channels[0]!.length, parts, stemQuality: quality }, analysis: null, waveform: null };
       } catch { /* the cache was cleared meanwhile, so play the song itself */ }
     }

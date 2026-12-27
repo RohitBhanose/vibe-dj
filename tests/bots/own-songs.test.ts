@@ -1,16 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { unfit } from '@/desk/library';
+import { practiceNote } from '@/lessons/cast';
 import { DRILLS } from '@/lessons/curriculum';
 import { SHOWING } from '@/lessons/hands';
 import type { StarLevel, Track } from '@/shared/types';
 import { makeBench } from '../unit/bench';
-import { COLLECTION, song } from './collection';
+import { COLLECTION, song, sung } from './collection';
 import { expectPass, playDrill } from './rig';
 
 const shown = DRILLS.filter((d) => d.demo);
-const played = async (id: string, stars: StarLevel, own: Track[], seed = 100 + stars): Promise<Set<string>> => {
+const played = async (id: string, stars: StarLevel, own: Track[], voices = sung([]), seed = 100 + stars): Promise<Set<string>> => {
   const on = new Set<string>();
-  expectPass(await playDrill(id, stars, undefined, SHOWING, { showing: true, own, seed, look: (s) => { for (const d of s.engine.decks) if (d.track) on.add(d.track.id); } }));
+  expectPass(await playDrill(id, stars, undefined, SHOWING, { showing: true, own, voices, seed, look: (s) => { for (const d of s.engine.decks) if (d.track) on.add(d.track.id); } }));
   return on;
 };
 
@@ -20,10 +21,17 @@ describe('his own songs in the drills', () => {
     const drill = DRILLS.find((d) => d.id === id)!;
     const practice = [...on].filter((t) => t.startsWith('practice-')).length;
     if (drill.practice?.all) expect(practice).toBe(on.size);
-    else expect(practice, [...on].join()).toBe(drill.practice ? 1 : 0);
+    // Without stems, each deck whose voice matters plays a practice song.
+    else expect(practice, [...on].join()).toBe(drill.practice?.stems?.length ?? 0);
   });
 
-  test('only eleven of the 48 drills need a practice song, none of them before level 6, and each says why', () => {
+  test.each(shown.flatMap((d) => ([1, 2, 3] as StarLevel[]).map((stars) => [d.id, stars] as const)))('%s at %i stars can be played with songs of his that have stems', async (id, stars) => {
+    const on = await played(id, stars, COLLECTION, sung(COLLECTION));
+    const practice = [...on].filter((t) => t.startsWith('practice-')).length;
+    expect(practice, [...on].join()).toBe(DRILLS.find((d) => d.id === id)!.practice?.all ? on.size : 0);
+  });
+
+  test('only ten of the 48 drills need a practice song, none of them before level 6, and each says why', () => {
     const need = DRILLS.filter((d) => d.practice);
     expect(Math.min(...need.map((d) => d.level))).toBe(6);
     for (const d of need) expect(d.practice!.why).toMatch(/because/);
@@ -32,7 +40,6 @@ describe('his own songs in the drills', () => {
         "6.5",
         "8.1",
         "8.2",
-        "8.3",
         "8.4",
         "9.1",
         "9.2",
@@ -45,8 +52,10 @@ describe('his own songs in the drills', () => {
   });
 
   test.each(shown.map((d) => d.id))('%s can be played with four songs that do not fit together, and with five that are all alike', async (id) => {
-    const mixed = await played(id, 2, [88, 105, 126, 174].map((bpm, i) => song(i, bpm, -9 - i * 2, 200)));
-    const alike = await played(id, 2, [126, 126, 127, 128, 128].map((bpm, i) => song(i, bpm, -7 - i, 200)));
+    // Level 8 can only take his songs once they have stems.
+    const run = (songs: Track[]): Promise<Set<string>> => played(id, 2, songs, sung(id.startsWith('8.') ? songs : []));
+    const mixed = await run([88, 105, 126, 174].map((bpm, i) => song(i, bpm, -9 - i * 2, 200)));
+    const alike = await run([126, 126, 127, 128, 128].map((bpm, i) => song(i, bpm, -7 - i, 200)));
     // 10.3 never puts a song on a deck.
     if (id === '10.3' || DRILLS.find((d) => d.id === id)!.practice?.all) return;
     for (const on of [mixed, alike]) expect([...on].some((t) => t.startsWith('own-')), [...on].join()).toBe(true);
@@ -56,6 +65,38 @@ describe('his own songs in the drills', () => {
     const bpms = [...await played('7.4', 2, COLLECTION)].map((id) => COLLECTION.find((t) => t.id === id)!.analysis!.grid.bpm).sort((a, b) => a - b);
     expect(bpms).toHaveLength(2);
     expect(bpms[1]! / bpms[0]!).toBeGreaterThan(1.2);
+  });
+
+  test('a drill that needs voices plays practice songs until enough of his own have stems, and says how to get there', async () => {
+    const one = sung(COLLECTION.slice(0, 1));
+    for (const id of ['8.2', '8.4']) expect([...await played(id, 2, COLLECTION, one)].every((t) => t.startsWith('practice-')), id).toBe(true);
+    for (const id of ['8.1', '9.1', '6.5']) expect([...await played(id, 2, COLLECTION, one)], id).toContain('own-0');
+    const note = (id: string, voices: typeof one): string | undefined => practiceNote(DRILLS.find((d) => d.id === id)!, makeBench(COLLECTION, voices).library);
+    expect(note('8.2', one)).toBe('It plays practice songs because fewer than two of your own have stems. Press Make stems for this list in Free play.');
+    expect([note('8.1', one), note('8.2', sung(COLLECTION.slice(0, 2)))]).toEqual([undefined, undefined]);
+    for (const id of ['6.5', '8.1', '9.1']) expect(note(id, sung([])), id).toMatch(/Press Make stems for this list in (Free play|Full desk)\.$/);
+    for (const d of DRILLS) if (d.practice) expect(d.practice.why.split(' ').length, d.id).toBeLessThanOrEqual(25);
+  });
+
+  test('a song of his in which no voice is found is not passed off as one that sings', async () => {
+    const silent = new Map(COLLECTION.slice(0, 2).map((t) => [t.id, sung([t]).get(t.id)!.map(() => 0)]));
+    for (const id of ['8.1', '8.2', '9.1', '6.5']) {
+      const on = await played(id, 2, COLLECTION, silent);
+      // 6.5 and 9.1 keep their other deck for him.
+      expect([...on].filter((t) => t.startsWith('practice-')).length, id).toBe(id === '8.2' ? 2 : 1);
+    }
+  });
+
+  test('the beat under a scratch is one of his slow songs, and without stems it makes room for the voice', async () => {
+    for (const voices of [sung([]), sung(COLLECTION)]) {
+      const seen: { bpm: number; mid: number; vocal: boolean }[] = [];
+      expectPass(await playDrill('9.1', 1, undefined, SHOWING, { showing: true, own: COLLECTION, voices, look: (s) => {
+        const d = s.engine.decks[0];
+        if (d.track && d.playing) seen.push({ bpm: d.track.analysis!.grid.bpm, mid: d.knobs.mid, vocal: d.hasStems && d.stems.vocal });
+      } }));
+      expect(Math.max(...seen.map((x) => x.bpm))).toBeLessThanOrEqual(105);
+      expect(seen.at(-1)).toMatchObject({ mid: voices.size > 0 ? 0.5 : 0.25, vocal: false });
+    }
   });
 
   test('a night with more songs than he owns gets practice songs, and says so', () => {

@@ -95,3 +95,5 @@
 - 10.2 asks for a title, an artist or a BPM to find, 10.3 is about how lists and folders work, 12.3 is his own set list in any order. The parts of a set list are called Part 1 to Part 4. Nothing tells him which songs to play or how a night should rise.
 - A folder he adds becomes a list with its name, because a folder of songs is mostly a playlist. Folders can be dropped on the window as well.
 - Test runs can be quiet (VIBE_DJ_QUIET=1): no sound and no window in front, while the audio still runs and is measured.
+- Drills that need a voice (6.5, 8.1, 8.2, 8.4, the record in level 9) play his songs once their stems are made, and find the place in the vocal stem: a beat is sung when a quarter of it is above 18% of the loud parts of that voice. Rough splits do not count, because the band leaks into them. Until then the card says why a practice song plays and where to press Make stems.
+- In level 9 the app takes his slow songs for the beat on deck 1, because a mouse cannot scratch twice as fast. What he chooses himself is always taken.

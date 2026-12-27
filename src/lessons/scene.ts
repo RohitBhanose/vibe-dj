@@ -85,16 +85,27 @@ export abstract class Scene {
     engine.resetDeck(deck);
     if (!(await desk.load(deck, id, { force: true, fresh: true }))) throw new Error('A song could not be loaded. Try the drill again.');
     if (this.over) return;
-    if (beat !== 0) { const time = timeAt(engine.grid(deck)!, beat); engine.seek(deck, time); engine.setCue(deck, time); }
+    if (beat !== 0) this.stand(deck, beat);
     if (gain !== undefined) engine.setKnob(deck, 'gain', gain);
     if (match) engine.matchBpm(deck);
-    // Two songs of his own choice may lie far apart. The tempo slider has to reach that far as well.
-    const next = engine.decks[other(deck)].track;
-    if (next && !(id.startsWith('practice-') && next.id.startsWith('practice-'))) {
-      const gap = tempoGap(engine.grid(deck)?.bpm ?? 1, engine.bpm(other(deck)) ?? 1) * 100;
-      if (gap > engine.decks[deck].pitchRange) engine.setPitchRange(deck, gap > 16 ? 50 : 16);
-    }
+    this.reach(deck);
     if (play) engine.play(deck);
+  }
+
+  /** Put the needle and the cue of a waiting deck on a beat. */
+  stand(deck: DeckId, beat: number): void {
+    const time = timeAt(this.engine.grid(deck)!, beat);
+    this.engine.seek(deck, time);
+    this.engine.setCue(deck, time);
+  }
+
+  /** Two songs of his own choice may lie far apart. The tempo slider of this deck has to reach that far as well. */
+  reach(deck: DeckId): void {
+    const { engine } = this;
+    const [mine, next] = [engine.decks[deck].track, engine.decks[other(deck)].track];
+    if (!mine || !next || (mine.id.startsWith('practice-') && next.id.startsWith('practice-'))) return;
+    const gap = tempoGap(engine.grid(deck)?.bpm ?? 1, engine.bpm(other(deck)) ?? 1) * 100;
+    if (gap > engine.decks[deck].pitchRange) engine.setPitchRange(deck, gap > 16 ? 50 : 16);
   }
 
   pick<T>(list: readonly T[]): T { return list[Math.floor(this.random() * list.length)]!; }

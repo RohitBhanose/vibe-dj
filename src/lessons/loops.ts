@@ -9,6 +9,7 @@ import { beatsText, mixes } from './mixes';
 import { at, onNew, onOld, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
+import { introPlace, singsBetween } from './voice';
 
 /** Level 6, "Loops and cues". */
 
@@ -232,7 +233,7 @@ export function singsIn(slug: string, from: number, to: number): boolean {
 
 const noIntro: Drill = {
   id: '6.5', level: 6, title: 'No intro', skills: ['phrasing', 'flow'], technique: true,
-  practice: { all: false, why: 'Deck 2 plays a practice song, because the app has to know where its voice begins.' },
+  practice: { all: false, stems: [1], why: 'Deck 2 plays a practice song because none of your own has stems yet. Press Make stems for this list in Full desk.' },
   why: 'Many Bollywood songs start with the voice at once. Loop a part without singing and you have an intro.',
   aim: (stars) => `Bring the new song in on an instrumental loop, for ${[0, 8, 16, 16][stars]} beats or more. Then let the loop go and slide across.`,
   steps: [
@@ -246,14 +247,29 @@ const noIntro: Drill = {
     const need = s.by(8, 16, 16);
     const slug = 'dil-on-the-line';
     s.aimFor(1, s.by(4, 3, 2));
+    let sings = (from: number, to: number): boolean => singsIn(slug, from, to);
+    const hand = async (): Promise<void> => {
+      const own = s.hasStems ? await s.putOwn(1, slug, (voice) => introPlace(voice)) : null;
+      if (own) {
+        const voice = s.library.voice(engine.decks[1].track!.id)!;
+        sings = (from, to) => singsBetween(voice, from, to);
+        s.stand(1, own.from);
+      } else {
+        sings = (from, to) => singsIn(slug, from, to);
+        s.noPart();
+        await s.put(1, slug, { known: true });
+      }
+      const { from, gap } = own ?? { from: 0, gap: 32 };
+      s.jump = gap - from;
+      // With help, cue 1 already stands where nobody sings.
+      if (s.stars === 1) engine.setHotCue(1, 0, timeAt(engine.grid(1)!, gap));
+    };
+    // His song with a voice goes on first, so that the song under it is chosen to suit its tempo.
+    const voiceFirst = s.hasStems;
+    if (voiceFirst) await hand();
     await s.put(0, 'front-row-baraat', { beat: 128, play: true });
     engine.setCrossfader(0);
-    const hand = async (): Promise<void> => {
-      await s.put(1, slug, { known: true });
-      // With help, cue 1 already stands where the drums play alone.
-      if (s.stars === 1) engine.setHotCue(1, 0, timeAt(engine.grid(1)!, 32));
-    };
-    await hand();
+    if (voiceFirst) s.reach(1); else await hand();
     let looped = 0, last = engine.now();
     let sang = false, busy = false;
     let fresh = 0;
@@ -274,7 +290,7 @@ const noIntro: Drill = {
         const { loop, playing } = engine.decks[1];
         const running = judge.running;
         const grid = engine.grid(1)!;
-        const inVoice = (time: number, beats: number): boolean => { const b = ((time - timeAt(grid, 0)) * grid.bpm) / 60; return singsIn(slug, b, b + beats); };
+        const inVoice = (time: number, beats: number): boolean => { const b = ((time - timeAt(grid, 0)) * grid.bpm) / 60; return sings(b, b + beats); };
         if (running?.to === 1 && playing) {
           if (loop && !inVoice(loop.start, loop.beats)) looped += (dt * engine.bpm(1)!) / 60;
           else if (looped < need && inVoice(engine.position(1), 0.1)) sang = true;
@@ -293,10 +309,10 @@ const noIntro: Drill = {
   *demo(h, s) {
     h.say('This song starts on the voice. No room for a mix.');
     yield* h.wait_(1.2);
-    if (s.stars === 1) { h.say('Cue 1 stands where the drums play alone.'); yield* h.hold('2.pad1', () => true); yield* h.wait_(0.3); } else {
-      h.say('Jump ahead 32 beats, to where the drums play alone.');
+    if (s.stars === 1) { h.say('Cue 1 stands where nobody sings.'); yield* h.hold('2.pad1', () => true); yield* h.wait_(0.3); } else {
+      h.say(`Jump ${s.jump > 0 ? 'ahead' : 'back'} 32 beats, to where nobody sings.`);
       yield* h.press('2.padpage');
-      yield* h.press('2.pad8');
+      yield* h.press(s.jump > 0 ? '2.pad8' : '2.pad7');
     }
     h.say('Loop eight beats of it. That is the intro.');
     yield* h.press('2.loop');
@@ -305,7 +321,8 @@ const noIntro: Drill = {
     yield* h.startOn(1, 32, 3);
     yield* h.move('crossfader', 0.5, 1.2);
     h.say('Both beats run, and nobody sings over anybody.');
-    yield* h.beats(0, 18);
+    // Counted on the new deck, which runs at half the pace when Sync plays it in half time.
+    yield* h.beats(1, 18);
     h.say('Now let the loop go. The song can begin.');
     yield* h.pressOnLine('2.loop', 1, 4, 1);
     yield* h.move('crossfader', 1, 1.5);

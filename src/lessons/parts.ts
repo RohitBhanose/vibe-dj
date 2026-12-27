@@ -8,6 +8,7 @@ import { padPage } from './moves';
 import { DROP, joinIn, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
+import { sungStretch } from './voice';
 
 /** Level 8, "Stems and pads". */
 
@@ -21,6 +22,30 @@ function stay(s: Stage, deck: DeckId, from: number, size = 32): void {
 }
 const missing = (s: Stage, deck: DeckId): StemName[] => STEMS.filter((x) => !s.engine.decks[deck].stems[x]);
 const ofBeat = (limit: number): string => (limit === 1 ? '1 beat' : `${limit} of a beat`);
+const ONE = 'It plays a practice song because none of your own has stems yet. Press Make stems for this list in Free play.';
+const TWO = 'It plays practice songs because fewer than two of your own have stems. Press Make stems for this list in Free play.';
+
+/** A band on deck 1 and a singer on deck 2, his own when both can be. Returns the beats on which they stand. */
+async function duet(s: Stage, band: string, singer: string, beat: number): Promise<[number, number]> {
+  const voice = s.hasStems ? await s.putOwn(1, singer, sungStretch) : null;
+  if (voice !== null) {
+    let from = await s.putOwn(0, band, (v) => sungStretch(v) ?? beat);
+    // No second song of his is near in tempo, so a practice song is the band for his singer.
+    const near = from === null ? s.nearest(0) : null;
+    if (near) { await s.putTrack(0, near); from = beat; }
+    if (from !== null) {
+      s.stand(0, from);
+      s.stand(1, voice);
+      s.reach(1);
+      return [from, voice];
+    }
+  }
+  s.noPart();
+  s.engine.eject(1);
+  await s.put(0, band, { beat, known: true });
+  await s.put(1, singer, { beat: VOICE, known: true });
+  return [beat, VOICE];
+}
 
 const dropVocal: Drill = {
   id: '8.1', level: 8, title: 'Drop the vocal', skills: ['phrasing'],
@@ -36,7 +61,8 @@ const dropVocal: Drill = {
     const { engine } = s;
     const limit = s.by(1, 0.6, 0.35);
     s.aimFor(s.by(2, 3, 3), s.by(4, 3, 2));
-    await s.put(0, 'front-row-baraat', { beat: VOICE, play: true });
+    const from = await s.putVoice(0, 'front-row-baraat', sungStretch, VOICE);
+    engine.play(0);
     engine.setCrossfader(0);
     let out: number | null = null;
     const held = (time: number): number => (out === null ? 0 : ((time - out) * engine.bpm(0)!) / 60);
@@ -57,7 +83,7 @@ const dropVocal: Drill = {
         else s.good(['', 'Gone, and back on the one.', 'Twice. They are singing.', 'Three times. The room is a choir.'][Math.min(3, s.count + 1)]!);
       },
       tick() {
-        if (out === null) stay(s, 0, VOICE);
+        if (out === null) stay(s, 0, from);
         const wrong = missing(s, 0).filter((x) => x !== 'vocal');
         if (wrong.length > 0) {
           out = null;
@@ -105,8 +131,8 @@ const borrowVoice: Drill = {
     const need = s.by(16, 32, 32);
     s.aimFor(1, s.by(4, 3, 2));
     s.gauge = offsetGauge(s, 20, () => 1);
-    await s.put(0, 'front-row-baraat', { beat: VOICE, play: true });
-    await s.put(1, 'lift-the-lights', { beat: VOICE });
+    const [bandAt, singerAt] = await duet(s, 'front-row-baraat', 'lift-the-lights', VOICE);
+    engine.play(0);
     engine.setCrossfader(0);
     let last = engine.now();
     let held = 0, lost = 0, clash = 0;
@@ -116,7 +142,7 @@ const borrowVoice: Drill = {
       tick() {
         const beats = ((engine.now() - last) * engine.bpm(0)!) / 60;
         last = engine.now();
-        stay(s, 0, VOICE); stay(s, 1, VOICE);
+        stay(s, 0, bandAt); stay(s, 1, singerAt);
         const [band, singer] = [engine.decks[0].stems, engine.decks[1].stems];
         s.at(band.vocal ? 0 : singer.drums ? 1 : !engine.decks[1].playing ? 2 : 3);
         const heard = judge.last?.decks[0].audible === true && judge.last.decks[1].audible;
@@ -206,8 +232,9 @@ const liveMashup: Drill = {
     const { engine, judge } = s;
     const limit = s.by(1, 0.6, 0.35);
     s.aimFor(3, s.by(4, 3, 2));
-    await s.put(0, 'front-row-baraat', { beat: DROP, play: true });
-    await s.put(1, 'lift-the-lights', { beat: VOICE, match: true });
+    const [bandAt, singerAt] = await duet(s, 'front-row-baraat', 'lift-the-lights', DROP);
+    engine.play(0);
+    engine.matchBpm(1);
     engine.setCrossfader(0);
     joinIn(s, 1);
     let first: number | null = null;
@@ -219,7 +246,7 @@ const liveMashup: Drill = {
     return {
       act({ deck, name, time }) { if (name === 'stop') s.after(0.4, () => { if (deck === 0) engine.play(0); else joinIn(s, 1); }); else if (name === 'stem') pressed = time; },
       tick() {
-        stay(s, 0, DROP); stay(s, 1, VOICE);
+        stay(s, 0, bandAt); stay(s, 1, singerAt);
         const heard = judge.last?.decks[0].audible === true && judge.last.decks[1].audible;
         s.at(heard ? 1 : 0);
         const now = state();
@@ -259,5 +286,9 @@ const liveMashup: Drill = {
   },
 };
 
-export const PARTS: Drill[] = [dropVocal, borrowVoice, fireOnTheOne, liveMashup]
-  .map((d) => ({ ...d, practice: { all: true, why: 'It plays practice songs, because the app has to know exactly where their voices begin.' } }));
+export const PARTS: Drill[] = [
+  { ...dropVocal, practice: { all: false, stems: [0], why: ONE } },
+  { ...borrowVoice, practice: { all: false, stems: [0, 1], why: TWO } },
+  fireOnTheOne,
+  { ...liveMashup, practice: { all: false, stems: [0, 1], why: TWO } },
+];

@@ -45,8 +45,13 @@ export interface Drill {
   optional?: boolean;
   /** It is about the songs: lists and details stand beside the track list. */
   library?: boolean;
-  /** Why it plays practice songs even when he has his own. `all` when none of its songs can be his. */
-  practice?: { why: string; all: boolean };
+  /**
+   * Why it plays practice songs even when he has his own. `all` when none of its songs can be his.
+   * `stems` names the decks whose songs can be his once as many of his songs have stems.
+   */
+  practice?: { why: string; all: boolean; stems?: DeckId[] };
+  /** The most beats a minute a song should have, when the app picks it for him. */
+  calm?: number;
   /** The parts of a slow and a fast song, when it needs two that no blend could join. */
   far?: [slow: string, fast: string];
   /** How many different songs have to be in the list. */
