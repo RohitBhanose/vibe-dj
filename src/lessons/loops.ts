@@ -6,7 +6,7 @@ import { other, type DeckId } from '@/shared/types';
 import { ready } from './bedroom';
 import { Caller } from './caller';
 import { beatsText, mixes } from './mixes';
-import { at, onNew, onOld } from './pair';
+import { at, onNew, onOld, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -16,7 +16,7 @@ const markTheMap: Drill = {
   id: '6.1', level: 6, title: 'Mark the map', skills: ['phrasing'],
   why: 'Hot cues are pencil marks in the song. Put them where phrases begin, and you can jump to any good moment.',
   aim: () => 'Set 4 hot cues on 4 different phrase starts while the song plays.',
-  steps: [{ text: 'When a new phrase begins, press an empty pad. The eight lamps count the bars. You may skip ahead in the overview.', on: ['1.pad1', '1.pad2', '1.pad3', '1.pad4', '1.counter'] }],
+  steps: [{ text: 'When a new phrase begins, press an empty pad. The eight lamps count the bars. You may skip ahead in the overview.', on: (s) => [...pads(0, 'hotcues', 1, 2, 3, 4)(s), '1.counter'] }],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : stars === 2 ? ['counter'] : []),
   async play(s) {
     const { engine } = s;
@@ -192,7 +192,7 @@ const calledShots: Drill = {
   id: '6.4', level: 6, title: 'Called shots', skills: ['phrasing'],
   why: 'Knowing your cues is one thing. Hitting the right one on the bar line, when it counts, is another.',
   aim: (stars) => `The coach calls a cue. Press that pad on the next bar line, within ${['', '1 beat', '0.6 of a beat', '0.35 of a beat'][stars]}. Eight hits.`,
-  steps: [{ text: 'Read the number, count to the end of the bar, press on the one.', on: ['1.pad1', '1.pad2', '1.pad3', '1.pad4'] }],
+  steps: [{ text: 'Read the number, count to the end of the bar, press on the one.', on: pads(0, 'hotcues', 1, 2, 3, 4) }],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
     const { engine } = s;
@@ -235,7 +235,7 @@ const noIntro: Drill = {
   why: 'Many Bollywood songs start with the voice at once. Loop a part without singing and you have an intro.',
   aim: (stars) => `Bring the new song in on an instrumental loop, for ${[0, 8, 16, 16][stars]} beats or more. Then let the loop go and slide across.`,
   steps: [
-    { text: 'Deck 2 starts on the voice. Find a part without singing. Cue 1 or Beatjump takes you there.', on: ['2.overview', '2.pad1'] },
+    { text: 'Deck 2 starts on the voice. Find a part without singing. Cue 1 or Beatjump takes you there.', on: (s) => ['2.overview', ...pads(1, 'hotcues', 1)(s)] },
     { text: 'Loop it there, 4 beats or more.', on: ['2.loop'] },
     { text: 'Sync, and start the loop on the one. It is your intro.', on: ['2.sync', '2.play', 'crossfader'] },
     { text: 'Leave the loop, and slide across while the song goes on.', on: ['2.loop', 'crossfader'] },

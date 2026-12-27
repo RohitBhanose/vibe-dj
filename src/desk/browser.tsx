@@ -18,7 +18,7 @@ const COLUMNS: Column[] = [
   { key: 'bpm', name: 'BPM', className: 'c-number', show: (t) => t.analysis?.grid.bpm.toFixed(1) ?? '' },
   { key: 'key', name: 'Key', className: 'c-key', show: (t) => t.analysis?.key ?? '' },
   { key: 'energy', name: 'Energy', className: 'c-energy', show: (t) => (t.energy ? <span className="energy" aria-label={`Energy ${t.energy}`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < t.energy! ? 'on' : ''} />)}</span> : '') },
-  { key: 'duration', name: 'Time', className: 'c-number', show: (t) => formatTime(t.duration) },
+  { key: 'duration', name: 'Time', className: 'c-number c-time', show: (t) => formatTime(t.duration) },
 ];
 
 /** A box that asks for one line of text, in place of a system dialog. */
@@ -235,7 +235,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
                     {c.show(t)}
                     {c.key === 'title' && desk.can('bpm') && t.analysis?.drifts && <em title="Played by hand: the tempo moves, so Sync can slip.">Drifts</em>}
                     {c.key === 'title' && desk.can('details') && !t.gridChecked && t.analysis && <em title="Nobody has checked this beatgrid yet.">Grid unchecked</em>}
-                    {c.key === 'title' && !t.analysis && <em>Not analysed yet</em>}
+                    {c.key === 'title' && !t.analysis && !t.source.startsWith('practice:') && <em>Waiting to be measured</em>}
                     {c.key === 'title' && t.missing && <em>File missing</em>}
                   </span>
                 ))}

@@ -96,9 +96,9 @@ function Week(): ReactNode {
   const week = weekOf(progress, Date.now());
   const done = week.filter(Boolean).length;
   return (
-    <div className="week" title={`${WEEK_GOAL} sessions keep a week alive. Any four days will do.`} role="img" aria-label={`${done} of ${WEEK_GOAL} sessions this week`}>
+    <div className="week" title="A day counts once you pass a drill or play a gig. Any four days make a full week." role="img" aria-label={`${done} of ${WEEK_GOAL} days this week`}>
       {week.map((on, i) => <span key={i} className={on ? 'on' : ''}>{'MTWTFSS'[i]}</span>)}
-      <small>{done >= WEEK_GOAL ? 'A full week' : done === 0 ? 'Fresh week' : `${done} of ${WEEK_GOAL} sessions`}</small>
+      <small>{done >= WEEK_GOAL ? 'A full week' : done === 0 ? 'Fresh week' : `${done} of ${WEEK_GOAL} days`}</small>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { dayOf, deskLevel, DRILLS, drillsOf, gigOpen, levelComplete, levelOpen, LEVELS, nextUp, planSession, recordGig, recordTry, weekOf } from '@/lessons/curriculum';
+import { gearText } from '@/desk/gear';
 import { NEW_PROGRESS, type Progress } from '@/shared/model';
 import type { StarLevel } from '@/shared/types';
+import { makeBench } from './bench';
 
 const closed = { openAll: false }, open = { openAll: true };
 const pass = (p: Progress, level: number, stars: StarLevel): Progress => drillsOf(level).filter((d) => !d.optional).reduce((q, d) => recordTry(q, d.id, stars, true, 1000), p);
@@ -41,6 +43,19 @@ describe('unlocking', () => {
   });
 });
 
+describe('new gear', () => {
+  const { controls } = makeBench();
+  test('a new level says by name what joins the desk', () => {
+    expect(gearText(2)).toBe('the waveforms, the beat counter and the first hot cue');
+    expect(gearText(5)).toBe('PFL, the output switch, the preview volume, the tempo slider, the tempo range, Nudge, the jog wheel and Key lock');
+    for (const { n } of LEVELS) { const text = gearText(n); expect(text.length).toBeGreaterThan(5); expect(text).not.toMatch(/, The |undefined/); }
+  });
+  test('and every one of these levels has something on the desk that glows', () => {
+    expect(controls.joining(2)).toEqual(expect.arrayContaining(['waves', '1.counter', '2.counter', '1.pad1']));
+    for (const { n } of LEVELS) expect(controls.joining(n).length).toBeGreaterThan(1);
+  });
+});
+
 describe('sessions', () => {
   test('two warm-ups on the weakest skills, the next new drill, free play and a replay', () => {
     const p = { ...pass(NEW_PROGRESS, 1, 1), skills: { ...NEW_PROGRESS.skills, flow: 20 } };
@@ -60,6 +75,15 @@ describe('sessions', () => {
     const p = { ...NEW_PROGRESS, sessions: [dayOf(sunday), dayOf(monday)] };
     expect(weekOf(p, monday)).toEqual([true, false, false, false, false, false, false]);
     expect(weekOf(p, sunday)).toEqual([false, false, false, false, false, false, true]);
+  });
+  test('an evening of drills or a gig counts for the week, a failed try alone does not', () => {
+    const tuesday = new Date(2026, 0, 6, 20).getTime();
+    const days = (p: Progress): number => weekOf(p, tuesday).filter(Boolean).length;
+    expect(days(recordTry(NEW_PROGRESS, '1.1', 1, false, tuesday))).toBe(0);
+    const passed = recordTry(NEW_PROGRESS, '1.1', 1, true, tuesday);
+    expect(days(passed)).toBe(1);
+    expect(recordTry(passed, '1.2', 1, true, tuesday + 1000).sessions).toHaveLength(1);
+    expect(days(recordGig(NEW_PROGRESS, 'gig-1', false, 40, null, tuesday))).toBe(1);
   });
 });
 

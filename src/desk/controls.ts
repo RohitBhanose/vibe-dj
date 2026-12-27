@@ -2,9 +2,10 @@ import { KNOBS, type Knob } from '@/audio/engine';
 import { clamp } from '@/shared/music';
 import { DECKS, EFFECTS, type DeckId } from '@/shared/types';
 import type { Desk } from './desk';
-import type { Gear } from './gear';
+import { GEAR, type Gear } from './gear';
 import type { GridEditor } from './grid-editor';
 import { PART_NAMES, PARTS } from './plan';
+import { PAD_PAGES } from './pads';
 
 /**
  * One entry for everything he can touch on the desk. The screen, MIDI hardware, ghost hands and bots
@@ -141,6 +142,12 @@ export class Controls {
     const control = this.map.get(id);
     if (!control) throw new Error(`There is no control called ${id}`);
     return control;
+  }
+
+  /** Everything he can reach for the first time at a level, for the glow around new gear. */
+  joining(level: number): string[] {
+    const more = [...level === GEAR.waves ? ['waves', '1.counter', '2.counter'] : [], ...PAD_PAGES.filter((p) => GEAR[p.gear] === level).flatMap((p) => DECKS.map((d) => `${d + 1}.page-${p.id}`)), ...level === GEAR.lists ? ['list-add', 'filter-add', 'energy'] : []];
+    return [...[...this.map.values()].filter((c) => GEAR[c.gear] === level).map((c) => c.id), ...more];
   }
 
   /** On his desk right now, at his level and in this drill. */

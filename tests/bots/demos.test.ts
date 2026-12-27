@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { DRILLS } from '@/lessons/curriculum';
-import type { StarLevel } from '@/shared/types';
+import { DECKS, other, type StarLevel } from '@/shared/types';
 import { SHOWING } from '@/lessons/hands';
 import { wiggle } from '@/lessons/scratch';
 import { expectPass, playDrill, type Bot } from './rig';
@@ -17,6 +17,20 @@ describe('D4 "Watch me"', () => {
     const played = await playDrill(id, stars, undefined, SHOWING, { showing: true });
     expectPass(played);
     expect(played.hands.caption.length).toBeGreaterThan(5);
+  });
+
+  test.each(DRILLS.filter((d) => d.demo).map((d) => d.id))('%s never lights a button that would stop the song the room hears, nor a pad that does something else', async (id) => {
+    const wrong = new Set<string>();
+    await playDrill(id, 1, undefined, SHOWING, { showing: true, look: (s) => {
+      const { decks } = s.engine;
+      const step = s.drill.steps[Math.min(s.step, s.drill.steps.length - 1)]!;
+      const lit = typeof step.on === 'function' ? step.on(s) : step.on ?? [];
+      // These levels work on the Stems, Sampler and Custom pages. On the first page the same pads set hot cues.
+      if (s.drill.level === 8 || s.drill.level === 11) for (const d of DECKS) if (s.desk.padPage[d] === 'hotcues' && lit.some((id) => id.startsWith(`${d + 1}.pad`) && id !== `${d + 1}.padpage`)) wrong.add(`${step.text} lights a pad of the wrong page`);
+      if (!decks[s.room].playing || !decks[other(s.room)].track || s.result) return;
+      for (const name of ['play', 'cue', 'load', 'stop']) if (lit.includes(`${s.room + 1}.${name}`)) wrong.add(`${step.text} lights ${s.room + 1}.${name}`);
+    } });
+    expect([...wrong]).toEqual([]);
   });
 
   test('a try that did not count is shown once more, and never more than twice', async () => {

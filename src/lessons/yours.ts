@@ -5,7 +5,7 @@ import { ready } from './bedroom';
 import type { Hands, Script } from './hands';
 import { mixes } from './mixes';
 import { closeSide, padPage } from './moves';
-import { at, DROP, joinIn } from './pair';
+import { at, DROP, joinIn, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -63,9 +63,9 @@ const firstScript: Drill = {
   why: 'Two buttons need two hands. A pad with a command of your own needs one finger.',
   aim: (stars) => `Write a pad that loops 4 beats and turns on echo. Press it on the one, within ${['', '1 beat', '0.6 of a beat', '0.35 of a beat'][stars]}. ${['', 'Once', 'Twice', 'Three times'][stars]}.`,
   steps: [
-    { text: 'Turn the pads of deck 1 to the Custom page and click a pad.', on: ['1.padpage', '1.page-custom', '1.pad1'] },
+    { text: 'Turn the pads of deck 1 to the Custom page and click a pad.', on: pads(0, 'custom', 1) },
     { text: `Write: ${EXAMPLE}. The & means "and also". Then press Save.`, on: ['pad-script', 'pad-save'] },
-    { text: 'Press your pad on the one of the next bar.', on: (s) => { const i = s.desk.settings.customPads.findIndex((p) => p.script.includes('loop')); return [`1.pad${i < 0 ? 1 : i + 1}`]; } },
+    { text: 'Press your pad on the one of the next bar.', on: (s) => { const i = s.desk.settings.customPads.findIndex((p) => p.script.includes('loop')); return pads(0, 'custom', i < 0 ? 1 : i + 1)(s); } },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
@@ -203,8 +203,8 @@ const threeOfYours: Drill = {
   why: 'Your best mix is a few moves you always make. Give each of them a pad, and you are free to listen.',
   aim: (stars) => `Mix to the next song with three different pads or keys of your own on the way.${['', '', ' Twice, each worth 60 points or more.', ' Twice, each worth 75 points or more.'][stars]}`,
   steps: [
-    { text: 'Fill three pads of the Custom page with commands you would use in a mix. Keys you moved count too.', on: ['1.padpage', '2.padpage', '1.page-custom', '2.page-custom', 'keys-open'] },
-    { text: 'Start the next song and bring it in. Use three of your own on the way.', on: (s) => { const d = other(s.room) + 1; return [`${d}.play`, 'crossfader', ...[1, 2, 3].map((n) => `${d}.pad${n}`)]; } },
+    { text: 'Fill three pads of the Custom page with commands you would use in a mix. Keys you moved count too.', on: (s) => [...pads(0, 'custom', 1, 2, 3)(s), 'keys-open'] },
+    { text: 'Start the next song and bring it in. Use three of your own on the way.', on: (s) => { const d = other(s.room); return [`${d + 1}.play`, 'crossfader', ...pads(d, 'custom', 1, 2, 3)(s)]; } },
   ],
   async play(s) {
     const { desk } = s;

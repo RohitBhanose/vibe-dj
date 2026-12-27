@@ -1,4 +1,4 @@
-import { drillById, GIGS, nextUp, planSession, recordGig, recordTry, starsOf, dayOf, type SessionStep } from '@/lessons/curriculum';
+import { drillById, GIGS, nextUp, planSession, recordGig, recordTry, starsOf, practised, type SessionStep } from '@/lessons/curriculum';
 import { GigRun, type Gig } from '@/lessons/gigs';
 import { Hands } from '@/lessons/hands';
 import type { Scene } from '@/lessons/scene';
@@ -195,8 +195,7 @@ export class Lessons {
   private finishSession(): void {
     const { app } = this;
     this.session = null;
-    const day = dayOf(Date.now());
-    if (!app.progress.sessions.includes(day)) app.saveProgress({ ...app.progress, sessions: [...app.progress.sessions, day] });
+    app.saveProgress(practised(app.progress, Date.now()));
   }
 
   /** End whatever runs. The desk stays as it is. */

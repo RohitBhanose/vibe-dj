@@ -67,8 +67,15 @@ test('E1 first launch to the end of level 1, with mouse and keyboard only', asyn
   await startPoint(p, 2); await p.won();
   await p.button('Next: The handover'); await p.button('Start');
   await handover(p, true); await p.won();
-  await expect(page.locator('.opened')).toContainText('Level 2 is open');
+  await expect(page.locator('.opened')).toHaveText('Level 2 is open. New on your desk: the waveforms, the beat counter and the first hot cue.');
   await expect(page.getByRole('button', { name: 'Next: Find the one' })).toBeVisible();
+
+  // The new things glow once, until he has tried a drill of this level.
+  const glowing = (id: string): Promise<string> => page.locator(`[data-control="${id}"]`).evaluate((el) => getComputedStyle(el).animationName);
+  await p.button('Next: Find the one');
+  await expect(page.locator('.brief .opened')).toHaveText('What glows is new.');
+  expect(await Promise.all(['waves', '1.counter', '1.pad1', '1.play'].map(glowing))).toEqual(['glow', 'glow', 'glow', 'none']);
+  await shot(page, '04-new-gear');
 
   // Back on the map, level 2 can be opened, and after a restart it still can.
   await p.button('Leave');

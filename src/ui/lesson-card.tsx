@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clamp } from '@/shared/music';
 import type { StarLevel } from '@/shared/types';
 import { useFrame } from '@/desk/frame';
 import type { Gauge } from '@/lessons/types';
-import { starsOf } from '@/lessons/curriculum';
+import { gearText } from '@/desk/gear';
+import { drillsOf, starsOf } from '@/lessons/curriculum';
 import { useApp, useDesk } from './app';
 import { Calibration } from './calibration';
 
@@ -15,13 +16,30 @@ export const Stars = ({ of, size }: { of: number; size?: number }): ReactNode =>
 const HELP: Record<StarLevel, string> = { 1: 'With help: the controls you need glow, and a meter shows how close you are.', 2: 'On your own. Two stars in every drill open the next level.', 3: 'Tight limits, and by ear where the ear can do it. For the love of it.' };
 
 /** The controls of the current step glow. One rule in a style sheet reaches every control on the desk. */
+/** Where a control is on the screen. In a narrow deck the names of the pad pages are in one drop-down, so that stands for each of them. */
+const spot = (id: string): string => {
+  const page = /^(\d)\.page-/.exec(id);
+  return `[data-control="${CSS.escape(id)}"]${page ? `,[data-pages="${page[1]}"]` : ''}`;
+};
+
 export function Glow({ ids }: { ids: string[] }): ReactNode {
-  const first = ids[0];
+  const all = ids.join(' ');
   // In a long editor the control he needs may be below the edge.
-  useEffect(() => { if (first) document.querySelector(`.editor [data-control="${CSS.escape(first)}"]`)?.scrollIntoView({ block: 'nearest' }); }, [first]);
+  useEffect(() => { document.querySelector(ids.map((id) => `.editor [data-control="${CSS.escape(id)}"]`).join(',') || '.nothing')?.scrollIntoView({ block: 'nearest' }); },
+    // The list is made anew at every look, so its text stands for it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all]);
   if (ids.length === 0) return null;
-  const at = ids.map((id) => `[data-control="${CSS.escape(id)}"]`).join(',');
+  const at = ids.map(spot).join(',');
   return <style>{`:is(${at}):not(#x){outline:2px solid var(--game);outline-offset:2px;animation:glow 1.4s ease-in-out infinite}`}</style>;
+}
+
+/** The bigger desk of a new level. It only speaks when something new can be seen in this drill. */
+function NewGear({ level }: { level: number }): ReactNode {
+  const { controls } = useApp();
+  const [there, setThere] = useState(false);
+  useLayoutEffect(() => setThere([...document.querySelectorAll(controls.joining(level).map(spot).join(','))].some((el) => el.getClientRects().length > 0)), [controls, level]);
+  return there && <><p className="opened">What glows is new.</p><Glow ids={controls.joining(level)} /></>;
 }
 
 function GaugeView({ gauge }: { gauge: Gauge }): ReactNode {
@@ -73,6 +91,8 @@ export function LessonCard(): ReactNode {
   if (!drill) return null;
   const taps = drill.steps.some((s) => Array.isArray(s.on) && s.on.includes('tap'));
   const needsEar = taps && app.settings.latency[app.latencyKey] === undefined;
+  // The first time he sees the bigger desk.
+  const fresh = drill.level > 1 && !lessons.shown && drillsOf(drill.level).every((d) => !app.progress.drills[d.id]);
 
   if (calibrating) return <section className="card"><Calibration onDone={() => setCalibrating(false)} /></section>;
   if (stage?.problem) {
@@ -83,7 +103,7 @@ export function LessonCard(): ReactNode {
   if (phase === 'brief') {
     return (
       <section className="card brief" aria-label="Drill">
-        <h2>{lessons.shown ? 'Now you' : drill.title}</h2>
+        <div className="brief-head"><h2>{lessons.shown ? 'Now you' : drill.title}</h2>{fresh && <NewGear level={drill.level} />}</div>
         <p className="why">{drill.why}</p>
         <p className="aim">{drill.aim(stars)}</p>
         <div className="brief-foot">
@@ -106,7 +126,7 @@ export function LessonCard(): ReactNode {
       <section className={`card result ${result.passed ? 'won' : ''}`} aria-label="Result">
         <h2>{result.passed ? <><Stars of={stars} size={22} /> {drill.title}</> : 'Not yet'}</h2>
         <p role="status">{result.text}</p>
-        {result.passed && lessons.opened !== null && <p className="opened">{lessons.opened === 0 ? 'The gig is open. Your first people are waiting.' : `Level ${lessons.opened} is open, with new gear on your desk.`}</p>}
+        {result.passed && lessons.opened !== null && <p className="opened">{lessons.opened === 0 ? 'The gig is open. Your first people are waiting.' : `Level ${lessons.opened} is open. New on your desk: ${gearText(lessons.opened)}.`}</p>}
         <div className="card-row">
           {result.passed ? <button type="button" className="main" autoFocus onClick={next.go}>{next.label}</button> : <button type="button" className="main" autoFocus onClick={() => { void lessons.start(); }}>Try again</button>}
           {result.passed ? <button type="button" className="soft" onClick={() => { void lessons.start(); }}>Once more</button> : drill.demo && <button type="button" className="soft" onClick={() => { void lessons.start(true); }}>Watch me</button>}

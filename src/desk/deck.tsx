@@ -76,7 +76,7 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
         <strong>{loading ? `Loading ${loading.title}` : track?.title ?? `Deck ${deck + 1} is empty`}</strong>
         <span>{track ? track.artist || 'Unknown artist' : 'Pick a song below and press Load'}</span>
       </div>
-      <On gear="counter">{track && <Counter deck={deck} />}</On>
+      <On gear="counter"><Counter deck={deck} /></On>
       <div className="deck-numbers">
         <On gear="bpm">{track && <Live className="bpm" label="BPM" read={() => engine.bpm(deck)?.toFixed(engine.decks[deck].pitch === 0 ? 1 : 2) ?? ''} />}</On>
         <On gear="key">{track?.analysis && <span className="key" title="Key, for information">{track.analysis.key}</span>}</On>
@@ -127,7 +127,7 @@ function Pads({ deck }: { deck: DeckId }): ReactNode {
       {pages.length > 1 && (
         <div className="pad-pager">
           <button type="button" className="press small" aria-label="Previous pad page" onClick={() => desk.nextPadPage(deck, -1)}>‹</button>
-          <select aria-label={`Pad page of deck ${n}`} title={page.about} value={page.id} onChange={(e) => desk.setPadPage(deck, e.target.value as typeof page.id)}>{pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <select data-pages={n} aria-label={`Pad page of deck ${n}`} title={page.about} value={page.id} onChange={(e) => desk.setPadPage(deck, e.target.value as typeof page.id)}>{pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           <Press id={`${n}.padpage`} className="small">›</Press>
         </div>
       )}

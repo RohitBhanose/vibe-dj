@@ -127,7 +127,7 @@ export class Library {
     const fresh = missing.map((s) => practiceTrack(s.slug));
     for (const t of fresh) this.put(t);
     await this.bridge.call('saveTracks', fresh);
-    await this.analyse(fresh.map((t) => t.id), 'Tuning the practice tracks');
+    await this.analyse(fresh.map((t) => t.id), 'Getting the practice songs ready');
   }
 
   /** Read tags, then decode and analyse each file. Bad files are reported and left out. */

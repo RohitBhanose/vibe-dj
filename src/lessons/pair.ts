@@ -1,11 +1,16 @@
 import { timeAt, wrap } from '@/shared/music';
 import { DECKS, other, type DeckId } from '@/shared/types';
+import type { PadPage } from '@/desk/pads';
 import type { Hands } from './hands';
 import type { Stage } from './stage';
 
 /** Controls of the deck a step is about: the one that waits, unless the drill says otherwise. */
 export const onNew = (...names: string[]) => (s: Stage): string[] => names.map((n) => `${(s.focus ?? other(s.room)) + 1}.${n}`);
 export const onOld = (...names: string[]) => (s: Stage): string[] => names.map((n) => `${other(s.focus ?? other(s.room)) + 1}.${n}`);
+
+/** Pads that only do what the step says while their page is up. Until then, the way to that page. */
+export const pads = (deck: DeckId, page: PadPage, ...numbers: number[]) => (s: Stage): string[] =>
+  (s.desk.padPage[deck] === page ? numbers.map((n) => `pad${n}`) : ['padpage', `page-${page}`]).map((name) => at(deck, name));
 
 /** Beat 1 of the first drop. From here on a practice song keeps its drums and bass until the end. */
 export const DROP = 128;

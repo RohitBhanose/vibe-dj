@@ -3,6 +3,7 @@ import { matches, parseRule } from '@/desk/rules';
 import { PREP } from '@/shared/tuning';
 import type { DeckId, Grid, Track } from '@/shared/types';
 import type { Hands, Script } from './hands';
+import { pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -262,7 +263,7 @@ const prepOwn: Drill = {
   steps: [
     { text: 'Press Add songs and choose files or a folder.', on: ['songs-add'] },
     { text: 'Load one of your songs, press Edit beatgrid, and listen with the click. Repair what is wrong and mark it as checked.', on: ['tracks', 'grid-open', 'grid-click', 'grid-checked'] },
-    { text: 'Set 2 hot cues: the first beat you would mix in on, and the place where you want to leave.', on: (s) => { const n = (s.focus ?? 0) + 1; return [`${n}.pad1`, `${n}.pad2`]; } },
+    { text: 'Set 2 hot cues: the first beat you would mix in on, and the place where you want to leave.', on: (s) => pads(s.focus ?? 0, 'hotcues', 1, 2)(s) },
   ],
   hide: () => ONLY_SONGS.filter((g) => g !== 'hotcue' && g !== 'hotcues' && g !== 'loop' && g !== 'beatjump'),
   play(s) {

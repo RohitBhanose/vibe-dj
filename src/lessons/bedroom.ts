@@ -2,6 +2,7 @@ import { mod, phraseBeats, wrap } from '@/shared/music';
 import { DECKS, other } from '@/shared/types';
 import type { Hands, Script } from './hands';
 import { beatsText, mixes, offsetGauge } from './mixes';
+import { onNew, onOld } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -148,8 +149,8 @@ const handover: Drill = {
   why: 'A room that goes quiet stops dancing. The next song must be running before the old one leaves.',
   aim: (stars) => `Change the deck the room hears 4 times without a silence. ${['', 'Three slips are', 'Two slips are', 'One slip is'][stars]} fine.`,
   steps: [
-    { text: 'Press Play on the deck that is waiting.', on: ['1.play', '2.play'] },
-    { text: 'Slide the crossfader to it.', on: ['crossfader'] },
+    { text: 'Press Play on the deck that is waiting.', on: onNew('play') },
+    { text: 'Slide the crossfader all the way to the other deck. Then back, the same way.', on: ['crossfader'] },
   ],
   async play(s) {
     const { engine } = s;
@@ -263,7 +264,7 @@ const startOnTheOne: Drill = {
   why: 'If both songs start their bar together, they already sound like one. Half of every mix is this press.',
   aim: (stars) => `Start deck 2 exactly on a bar of deck 1. 4 good starts within ${[0, 90, 60, 35][stars]} ms.`,
   steps: [
-    { text: 'Rest on Play of deck 2 and count deck 1: 1, 2, 3, 4.', on: ['2.play', '1.counter'] },
+    { text: 'Rest on Play of deck 2 and count deck 1: 1, 2, 3, 4. Press on the next 1.', on: ['2.play', '1.counter'] },
     { text: 'Listen to how they sit together. Deck 2 goes back by itself.', on: ['waves'] },
   ],
   async play(s) {
@@ -310,8 +311,8 @@ const meetSync: Drill = {
   why: 'Sync matches tempo and beat for you. You still choose the moment, and that is the musical part.',
   aim: (stars) => `Sync, start on the one, let both play for 16 beats, then move across${stars === 1 ? '' : ', twice'}.`,
   steps: [
-    { text: 'Press Sync on the waiting deck. Its BPM becomes the same.', on: ['1.sync', '2.sync'] },
-    { text: 'Press its Play button on the one of the playing song.', on: ['1.play', '2.play'] },
+    { text: 'Press Sync on the waiting deck. Its BPM becomes the same.', on: onNew('sync') },
+    { text: 'Press its Play button on the one of the playing song.', on: onNew('play') },
     { text: 'Open the crossfader halfway and hear 16 beats of both.', on: ['crossfader'] },
     { text: 'Slide the rest of the way.', on: ['crossfader'] },
   ],
@@ -338,7 +339,7 @@ const slowHands: Drill = {
   why: 'Beginners rush the crossfader. Give both songs time together and nobody notices where one ended.',
   aim: () => 'Two blends in which both songs play together for 16 to 40 beats.',
   steps: [
-    { text: 'Sync the waiting deck and start it on the one.', on: ['1.sync', '2.sync', '1.play', '2.play'] },
+    { text: 'Sync the waiting deck and start it on the one.', on: onNew('sync', 'play') },
     { text: 'Open the crossfader and count four bars or more.', on: ['crossfader'] },
     { text: 'Now let the old song go.', on: ['crossfader'] },
   ],
@@ -361,8 +362,8 @@ const threeInARow: Drill = {
   why: 'Start a new song where a phrase begins, and its big moments land together with the old one.',
   aim: (stars) => `Three blends of 12 to 48 beats, each starting within ${['', '2 beats', '1 beat', 'half a beat'][stars]} of a phrase line.`,
   steps: [
-    { text: 'Sync, then wait for the phrase lamps to start again.', on: ['1.sync', '2.sync', '1.counter', '2.counter'] },
-    { text: 'Press Play on the first beat of the phrase.', on: ['1.play', '2.play'] },
+    { text: 'Sync, then wait for the phrase lamps to start again.', on: (s) => [...onNew('sync')(s), ...onOld('counter')(s)] },
+    { text: 'Press Play on the first beat of the phrase.', on: onNew('play') },
     { text: 'Blend across.', on: ['crossfader'] },
   ],
   play: (s) => mixes(s, {

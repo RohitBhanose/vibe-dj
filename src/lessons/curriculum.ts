@@ -91,14 +91,14 @@ export function nextUp(progress: Progress): NextUp {
 /** Progress after a try. Stars never go down. */
 export function recordTry(progress: Progress, id: string, stars: StarLevel, passed: boolean, at: number): Progress {
   const old = progress.drills[id] ?? { stars: 0 as Stars, tries: 0, lastPlayed: 0 };
-  return { ...progress, drills: { ...progress.drills, [id]: { stars: passed ? (Math.max(old.stars, stars) as Stars) : old.stars, tries: old.tries + 1, lastPlayed: at } } };
+  return { ...(passed ? practised(progress, at) : progress), drills: { ...progress.drills, [id]: { stars: passed ? (Math.max(old.stars, stars) as Stars) : old.stars, tries: old.tries + 1, lastPlayed: at } } };
 }
 
 export function recordGig(progress: Progress, id: string, passed: boolean, score: number, recordingId: string | null, at: number): Progress {
   const old = progress.gigs[id];
   // A later night never takes a pass away. The best score stays with its recording.
   const better = !old || (passed && !old.passed) || (passed === old.passed && score >= old.score);
-  return { ...progress, gigs: { ...progress.gigs, [id]: better ? { passed, score, recordingId, at } : old } };
+  return { ...practised(progress, at), gigs: { ...progress.gigs, [id]: better ? { passed, score, recordingId, at } : old } };
 }
 
 // ---- sessions
@@ -106,7 +106,13 @@ export function recordGig(progress: Progress, id: string, passed: boolean, score
 export const dayOf = (time: number): string => { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const WEEK_GOAL = 4;
 
-/** Days with a session in the week of `now`, Monday first. */
+/** A day counts for the week once he has passed a drill, played a gig or finished a session. */
+export function practised(progress: Progress, at: number): Progress {
+  const day = dayOf(at);
+  return progress.sessions.includes(day) ? progress : { ...progress, sessions: [...progress.sessions, day] };
+}
+
+/** Days with practice in the week of `now`, Monday first. */
 export function weekOf(progress: Progress, now: number): boolean[] {
   const today = new Date(now);
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));

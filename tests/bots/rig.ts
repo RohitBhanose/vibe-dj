@@ -28,7 +28,7 @@ export const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) 
 export interface Outcome { result: Result | null; stage: Stage; seconds: number; hands: Hands }
 
 /** Plays one drill on the silent engine, much faster than real time. */
-export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; seed?: number; showing?: boolean } = {}): Promise<Outcome> {
+export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; seed?: number; showing?: boolean; look?: (stage: Stage) => void } = {}): Promise<Outcome> {
   const drill = DRILLS.find((d) => d.id === id)!;
   const script = bot ?? drill.demo?.bind(drill);
   if (!script) throw new Error(`Drill ${id} has no demo, so it needs a bot of its own`);
@@ -45,7 +45,7 @@ export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner:
   for (; seconds < limit && !stage.result; seconds += 0.005) {
     bench.sim.advance(0.005);
     bench.desk.tick();
-    if ((look += 0.005) >= 0.0249) { look = 0; judge.tick(); stage.tick(); await settle(); }
+    if ((look += 0.005) >= 0.0249) { look = 0; judge.tick(); stage.tick(); await settle(); options.look?.(stage); }
     hands.tick();
     if (hands.done && doneFor(hands, seconds) > 12) break;
   }

@@ -5,7 +5,7 @@ import { Caller } from './caller';
 import { setTempo } from './ears';
 import { beatsText, offsetGauge } from './mixes';
 import { padPage } from './moves';
-import { DROP, joinIn } from './pair';
+import { DROP, joinIn, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
@@ -27,9 +27,9 @@ const dropVocal: Drill = {
   why: 'Take the voice away and the room sings it for you. Give it back on the one, and they cheer.',
   aim: (stars) => `Take the voice out for 8 beats and bring it back on the one, within ${ofBeat([1, 1, 0.6, 0.35][stars]!)}. ${stars === 1 ? 'Twice.' : 'Three times.'}`,
   steps: [
-    { text: 'Turn the pads of deck 1 to the Stems page.', on: ['1.padpage'] },
-    { text: 'On the one, press Vocal. The voice is gone, and the band plays on.', on: ['1.pad1'] },
-    { text: 'Count 8 beats. On the next one, press Vocal again.', on: ['1.pad1'] },
+    { text: 'Turn the pads of deck 1 to the Stems page.', on: pads(0, 'stems', 1) },
+    { text: 'On the one, press Vocal. The voice is gone, and the band plays on.', on: pads(0, 'stems', 1) },
+    { text: 'Count 8 beats. On the next one, press Vocal again.', on: pads(0, 'stems', 1) },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
@@ -94,8 +94,8 @@ const borrowVoice: Drill = {
   why: 'One singer, another band. When their beats meet, the room hears a song that never existed.',
   aim: (stars) => `Lay the voice of deck 2 over the beat of deck 1 for ${[0, 16, 32, 32][stars]} beats, never more than 20 ms apart.${stars === 3 ? ' Sync is put away.' : ''}`,
   steps: [
-    { text: 'On the Stems page of deck 1, press Vocal to take its voice out.', on: ['1.padpage', '1.pad1'] },
-    { text: 'On the Stems page of deck 2, press Only vocal.', on: ['2.padpage', '2.pad5'] },
+    { text: 'On the Stems page of deck 1, press Vocal to take its voice out.', on: pads(0, 'stems', 1) },
+    { text: 'On the Stems page of deck 2, press Only vocal.', on: pads(1, 'stems', 5) },
     { text: 'Match the tempo of deck 2 and start it on the one.', on: ['2.sync', '2.play'] },
     { text: 'Open the crossfader halfway, and let them stay together.', on: ['crossfader'] },
   ],
@@ -158,8 +158,8 @@ const fireOnTheOne: Drill = {
   why: 'An air horn on the one is a party. An air horn on the two is an accident.',
   aim: (stars) => `The coach calls a sound. Press its pad on the next bar line, within ${ofBeat([1, 1, 0.6, 0.35][stars]!)}. Six hits.`,
   steps: [
-    { text: 'Turn the pads of deck 1 to the Sampler page.', on: ['1.padpage'] },
-    { text: 'Read the call, count to the end of the bar, press on the one.', on: (s) => (s.call ? [`1.pad${s.call.slice(4, 5)}`] : []) },
+    { text: 'Turn the pads of deck 1 to the Sampler page.', on: ['1.padpage', '1.page-sampler'] },
+    { text: 'Read the call, count to the end of the bar, press on the one.', on: (s) => (s.call ? pads(0, 'sampler', Number(s.call.slice(4, 5)))(s) : []) },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
@@ -198,8 +198,8 @@ const liveMashup: Drill = {
   why: 'Two songs, eight parts, and your hands decide who plays.',
   aim: (stars) => `Both songs are heard. Make three changes with the Stems pads, each on a bar line within ${ofBeat([1, 1, 0.6, 0.35][stars]!)}, inside 64 beats.`,
   steps: [
-    { text: 'Deck 2 runs in step, unheard. Turn its pads to Stems, press Only vocal, then open the crossfader halfway.', on: ['2.padpage', '2.pad5', 'crossfader'] },
-    { text: 'On a bar line, take a part out or bring one back, on either deck. Three times.', on: ['1.padpage', '1.pad1', '1.pad2', '1.pad3', '1.pad4', '1.pad8'] },
+    { text: 'Deck 2 runs in step, unheard. Turn its pads to Stems, press Only vocal, then open the crossfader halfway.', on: (s) => [...pads(1, 'stems', 5)(s), 'crossfader'] },
+    { text: 'On a bar line, take a part out or bring one back, on either deck. Three times.', on: pads(0, 'stems', 1, 2, 3, 4, 8) },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {

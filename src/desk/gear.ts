@@ -27,3 +27,12 @@ export const GEAR_NAMES: Record<Gear, string> = {
   vinyl: 'Vinyl mode', curve: 'The crossfader curve', slip: 'Slip', grid: 'The beatgrid editor', tags: 'Tags', lists: 'Lists', details: 'Track details',
   custom: 'Custom pads', scripts: 'Commands', keys: 'Your own keys', midi: 'MIDI', record: 'Recording', sandbox: 'The sandbox', mic: 'The microphone', limiter: 'The limiter', plan: 'The plan',
 };
+
+/** What joins the desk at a level. */
+export const newGear = (level: number): Gear[] => (Object.keys(GEAR) as Gear[]).filter((gear) => GEAR[gear] === level);
+
+/** The same in words: "the waveforms, the beat counter and the first hot cue". Names of buttons keep their capital. */
+export function gearText(level: number): string {
+  const names = newGear(level).map((gear) => GEAR_NAMES[gear].replace(/^(The|Loop|Loops|Saved|Effects|Stems|Vinyl|Tags|Lists|Track|Custom|Commands|Your|Recording)\b/, (word) => word.toLowerCase()));
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}

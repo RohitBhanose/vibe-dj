@@ -32,7 +32,7 @@ function GridPanel(): ReactNode {
     <section className="editor" aria-label="Beatgrid editor">
       <header><h2>Beatgrid of {track?.title ?? `deck ${editor.deck + 1}`}</h2><Press id="grid-close">Done</Press></header>
       {!track || !grid ? <p className="quiet">Load a song on deck {editor.deck + 1} first.</p> : (
-        <div className="grid-tools">
+        <div className="grid-body"><div className="grid-tools">
           <fieldset><legend>Tempo</legend>
             <label className="bpm-field">BPM<input key={grid.bpm} type="number" step="0.01" min="40" max="240" defaultValue={grid.bpm.toFixed(2)} data-control="grid-bpm" onKeyDown={(e) => { if (e.code === 'Enter') { editor.setBpm(Number(e.currentTarget.value)); desk.changed(); } }} onBlur={(e) => { if (Math.abs(Number(e.target.value) - grid.bpm) > 0.004) { editor.setBpm(Number(e.target.value)); desk.changed(); } }} /></label>
             <Press id="grid-halve">Halve</Press><Press id="grid-double">Double</Press>
@@ -54,8 +54,8 @@ function GridPanel(): ReactNode {
             <Press id="grid-checked">{track.gridChecked ? 'Checked' : 'Mark as checked'}</Press>
           </fieldset>
         </div>
+        <p className="quiet">Play from a clean kick with the click on. When both sound like one hit, the grid is right. To set the one, pause exactly on the first beat of a bar. To pin a beat that has drifted, pause on it: the tempo in between bends to fit.</p></div>
       )}
-      <p className="quiet">Play from a clean kick with the click on. When both sound like one hit, the grid is right. To set the one, pause exactly on the first beat of a bar. To pin a beat that has drifted, pause on it: the tempo in between bends to fit.</p>
     </section>
   );
 }

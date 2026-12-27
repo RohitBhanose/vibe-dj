@@ -38,7 +38,7 @@ function Channel({ deck }: { deck: DeckId }): ReactNode {
         <On gear="pfl"><Press id={`${n}.pfl`} className="small">PFL</Press></On>
         <div className="throw-row">
           <On gear="meters"><Meter channel={deck} /></On>
-          <Fader id={`${n}.volume`} />
+          <Fader id={`${n}.volume`} name={desk.can('gain') ? undefined : 'Volume'} />
         </div>
       </div>
     </div>
@@ -53,7 +53,7 @@ export function Mixer(): ReactNode {
       <div className="channels"><Channel deck={0} /><Channel deck={1} /></div>
       <div className="cross">
         <On gear="curve"><Press id="curve" className="small switch" lit={engine.curve === 'scratch'}>{engine.curve === 'scratch' ? 'Scratch' : 'Smooth'}</Press></On>
-        <Fader id="crossfader" across detent />
+        <Fader id="crossfader" across detent name={desk.can('gain') ? undefined : 'Crossfader'} />
       </div>
       {(desk.can('master') || desk.can('output')) && (
         <div className="mixer-foot">

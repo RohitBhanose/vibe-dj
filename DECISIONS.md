@@ -78,3 +78,8 @@
 - The endurance run ignores silence in the first 5 seconds of a recording, before its first song has faded in.
 - A demo plays a try again, at most twice, when it did not count, and hands the drill back after 8 seconds without a result. On a busy laptop a scratch could be missed, and he would have watched a still hand.
 - Lesson texts named the wrong ear for Split. They now follow section 4.3: the room on the left, the next song on the right.
+- Weak moments: when a level opens, the card names the new gear, and on the first drill of that level the new gear glows. Nothing is said when none of it is on the screen, as in 10.1.
+- Weak moments: a step lights only what does what the step says. The song the room hears never has its Play, Cue, Load or Stop lit, and pads light only when their page is up. Before that the way to the page lights.
+- Weak moments: a day counts for the week after a passed drill, a gig or a full session, not only after a session. An evening of single drills was practice too.
+- Weak moments: practice songs no longer say "Not analysed yet" while the pack is being made, and the volume faders and the crossfader have their names on them until level 4.
+- At 1280x720 the song list drops the Time column when it gets narrower than 460 px, so that titles stay whole beside the plan.

@@ -22,10 +22,10 @@
 - Phase 9: installer and portable app (`npm run dist`), both unpacked, started and heard by `scripts/check-package.mjs`
 - Phase 9: endurance script (2 minutes passed, 30 still to do), README
 - Phase 9: tests that carry D4 (`demos`, `10-watch-me`), D6 and D7 (`words`), E4 (`09-alone`); all 48 demos passed in the real app in real time
+- Phase 9: played through from a first launch to the offer of Gig 1 by always pressing the big button, all levels 1 to 3 at 1 and 2 stars; twelve weak moments fixed (see DECISIONS.md)
+- Phase 9: all 39 screens and every first card of a level looked at in 1920x1080 and 1280x720; `11-small-window` opens all 48 drills at 1280x720 and checks that the card fits and the thing to press glows in sight
 
 ## Next
-- Phase 9: play through as the player from a first launch (`.tmp/play.mjs`), fix the ten weakest moments
-- Phase 9: every screen looked at in 1920x1080 and 1280x720
 - Phase 9: 30-minute endurance run, `npm run dist`, `npm run verify`, ACCEPTANCE.md
 
 ## Known bugs
