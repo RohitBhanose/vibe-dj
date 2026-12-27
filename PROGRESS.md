@@ -38,10 +38,11 @@
 - Phase 9: five gaps in the tests closed (`14-details`): song overview, every part of the set list, Space in tap drills, Shift-click on a pad, the app without the separator. They showed that a jump with Quantize on could land up to a beat away. It now takes the nearest place in time
 - Phase 9: two fresh looks at all 54 screens per size. Fixed: glow boxes that crossed each other, uneven rows of pad tabs, wrong words about the length a song needs, a message that named one of two songs without stems, a squeezed song list beside wide cards at 1280x720
 - Phase 9: two 15-minute endurance runs failed: they lost about four and two seconds of sound, in bursts, while other programs were busy. The app now goes before other programs (`src/main/full-speed.ts`, test `12-in-front`, check `npm run busy`: 0, 0 and 1 lost blocks beside 0, 16 and 32 busy programs)
-- Phase 9: a later 15-minute run lost 21 ms in its last minute while my own measuring tool ran beside it. It runs alone now, and a real second window takes the front (`scripts/other-window.mjs`)
+- Phase 9: two later 15-minute runs lost one block each (21 ms after 15 minutes, one block after 4.8), both times while new songs were loaded. A real second window now takes the front in that run (`scripts/other-window.mjs`)
 
 ## Next
-- Phase 9: `npm run dist`, `npm run verify` and the endurance run on the final code (15 minutes, as he asked), then ACCEPTANCE.md
+- He asked on 27 December 2026 to stop testing and start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`
+- Not done because of that, for whenever he wants it: a passing 15-minute endurance run (E6), `npm run verify` on the final code (the last full pass was on e7e1f27, before the app asked to go before other programs), `scripts/check-package.mjs` on the last build, and `ACCEPTANCE.md`
 
 ## Weakest moments of the play-through, all fixed
 1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.
@@ -56,7 +57,7 @@
 10. Texts that left him guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
-- None known
+- Very rarely a gap of about 10 to 20 ms in the sound while a new song is loaded (once in 5 to 15 minutes in the endurance run). The cause is not found yet. Next to try: a sound buffer of 20 ms instead of 10 (`latencyHint` in `src/ui/app.ts`)
 
 ## Notes
 - Run vitest through `npm run test:*`; the scripts fix the lower-case drive letter that breaks it

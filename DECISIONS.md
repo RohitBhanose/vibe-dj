@@ -115,3 +115,4 @@
 - `npm run busy` allows 3 lost blocks in 20 seconds under full load and none without load. It is a check to run by hand and not part of `npm run verify`, because it takes the whole laptop and depends on what else runs.
 - The endurance run ends as soon as a limit is broken, because it cannot pass any more. The limits are the same.
 - In the endurance run a small window of a second program takes the front after a third of the time (`scripts/other-window.mjs`). Before, the app only gave up the front, and in one run Windows left it there.
+- Testing ended on 27 December 2026 because he asked for it. What was not run is listed in `PROGRESS.md`, and nothing is ticked for it.

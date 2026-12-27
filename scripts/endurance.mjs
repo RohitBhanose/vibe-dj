@@ -102,7 +102,8 @@ await page.screenshot({ path: join(root, '.tmp/endurance.png') });
 await page.evaluate(() => window.app.desk.scripts.run('record'));
 await page.waitForFunction(() => window.app.recordings.some((r) => r.gig === null), null, { timeout: 60_000 });
 const recording = await page.evaluate(() => { const r = window.app.recordings.find((x) => x.gig === null); return { id: r.id, duration: r.duration, mixes: r.timeline.transitions.length }; });
-try { process.kill(other); } catch { /* he has closed it himself */ }
+// Number 0 would be this script itself.
+try { if (other) process.kill(other); } catch { /* he has closed it himself */ }
 await app.close();
 
 // Nothing under -50 dB for more than a quarter of a second, once both songs play.
