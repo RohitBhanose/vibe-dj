@@ -25,7 +25,8 @@
     "stems:setup": "node scripts/stems-setup.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "13.2.0"
+    "better-sqlite3": "13.2.0",
+    "koffi": "3.5.1"
   },
   "devDependencies": {
     "@breezystack/lamejs": "1.2.7",

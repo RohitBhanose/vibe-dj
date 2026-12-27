@@ -15,6 +15,7 @@ files:
   - '!out/renderer/assets/lab-*'
   - '!node_modules/better-sqlite3/{deps,src,binding.gyp}'
   - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
+  - '!node_modules/koffi/{doc,vendor,lib}'
 electronLanguages: [en-US, en-GB]
 win:
   icon: build/icon.ico

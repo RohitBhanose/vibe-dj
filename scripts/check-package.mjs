@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } fr
 import { join } from 'node:path';
 import { chromium, _electron } from '@playwright/test';
 import { root } from './root.mjs';
+import { keepsFullSpeed } from './throttling.mjs';
 
 const release = join(root, 'release'), work = join(root, '.tmp/package');
 const fail = (message) => { console.error(message); process.exit(1); };
@@ -33,7 +34,7 @@ for (const d of ['temp', 'install']) mkdirSync(join(work, d), { recursive: true 
 const env = { ...process.env, TEMP: join(work, 'temp'), TMP: join(work, 'temp') };
 
 /** The first evening: the practice songs are made, he opens the desk, loads a song, presses Play and records it. */
-async function play(label, page, dataDir) {
+async function play(label, page, dataDir, processes) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForFunction(() => Boolean(window.app), null, { timeout: 60_000 });
@@ -55,8 +56,10 @@ async function play(label, page, dataDir) {
   let sum = 0, n = 0;
   for (let i = 44; i + 1 < wav.length; i += 2) { sum += (wav.readInt16LE(i) / 32768) ** 2; n++; }
   const rms = Math.sqrt(sum / n);
+  const slowed = (await processes()).filter((pid) => !keepsFullSpeed(pid));
+  if (slowed.length > 0) fail(`${label}: Windows may slow down ${slowed.length} of its processes while another window is in front`);
   if (peak < 0.1 || rms < 0.02 || errors.length > 0) fail(`${label}: peak ${peak.toFixed(3)}, recorded loudness ${rms.toFixed(3)}. ${errors.join('. ')}`);
-  console.log(`${label}: practice songs ready after ${prepared.toFixed(1)} s, plays with a peak of ${peak.toFixed(2)}, and its recording of ${(n / 88200).toFixed(1)} s has a loudness of ${rms.toFixed(3)} (silence is 0)`);
+  console.log(`${label}: practice songs ready after ${prepared.toFixed(1)} s, plays with a peak of ${peak.toFixed(2)}, and its recording of ${(n / 88200).toFixed(1)} s has a loudness of ${rms.toFixed(3)} (silence is 0). Windows keeps all its processes at full speed`);
 }
 
 const install = join(work, 'install');
@@ -67,7 +70,7 @@ console.log(`installer unpacked ${readdirSync(install).length} files and folders
 
 const dataA = join(work, 'data-installed');
 const app = await _electron.launch({ executablePath: exe, args: [], env: { ...env, VIBE_DJ_DATA: dataA } });
-await play('installed', await app.firstWindow(), dataA);
+await play('installed', await app.firstWindow(), dataA, () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => m.pid)));
 await app.close();
 
 // The portable app is a shell around the real one, so it is reached through the debugging port instead.
@@ -78,7 +81,8 @@ let browser = null;
 for (let i = 0; i < 120 && !browser; i++) { try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); } catch { await new Promise((r) => { setTimeout(r, 500); }); } }
 if (!browser) { shell.kill(); fail('The portable app did not start within a minute'); }
 const page = browser.contexts()[0].pages()[0] ?? await browser.contexts()[0].waitForEvent('page');
-await play('portable', page, dataB);
+const session = await browser.newBrowserCDPSession();
+await play('portable', page, dataB, async () => (await session.send('SystemInfo.getProcessInfo')).processInfo.map((p) => p.id));
 const gone = new Promise((r) => { shell.once('exit', r); });
 await page.evaluate(() => window.close()).catch(() => undefined);
 await Promise.race([gone, new Promise((r) => { setTimeout(r, 20_000); })]);

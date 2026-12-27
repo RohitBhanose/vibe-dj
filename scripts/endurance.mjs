@@ -1,5 +1,6 @@
 // The long evening: both decks play for 30 minutes with key lock and effects while the desk is on screen and the mix is
 // recorded. It fails on an underrun, on more than 100 MB of memory growth, below 55 fps, or on a hole in the recording.
+// For the last two thirds another window is in front, which is when Windows 11 slows programs down.
 // Usage: npm run endurance [-- minutes]. Leave the laptop alone meanwhile, because every other program counts too.
 import { cpSync, existsSync, mkdirSync, openSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,17 +73,20 @@ const read = async () => ({
     const s = app.ctx.playbackStats;
     return { fps, underruns: s.underrunEvents, lost: s.underrunDuration, playing: app.engine.decks.filter((d) => d.playing).length, stretched: app.engine.decks.filter((d) => d.keyLock && Math.abs(d.pitch) > 0.0004).length, loads: night.loads, effects: night.effects, peak: Math.max(...app.meter.peaks) };
   })),
+  front: await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFocused()),
   mb: await app.evaluate(({ app: a }) => a.getAppMetrics().reduce((sum, m) => sum + m.memory.privateBytes, 0) / 1024),
 });
 await read();
 const start = await read();
 const rows = [];
 const began = Date.now();
+let away = false;
 while (Date.now() - began < minutes * 60_000) {
+  if (!away && Date.now() - began > minutes * 20_000) { away = true; await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].blur()); }
   await page.waitForTimeout(10_000);
   const row = { at: (Date.now() - began) / 60_000, ...(await read()) };
   rows.push(row);
-  if (rows.length % 6 === 0) console.log(`${row.at.toFixed(0).padStart(3)} min  ${row.fps.toFixed(0)} fps  ${row.mb.toFixed(0)} MB  underruns ${row.underruns - start.underruns}  songs ${row.loads}  effects ${row.effects}  peak ${row.peak.toFixed(2)}`);
+  if (rows.length % 6 === 0) console.log(`${row.at.toFixed(0).padStart(3)} min  ${row.fps.toFixed(0)} fps  ${row.mb.toFixed(0)} MB  underruns ${row.underruns - start.underruns}  songs ${row.loads}  effects ${row.effects}  peak ${row.peak.toFixed(2)}${row.front ? '' : '  behind another window'}`);
 }
 await page.screenshot({ path: join(root, '.tmp/endurance.png') });
 await page.evaluate(() => window.app.desk.scripts.run('record'));
@@ -109,7 +113,7 @@ const span = Math.min(3, minutes / 4);
 const result = {
   minutes: rows.at(-1).at, underruns: rows.at(-1).underruns - start.underruns, lostMs: (rows.at(-1).lost - start.lost) * 1000,
   slowestFps: Math.min(...rows.map((r) => r.fps)), averageFps: rows.reduce((s, r) => s + r.fps, 0) / rows.length,
-  memoryStart: low(Math.min(1, span), Math.min(1, span) + span), memoryEnd: low(minutes - span, minutes + 1), bothPlaying: rows.filter((r) => r.playing === 2).length / rows.length,
+  memoryStart: low(Math.min(1, span), Math.min(1, span) + span), memoryEnd: low(minutes - span, minutes + 1), behind: rows.filter((r) => !r.front).length / rows.length, bothPlaying: rows.filter((r) => r.playing === 2).length / rows.length,
   keyLockAtWork: rows.filter((r) => r.stretched === 2).length / rows.length, songs: rows.at(-1).loads, effects: rows.at(-1).effects, recordedSeconds: seconds, longestHole: hole, mixes: recording.mixes, errors,
 };
 result.growth = result.memoryEnd - result.memoryStart;
@@ -117,6 +121,7 @@ writeFileSync(join(root, '.tmp/endurance.json'), JSON.stringify({ result, rows }
 const checks = [
   ['underruns', result.underruns <= LIMITS.underruns, `${result.underruns} (${result.lostMs.toFixed(0)} ms)`],
   ['memory growth under 100 MB', result.growth < LIMITS.growthMb, `${result.growth.toFixed(0)} MB (${result.memoryStart.toFixed(0)} to ${result.memoryEnd.toFixed(0)})`],
+  ['behind another window', result.behind > 0.5, `${(result.behind * 100).toFixed(1)}% of the checks`],
   ['55 fps or better', result.slowestFps >= LIMITS.fps, `slowest ten seconds ${result.slowestFps.toFixed(1)}, average ${result.averageFps.toFixed(1)}`],
   ['both decks playing', result.bothPlaying > 0.97, `${(result.bothPlaying * 100).toFixed(1)}% of the checks, ${result.songs} songs, ${result.effects} effects`],
   ['key lock at work on both', result.keyLockAtWork > 0.9, `${(result.keyLockAtWork * 100).toFixed(1)}% of the checks`],

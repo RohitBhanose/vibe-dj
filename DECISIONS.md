@@ -88,3 +88,5 @@
 - Every drill and gig starts with all songs in the list, because most of them do not show the names of the lists.
 - A song is copied on the main thread and handed to the audio thread without a second copy. The audio thread stood still for 9 to 18 ms per load before, with 10 ms in reserve, and the first 30-minute run lost one block that way. The limit of zero dropouts stays.
 - Levels that are still locked and steps that are done keep a contrast of at least 4.5 to 1. Quiet must not mean unreadable.
+- Windows 11 slows a program down as soon as another window is in front: the same sum took 400 ms instead of 70, and the music dropped out 45 times a second. A higher priority changed nothing and Electron has no switch for it, so the app makes the Windows call itself (`SetProcessInformation`) through koffi 3.5.1, MIT licence, prebuilt. It concerns only the processes of this app and ends with them. If the call fails, the app still runs.
+- The endurance run is behind another window for its last two thirds. He will look something up during a set, and that is the harder case.

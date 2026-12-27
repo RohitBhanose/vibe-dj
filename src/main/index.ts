@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import { app, BrowserWindow, ipcMain, Menu, protocol, session } from 'electron';
 import { API_NAMES, type VibeApi } from '@/shared/model';
 import { createApi, recordingPath } from './api';
+import { keepFullSpeed } from './full-speed';
 import { Stems } from './stems';
 import { Store } from './store';
 
@@ -120,6 +121,7 @@ else {
     serve(store, stems, folder);
     lockDown();
     createWindow();
+    keepFullSpeed();
     void store.backup();
     const timer = setInterval(() => { void store.backup(); }, 10 * 60_000);
 
