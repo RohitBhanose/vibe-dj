@@ -611,7 +611,9 @@ export class Engine {
 
   backspin(id: DeckId): void {
     if (!this.decks[id].playing) return;
-    this.send(id, { type: 'spin' });
+    // It lasts until the next bar begins when he throws it on beat 3, also in a slow song.
+    const seconds = clamp(120 / (this.bpm(id) ?? 120), AUDIO.backspinSeconds, AUDIO.backspinLongest);
+    this.send(id, { type: 'spin', seconds });
     this.decks[id].loop = null;
     this.act(id, 'backspin');
     this.changed(id);

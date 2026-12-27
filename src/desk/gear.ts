@@ -11,7 +11,7 @@ export const GEAR = {
   vinyl: 9, curve: 9, slip: 9,
   grid: 10, tags: 10, lists: 10, details: 10,
   custom: 11, scripts: 11, keys: 11, midi: 11,
-  record: 12, sandbox: 12, mic: 12, limiter: 12,
+  record: 12, sandbox: 12, mic: 12, limiter: 12, plan: 12,
 } as const;
 export type Gear = keyof typeof GEAR;
 export const FULL_LEVEL = 12;
@@ -25,5 +25,5 @@ export const GEAR_NAMES: Record<Gear, string> = {
   loop: 'Loops', hotcues: 'The full set of hot cues', beatjump: 'Beatjump', looproll: 'Loop roll', savedloops: 'Saved loops', quantize: 'Quantize', stop: 'Stop',
   effect: 'Effects', echoout: 'Echo Out', backspin: 'Backspin', brake: 'Brake', stems: 'Stems', stemsfx: 'Stems with effects', slicer: 'The slicer', sampler: 'The sampler',
   vinyl: 'Vinyl mode', curve: 'The crossfader curve', slip: 'Slip', grid: 'The beatgrid editor', tags: 'Tags', lists: 'Lists', details: 'Track details',
-  custom: 'Custom pads', scripts: 'Commands', keys: 'Your own keys', midi: 'MIDI', record: 'Recording', sandbox: 'The sandbox', mic: 'The microphone', limiter: 'The limiter',
+  custom: 'Custom pads', scripts: 'Commands', keys: 'Your own keys', midi: 'MIDI', record: 'Recording', sandbox: 'The sandbox', mic: 'The microphone', limiter: 'The limiter', plan: 'The plan',
 };

@@ -53,3 +53,17 @@
 - 9.1 counts a turn only when it follows another within three quarters of a beat, and allows 9, 9 and 7 slips. More would let random scratching pass.
 - In level 9 the beat is drums and bass of the 92 BPM song and the record is a voice alone, on the scratch curve, so that both stay loud in the middle.
 - Songs that a gig counts are different songs. Gig 4 therefore asks for 10, because there are only 12 practice songs and he may not have added his own.
+- 10.4 needs 5, 15 or 40 songs of his own, as the specification says, and counts for the level like every other drill. Who has no song files is told about "Open every level" in the settings.
+- 11.1 to 11.3 use the real editors, not copies of them. What he writes there stays on his desk.
+- 12.1 allows ten seconds for the rescue at every star level and asks for one, two or three rescues, because silence is just as bad for everybody.
+- 12.2 also puts Sync away. With Sync on there would be nothing left to hear.
+- 12.3 scores only whether there is a plan and whether he kept to it. It allows 2, 1 or 0 detours. Which songs he plans is never judged.
+- A backspin lasts two beats of the song (1.1 to 1.5 seconds). A fixed length left a hole of a third of a second before the one at 88 BPM.
+- Clipping that goes on is counted again every 8 seconds. One mark for a whole distorted night was too kind.
+- Faults never strike while a song is spinning, braking or echoing out, because then there is nothing left to repair.
+- The plan and the Limiter button join in level 12, the key editor and MIDI in level 11.
+- Taps for the tempo and "Beat 1 is here" are corrected by the measured delay of his speakers while the song plays.
+- Master, preview volume, crossfader curve and output mode are kept from one evening to the next.
+- A list opens in the order he gave it, with its own "No." column. Before, moving a song in a list had no visible effect.
+- Record is only on the free desk. Gigs are always recorded and show the time instead, and drills are not worth a file.
+- No MIDI controller is at hand, so MIDI is tested with a simulated one. The MIDI panel says so.

@@ -21,7 +21,7 @@ export type DeckAction =
   | { type: 'slip'; on: boolean }
   | { type: 'scratch'; velocity: number }
   | { type: 'scratchEnd' }
-  | { type: 'spin' }
+  | { type: 'spin'; seconds: number }
   | { type: 'brake' }
   | { type: 'stem'; stem: StemName; gain: number }
   | { type: 'grid'; grid: Grid | null }
@@ -65,6 +65,7 @@ export class DeckCore {
   private scratchTarget = 0;
   private modeStart = 0;
   private modeElapsed = 0;
+  private modeSeconds = 1;
 
   private parts: AudioPart[] = [];
   private channelMap: { samples: AudioPart['channels'][number]; scale: number; part: number; side: 0 | 1 | 2 }[] = [];
@@ -245,6 +246,7 @@ export class DeckCore {
         this.velocity = command.type === 'spin' ? -AUDIO.backspinSpeed : this.currentRate();
         this.modeStart = this.velocity;
         this.modeElapsed = 0;
+        this.modeSeconds = command.type === 'spin' ? command.seconds : AUDIO.brakeSeconds;
         this.mode = command.type;
         this.loop = null;
         break;
@@ -344,8 +346,7 @@ export class DeckCore {
 
     if (this.mode === 'spin' || this.mode === 'brake') {
       this.modeElapsed += n / this.sampleRate;
-      const total = this.mode === 'spin' ? AUDIO.backspinSeconds : AUDIO.brakeSeconds;
-      if (this.modeElapsed >= total) {
+      if (this.modeElapsed >= this.modeSeconds) {
         this.captureTail(false);
         this.stopMotion();
         this.playing = false;
@@ -373,7 +374,7 @@ export class DeckCore {
       return;
     }
     const smooth = 1 - Math.exp(-1 / ((AUDIO.scratchSmoothMs / 1000) * this.sampleRate));
-    const total = (this.mode === 'spin' ? AUDIO.backspinSeconds : AUDIO.brakeSeconds) * this.sampleRate;
+    const total = this.modeSeconds * this.sampleRate;
     const elapsed = this.modeElapsed * this.sampleRate;
     for (let i = 0; i < n; i++) {
       if (store) p[i] = this.position;

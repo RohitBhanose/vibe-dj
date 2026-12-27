@@ -95,7 +95,7 @@ test('E2 cues, grids, lists and settings survive a restart, a moved file can be 
     const song = [...app.library.tracks.values()].find((t) => t.title === 'Teen Taal')!;
     await app.desk.load(0, song.id);
     app.engine.seek(0, 5); app.engine.setHotCue(0, 2); app.engine.setCue(0, 3);
-    app.openGrid(0); app.grid!.setBpm(61); app.grid!.setBeats(7);
+    app.desk.openGrid(0); app.desk.grid!.setBpm(61); app.desk.grid!.setBeats(7);
     app.library.addList('Sunday', 'list');
     await app.saveSettings({ curve: 'scratch', stemCacheGb: 7 });
     await app.library.flush();

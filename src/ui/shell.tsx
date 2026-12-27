@@ -16,7 +16,7 @@ export function Shell(): ReactNode {
   const leave = (): void => { void app.leaveToMap(); };
   switch (view.name) {
     case 'home': return <Home />;
-    case 'drill': return <><DeskView name={lessons.drill?.title ?? ''} onLeave={leave} strip={<CoachLine />} side={<LessonCard />} compact /><GhostHand /></>;
+    case 'drill': return <><DeskView name={lessons.drill?.title ?? ''} onLeave={leave} strip={<CoachLine />} side={<LessonCard />} compact={!lessons.drill?.library} /><GhostHand /></>;
     case 'gig': return <DeskView name={lessons.gig?.gig.title ?? ''} onLeave={leave} strip={<CoachLine />} side={<GigCard />} />;
     case 'desk': return (
       <DeskView

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Control } from '@/desk/controls';
-import { launch, type Running } from './harness';
+import { IN_EDITORS, launch, type Running } from './harness';
 
 let run: Running;
 test.beforeAll(async () => { run = await launch(); });
@@ -10,7 +10,7 @@ test.afterAll(async () => { expect(run.errors).toEqual([]); await run.app.close(
 const state = (page: Page): Promise<string> => page.evaluate(() => {
   const { desk, engine } = window.app;
   const decks = engine.decks.map((d) => ({ ...d, track: d.track?.id }));
-  return JSON.stringify([decks, engine.crossfader, engine.master, engine.previewLevel, engine.curve, engine.output, engine.quantize, desk.padPage, desk.recording, desk.microphone, engine.sandbox, desk.loading, Math.round(engine.position(0) * 50), Math.round(engine.position(1) * 50)]);
+  return JSON.stringify([decks, engine.crossfader, engine.master, engine.previewLevel, engine.curve, engine.output, engine.quantize, desk.padPage, desk.recording, desk.microphone, engine.sandbox, desk.loading, desk.panel, desk.planOpen, desk.settings.limiter, Math.round(engine.position(0) * 50), Math.round(engine.position(1) * 50)]);
 });
 
 async function reset(page: Page): Promise<void> {
@@ -30,6 +30,7 @@ async function reset(page: Page): Promise<void> {
     }
     desk.setPadPage(0, 'hotcues'); desk.setPadPage(1, 'hotcues');
     engine.setOutput('split'); engine.setMaster(0.5); engine.setPreviewLevel(0.8); engine.setCurve('smooth');
+    desk.closePanel(); desk.planOpen = false; desk.setLimiter(false);
     desk.browse({ selected: 'practice-paper-boats' });
     engine.seek(0, 20); engine.seek(1, 20);
   });
@@ -46,7 +47,7 @@ test('C3 every control appears at exactly the level listed', async () => {
     5: ['pfl', 'output', 'pitch', 'jog', 'nudge-', 'nudge+', 'keylock', 'range', 'preview'],
     6: ['loop', 'loophalf', 'loopdouble', 'loopin', 'loopout', 'pad2', 'pad8', 'page-beatjump', 'page-looproll', 'page-savedloops', 'quantize', 'stop', 'padpage'],
     7: ['fx-echo', 'fx-reverb', 'fx-flanger', 'fx-cut', 'fxamount', 'fxlength', 'echoout', 'backspin', 'brake'], 8: ['page-stems', 'page-stemsfx', 'page-slicer', 'page-sampler'],
-    9: ['vinyl', 'curve', 'slip'], 10: ['list-add', 'filter-add', 'energy'], 11: ['page-custom'], 12: ['record', 'sandbox', 'mic'],
+    9: ['vinyl', 'curve', 'slip'], 10: ['list-add', 'filter-add', 'energy'], 11: ['page-custom', 'keys-open', 'midi-open'], 12: ['record', 'sandbox', 'mic', 'limiter', 'plan-open'],
   };
   await reset(page);
   for (let level = 1; level <= 12; level++) {
@@ -62,9 +63,7 @@ test('C3 every control appears at exactly the level listed', async () => {
 
 test('C1 every button works by mouse and by keyboard', async () => {
   const { page } = run;
-  // These live on another pad page or are tested with their own feature.
-  const skip = (id: string): boolean => id.includes('.stem-') || id === 'record' || id === 'mic';
-  for (const { id, kind } of (await controls(page)).filter((c) => (c.kind === 'button' || c.kind === 'hold') && !skip(c.id))) {
+  for (const { id, kind } of (await controls(page)).filter((c) => (c.kind === 'button' || c.kind === 'hold') && !IN_EDITORS.test(c.id))) {
     for (const way of ['mouse', 'keyboard'] as const) {
       await reset(page);
       // Halfway through a song, so that everything has something to act on.

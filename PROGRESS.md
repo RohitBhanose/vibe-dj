@@ -16,9 +16,11 @@
 - Phase 5: real app from first launch to the end of level 1 with mouse and keyboard, and a short gig that is recorded, replayed and lights the next venue
 - Phase 6: levels 4 to 6 (`mixer.ts`, `ears.ts`, `loops.ts`), Gig 2, chaos mode in free play, good and bad bots for all of it
 - Phase 7: levels 7 to 9 (`club.ts`, `parts.ts`, `scratch.ts`, shared moves in `moves.ts`), Gig 3, scratching passed with a real mouse and N
+- Phase 8: levels 10 to 12 (`prep.ts`, `yours.ts`, `saves.ts`), Gig 4 with faults, good and bad bots for all of it
+- Phase 8: editors for beatgrid, custom pads, keys, MIDI and the plan of a night, each button pressed by mouse and keyboard in the real app (`07-editors`)
 
 ## Next
-- Phase 8: levels 10 to 12, Gig 4, settings, help, key and pad editors, graduation
+- Phase 8: settings, help, graduation and the "Moving to VirtualDJ" page
 - Phase 9: screenshots, endurance, installer, README, play through
 
 ## Known bugs

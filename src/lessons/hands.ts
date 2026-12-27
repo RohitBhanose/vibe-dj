@@ -164,8 +164,9 @@ export class Hands {
   *glide(id: string, to: number, deck: DeckId, beats: number): Script { yield* this.move(id, to, (beats * 60) / this.engine.bpm(deck)!); }
 
   /** Pick a song in the list and put it on a deck. */
-  *load(deck: DeckId, slug: string): Script {
-    const id = practiceId(slug);
+  *load(deck: DeckId, slug: string): Script { yield* this.loadId(deck, practiceId(slug)); }
+
+  *loadId(deck: DeckId, id: string): Script {
     this.at = 'tracks';
     yield* this.wait_(this.manner.reach);
     this.s.desk.browse({ selected: id, search: '', list: null });

@@ -20,7 +20,7 @@ function moveThroughBrowser(e: KeyboardEvent): boolean {
 export function listen(app: App): () => void {
   const { desk } = app;
   const down = (e: KeyboardEvent): void => {
-    if (app.capture) { if (app.capture(e)) { e.preventDefault(); e.stopPropagation(); } return; }
+    if (desk.learning !== null && desk.takeKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     // Alt alone would move the focus to a menu, and Alt with an arrow would leave the page.
     if (e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'F10') { e.preventDefault(); return; }
     if (!app.deskOpen) { if (e.altKey) e.preventDefault(); return; }

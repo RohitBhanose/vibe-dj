@@ -61,6 +61,7 @@ export function Mixer(): ReactNode {
           <Knob id="preview" />
           <div className="mixer-switches">
             <On gear="output"><Press id="output" lit={false}>{OUTPUT_NAMES[engine.output]}</Press></On>
+            <On gear="limiter"><Press id="limiter" className="switch">Limiter</Press></On>
             <On gear="quantize"><Press id="quantize" className="switch">Quantize</Press></On>
           </div>
         </div>

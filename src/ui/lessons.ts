@@ -71,6 +71,7 @@ export class Lessons {
     this.opened = null;
     this.phase = demo ? 'demo' : 'running';
     const stage = new Stage(app.booth, drill, this.stars);
+    stage.showing = demo;
     this.stage = stage;
     stage.subscribe(() => { app.changed(); app.desk.changed(); });
     app.onTap = (stamp) => stage.tap(app.heardAt(stamp));

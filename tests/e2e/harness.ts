@@ -16,6 +16,8 @@ export interface LaunchOptions {
   /** Start with the practice tracks already prepared, as on every start but the first. Default true. */
   seeded?: boolean;
   size?: [number, number];
+  /** Extra switches for Chromium, such as a pretend microphone. */
+  args?: string[];
   /** Where to begin. The full desk by default, reached with its button on the map. */
   at?: 'desk' | 'map';
 }
@@ -26,6 +28,9 @@ export async function openDesk(page: Page): Promise<void> {
   await page.waitForSelector('main.desk');
 }
 
+/** Buttons that only exist while an editor is open. `07-editors` presses each of them, and checks that it left none out. */
+export const IN_EDITORS = /^(grid|pad|plan)-(?!open$)|^(grid-open|record|mic)$/;
+
 /** Launch the built app with its data kept inside the project. */
 export async function launch(options: LaunchOptions = {}): Promise<Running> {
   mkdirSync(join(ROOT, '.tmp/data'), { recursive: true });
@@ -33,7 +38,7 @@ export async function launch(options: LaunchOptions = {}): Promise<Running> {
   if (!options.dataDir && (options.seeded ?? true) && !options.page && existsSync(SEED)) cpSync(SEED, dataDir, { recursive: true });
   const [width, height] = options.size ?? [1536, 816];
   const app = await _electron.launch({
-    args: [ROOT],
+    args: [...options.args ?? [], ROOT],
     env: { ...(process.env as Record<string, string>), VIBE_DJ_DATA: dataDir, VIBE_DJ_PAGE: options.page ?? 'index.html', VIBE_DJ_TEST: '1', VIBE_DJ_SIZE: `${width}x${height}`, ...options.env },
   });
   const page = await app.firstWindow();

@@ -1,3 +1,4 @@
+import { clamp } from '@/shared/music';
 import type { AudioPart } from '@/shared/types';
 import { Fft } from './fft';
 
@@ -82,8 +83,10 @@ export function roughSplit(left: Float32Array, right: Float32Array, sampleRate: 
       n = 0;
       for (let d = -BAND_SPAN; d <= BAND_SPAN; d++) { const b = k + d; if (b >= 0 && b < bins) sorter[n++] = now[b]!; }
       const sudden = median(sorter, n);
-      const hit = (sudden * sudden) / (sudden * sudden + steady * steady + 1e-12);
       const f = k * hz;
+      // A kick is as narrow in pitch as a bass note. What gives it away is that it is gone again a moment later.
+      const burst = f < 240 ? clamp((now[k]! / (steady + 1e-9) - 1.6) / 1.6, 0, 1) : 0;
+      const hit = Math.max((sudden * sudden) / (sudden * sudden + steady * steady + 1e-12), burst);
       const centre = now[k]! / (now[k]! + 1.6 * sides[k]! + 1e-9);
       const low = f < 130 ? 1 : f < 220 ? (220 - f) / 90 : 0;
       const voiceRange = f < 160 ? 0 : f < 260 ? (f - 160) / 100 : f < 7500 ? 1 : f < 10000 ? (10000 - f) / 2500 : 0;

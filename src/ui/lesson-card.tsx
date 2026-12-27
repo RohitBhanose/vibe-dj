@@ -16,6 +16,9 @@ const HELP: Record<StarLevel, string> = { 1: 'With help: the controls you need g
 
 /** The controls of the current step glow. One rule in a style sheet reaches every control on the desk. */
 export function Glow({ ids }: { ids: string[] }): ReactNode {
+  const first = ids[0];
+  // In a long editor the control he needs may be below the edge.
+  useEffect(() => { if (first) document.querySelector(`.editor [data-control="${CSS.escape(first)}"]`)?.scrollIntoView({ block: 'nearest' }); }, [first]);
   if (ids.length === 0) return null;
   const at = ids.map((id) => `[data-control="${CSS.escape(id)}"]`).join(',');
   return <style>{`:is(${at}):not(#x){outline:2px solid var(--game);outline-offset:2px;animation:glow 1.4s ease-in-out infinite}`}</style>;
@@ -129,7 +132,7 @@ export function LessonCard(): ReactNode {
       {stage.gauge && stars === 1 && <GaugeView gauge={stage.gauge} />}
       <footer>
         {stage.goal > 1 && <span className="lamps" role="img" aria-label={`${stage.count} of ${stage.goal} done`}>{Array.from({ length: stage.goal }, (_, i) => <i key={i} className={i < stage.count ? 'on' : ''} />)}</span>}
-        <span className="slips">{stage.misses === 0 ? `${stage.allowed} ${stage.allowed === 1 ? 'slip' : 'slips'} allowed` : `Slips: ${stage.misses} of ${stage.allowed}`}</span>
+        {Number.isFinite(stage.allowed) && <span className="slips">{stage.misses === 0 ? `${stage.allowed} ${stage.allowed === 1 ? 'slip' : 'slips'} allowed` : `Slips: ${stage.misses} of ${stage.allowed}`}</span>}
       </footer>
       {stage.ready && (stars === 1 || demo) && <Glow ids={typeof step.on === 'function' ? step.on(stage) : step.on ?? []} />}
     </section>
@@ -155,11 +158,14 @@ export function GhostHand(): ReactNode {
   const app = useApp();
   const hand = useRef<SVGSVGElement>(null);
   const place = useRef<{ x: number; y: number } | null>(null);
+  const seen = useRef<string | null>(null);
   useFrame(() => {
     const el = hand.current;
     const { hands } = app.lessons;
     if (!el) return;
     const target = hands?.at ? document.querySelector<HTMLElement>(`[data-control="${CSS.escape(hands.at)}"]`) : null;
+    if (target?.closest('.editor') && seen.current !== hands!.at) target.scrollIntoView({ block: 'nearest' });
+    seen.current = hands?.at ?? null;
     if (!target) { el.style.opacity = '0'; place.current = null; return; }
     const cap = target.querySelector('i');
     const box = (cap && target.classList.contains('fader-track') ? cap : target).getBoundingClientRect();

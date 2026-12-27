@@ -21,7 +21,7 @@ export class StemQueue {
   has(id: string): boolean { return this.jobs.some((j) => j.id === id && j.state !== 'failed'); }
 
   add(ids: string[]): number {
-    const fresh = ids.flatMap((id) => {
+    const fresh = [...new Set(ids)].flatMap((id) => {
       const track = this.library.get(id);
       return track && !track.source.startsWith('practice:') && !this.loader.stems.ready[id] && !this.has(id) ? [track] : [];
     });

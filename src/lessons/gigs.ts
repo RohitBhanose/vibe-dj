@@ -3,6 +3,7 @@ import { Coach, SKILL_NAMES, TECHNIQUE_NAMES } from '@/judge/coach';
 import { GIG } from '@/shared/tuning';
 import type { Gear } from '@/desk/gear';
 import type { Skill, Technique } from '@/shared/types';
+import { Chaos } from './chaos';
 import { Scene, skillsAt, type Booth } from './scene';
 
 export interface RuleState { ok: boolean; now: string }
@@ -24,6 +25,8 @@ export interface Gig {
   minutes: number;
   brief: string;
   hide?: Gear[];
+  /** Things go wrong during this night. */
+  faults?: boolean;
   rules: Rule[];
 }
 
@@ -63,6 +66,25 @@ const mashups = (atLeast: number): Rule => ({
   state: ({ log }) => ({ ok: log.mashups >= atLeast, now: log.mashups === 0 ? 'Not yet' : String(log.mashups) }),
   missed: () => 'Nobody heard a mashup tonight. Lay the voice of one song over the beat of the other for four bars, with the Stems pads.',
 });
+const clips = (most: number): Rule => ({
+  code: 'too loud', text: `Clipping ${most} times at most`,
+  state: ({ log }) => ({ ok: log.bursts <= most, now: log.bursts === 0 ? 'Never' : String(log.bursts) }),
+  missed: ({ log }) => `The sound broke up ${log.bursts} times. Keep the master meter out of the red while both songs play: less Gain, or one bassline at a time.`,
+});
+const byHand = (part: number): Rule => ({
+  code: 'too much Sync', text: part === 0.5 ? 'Half of the mixes without Sync' : `${Math.round(part * 100)}% of the mixes without Sync`,
+  state: ({ log }) => {
+    const all = log.transitions.length;
+    const own = log.transitions.filter((t) => !t.sync).length;
+    return { ok: all > 0 && own >= all * part, now: all === 0 ? 'No mix yet' : `${own} of ${all}` };
+  },
+  missed: ({ log }) => `Sync did ${log.transitions.filter((t) => t.sync).length} of your ${log.transitions.length} mixes. Tonight at least half of them are yours alone.`,
+});
+const faults = (atLeast: number): Rule => ({
+  code: 'faults not saved', text: `Survive ${atLeast} surprises`,
+  state: ({ chaos }) => ({ ok: (chaos?.saved ?? 0) >= atLeast, now: `${chaos?.saved ?? 0} of ${atLeast}` }),
+  missed: ({ chaos }) => `You put ${chaos?.saved === 1 ? 'one fault' : `${chaos?.saved ?? 0} faults`} right, and tonight asks for ${atLeast}. When something sounds wrong, look for what has moved.`,
+});
 const SKILL_ADVICE: Record<Skill, string> = {
   beatmatch: 'Line the kicks up in your left ear before the room hears them.', tempo: 'Take longer over the tempo slider before you start the blend.',
   phrasing: 'Start new songs when a phrase begins.', bass: 'One bassline at a time.', loudness: 'Set Gain while only you can hear the song.', flow: 'Keep the music going.',
@@ -84,13 +106,20 @@ export const GIGS: Gig[] = [
     brief: 'Concrete, one red lamp, and people who came for the music. Thirty minutes, and they want to hear more than one trick.',
     rules: [songs(8), techniques(4), mashups(1), average(65)],
   },
+  {
+    id: 'gig-4', stage: 4, level: 12, title: 'Headliner', minutes: 60, faults: true,
+    brief: 'Your name is the biggest on the poster. One hour, recorded from the first beat, and not everything will go to plan.',
+    rules: [songs(10), gaps(0), clips(3), byHand(0.5), techniques(6), faults(3)],
+  },
 ];
-export const gigRules = { songs, gaps, average, skill, techniques, mashups };
+export const gigRules = { songs, gaps, average, skill, techniques, mashups, clips, byHand, faults };
 
 /** A night in front of people: he plays what he likes for a fixed time, then the rules are read. */
 export class GigRun extends Scene {
   readonly log: MixLog;
   readonly minutes: number;
+  /** What goes wrong tonight, on the nights when something does. */
+  chaos: Chaos | null = null;
   private readonly coach = new Coach();
 
   constructor(booth: Booth, readonly gig: Gig, options: { random?: () => number; minutes?: number } = {}) {
@@ -108,12 +137,21 @@ export class GigRun extends Scene {
     judge.reset();
     judge.skills = skillsAt(gig.level);
     this.offs.push(judge.on('gap', ({ seconds }) => this.say(`${seconds.toFixed(1)} seconds of silence. Some people left the floor.`, 'warn')));
+    if (gig.faults) {
+      const mark = (kind: 'good' | 'bad' | 'info', title: string, detail: string): void => { this.log.moments.push({ time: engine.now(), kind, title, detail }); };
+      this.chaos = new Chaos(this.booth, {
+        strike: (f) => mark('info', 'Fault', f.what),
+        hint: (f) => this.say(f.what, 'warn'),
+        saved: (f, seconds) => { this.say(`Saved after ${Math.max(1, Math.round(seconds))} seconds. The floor noticed nothing.`, 'good'); mark('good', 'Saved', f.what); },
+        lost: (f) => { this.say(`${f.what} The sound engineer has put it right.`, 'warn'); mark('bad', 'Fault not found', f.what); },
+      }, this.random, GIG.faultPause);
+    }
     this.ready = true;
     this.say('Load your first song on deck 1. The night starts with the first beat.');
     return Promise.resolve();
   }
 
-  override end(): void { super.end(); this.log.end(); }
+  override end(): void { super.end(); this.chaos?.end(); this.log.end(); }
 
   /** Seconds since the first beat. */
   get elapsed(): number { return this.log.startedAt === null ? 0 : this.engine.now() - this.log.startedAt; }
@@ -123,6 +161,7 @@ export class GigRun extends Scene {
     if (!this.ready || this.over || this.result) return;
     this.log.tick();
     if (this.log.startedAt === null) return;
+    this.chaos?.tick();
     if (this.judge.silence() >= GIG.emptySeconds) {
       this.log.gaps.push({ from: this.engine.now() - this.judge.silence(), seconds: this.judge.silence() });
       this.finish({ passed: false, code: 'empty floor', text: 'Half a minute without music, and the room went home. Keep the next song loaded, always.' });

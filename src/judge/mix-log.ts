@@ -47,6 +47,10 @@ export class MixLog {
     ];
   }
 
+  /** Clips come in bursts. One burst is one mistake, and one that goes on and on is counted again. */
+  private get burstStarts(): number[] { const starts: number[] = []; for (const c of this.clips) if (c - (starts[starts.length - 1] ?? -99) > MIX.clipBurst) starts.push(c); return starts; }
+  get bursts(): number { return this.burstStarts.length; }
+
   end(): void { for (const off of this.offs.splice(0)) off(); }
 
   private note(t: Transition): void {
@@ -116,9 +120,7 @@ export class MixLog {
       ...this.gaps.map((g): Moment => ({ time: at(g.from), kind: 'bad', title: `Silence, ${g.seconds.toFixed(1)} s`, detail: `The room heard nothing for ${g.seconds.toFixed(1)} seconds.` })),
       ...this.moments.map((m) => ({ ...m, time: at(m.time) })),
     ];
-    // Clips come in bursts. One mark per burst is enough.
-    let lastClip = -99;
-    for (const c of this.clips) { if (c - lastClip > 8) moments.push({ time: at(c), kind: 'bad', title: 'Clipping', detail: 'The sum of both decks was too loud and distorted. Turn down Gain or Master.' }); lastClip = c; }
+    for (const c of this.burstStarts) moments.push({ time: at(c), kind: 'bad', title: 'Clipping', detail: 'The sum of both decks was too loud and distorted. Turn down Gain or Master.' });
     const bpms = this.spans.map((s) => s.bpm).filter((b) => b > 0);
     const bpm = bpms.length > 0 ? bpms.reduce((a, b) => a + b, 0) / bpms.length : 120;
     return { spans: this.spans.map((s) => ({ ...s, from: at(s.from), to: at(s.to) })), moments: moments.sort((a, b) => a.time - b.time), transitions, barSeconds: 240 / bpm };

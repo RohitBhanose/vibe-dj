@@ -5,7 +5,8 @@ import type { Track, Waveform } from '@/shared/types';
 import { matches, parseRule } from './rules';
 import type { Loader } from './loader';
 
-export type SortKey = 'title' | 'artist' | 'bpm' | 'key' | 'duration' | 'genre' | 'energy' | 'addedAt';
+/** 'order' is the order the DJ gave a list. */
+export type SortKey = 'order' | 'title' | 'artist' | 'bpm' | 'key' | 'duration' | 'genre' | 'energy' | 'addedAt';
 export interface Busy { done: number; total: number; label: string }
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -81,6 +82,7 @@ export class Library {
     else found = [...this.tracks.values()];
     const words = fold(search).split(/\s+/).filter(Boolean);
     if (words.length > 0) found = found.filter((t) => words.every((w) => this.index.get(t.id)!.includes(w) || String(Math.round(t.analysis?.grid.bpm ?? 0)) === w));
+    if (sort === 'order') return down ? found.reverse() : found;
     const value = (t: Track): string | number => (sort === 'bpm' ? t.analysis?.grid.bpm ?? 0
       : sort === 'key' ? Number.parseInt(t.analysis?.key ?? '99', 10) * 2 + (t.analysis?.key.endsWith('B') ? 1 : 0)
         : sort === 'energy' ? t.energy ?? 0 : sort === 'duration' || sort === 'addedAt' ? t[sort] : fold(t[sort]));

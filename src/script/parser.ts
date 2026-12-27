@@ -98,6 +98,7 @@ class Parser {
     if (!t) throw new ScriptError(deck ? `Say what deck ${deck} should do, for example: deck ${deck} play` : 'Write a command first, for example: play');
     if (t.kind !== 'word') throw new ScriptError(`A command starts with a word, not with "${t.text}". For example: loop 4`);
     this.at++;
+    if (t.text.toLowerCase() === 'while_pressed') throw new ScriptError('"while_pressed" goes after a command, for example: effect_active \'echo\' on while_pressed');
     const call: Call = { deck, verb: t.text.toLowerCase(), args: [], hold: false, compare: null };
     for (let a = this.peek(); a && a.kind !== 'sign'; a = this.peek()) {
       if (a.kind === 'word' && a.text.toLowerCase() === 'while_pressed') { this.at++; call.hold = true; continue; }

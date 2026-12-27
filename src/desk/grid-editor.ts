@@ -5,13 +5,17 @@ import type { Desk } from './desk';
 /** Repairs the beatgrid of the song on a deck: tempo, the one, small shifts and anchors for tempos that move. */
 export class GridEditor {
   metronome = false;
-  private taps: number[] = [];
+  taps: number[] = [];
   private lastClick = -Infinity;
 
   constructor(private readonly desk: Desk, readonly deck: DeckId) {}
 
   get grid(): Grid | null { return this.desk.engine.grid(this.deck); }
-  private here(): number { return this.desk.engine.position(this.deck); }
+  /** Where the needle is. While the song plays, he answers to what he heard, and that left the desk a moment ago. */
+  private here(): number {
+    const { engine } = this.desk;
+    return engine.position(this.deck) - (engine.decks[this.deck].playing ? this.desk.host.lag() * engine.rate(this.deck) : 0);
+  }
   private set(grid: Grid): void { this.lastClick = -Infinity; this.desk.setGrid(this.deck, grid); }
 
   halve(): void { if (this.grid && this.grid.bpm > 50) this.set(scaleGrid(this.grid, 0.5)); }

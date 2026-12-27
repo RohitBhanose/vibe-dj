@@ -1,10 +1,13 @@
 import type { Engine } from '@/audio/engine';
-import { DEFAULT_SETTINGS, type Settings } from '@/shared/model';
+import { DEFAULT_SETTINGS, type PadSetup, type Settings } from '@/shared/model';
 import { DECKS, other, type CrossfaderCurve, type DeckId, type Grid, type OutputMode, type Track, type TrackAudio } from '@/shared/types';
+import { actionName, comboName, keyMap, keyProblem, moveKey, resetKey, withoutKey, comboOf, type KeyLike } from '@/script/keys';
 import { Scripts, type Held } from '@/script/scripts';
 import { FULL_LEVEL, GEAR, type Gear } from './gear';
+import { GridEditor } from './grid-editor';
 import type { Library, SortKey } from './library';
 import { openPages, PAD_PAGES, padsOf, type PadPage } from './pads';
+import { addTo, moved, without, type Part, type Plan } from './plan';
 
 export type Tone = 'info' | 'warn' | 'good';
 export interface Notice { text: string; tone: Tone; at: number }
@@ -13,9 +16,19 @@ export interface Notice { text: string; tone: Tone; at: number }
 export interface Host {
   record(on: boolean): void;
   microphone(on: boolean): void;
-  editPad(index: number): void;
+  /** Keep the settings for the next time. */
+  save(settings: Settings): void;
+  /** Seconds between the audio clock and his ears. */
+  lag(): number;
 }
-const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, editPad: () => undefined };
+const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, save: () => undefined, lag: () => 0 };
+
+/** What stands in the place of the track list. */
+export type Panel = 'grid' | 'pad' | 'keys' | 'midi';
+export interface Draft extends PadSetup { index: number; problem: string | null }
+
+/** A name for a pad he did not name himself. */
+const shortName = (script: string): string => { const words = script.replace(/[%'"&]/g, ' ').replace(/_/g, ' ').split(/\s+/).filter(Boolean).slice(0, 3).join(' '); return words[0]!.toUpperCase() + words.slice(1); };
 
 export interface Source { load(track: Track): Promise<{ audio: TrackAudio }> }
 
@@ -48,6 +61,14 @@ export class Desk {
   settings: Settings;
   host: Host = NO_HOST;
   version = 0;
+
+  panel: Panel | null = null;
+  grid: GridEditor | null = null;
+  /** The custom pad he is writing. */
+  draft: Draft | null = null;
+  /** The command that waits for its new key. */
+  learning: string | null = null;
+  planOpen = false;
 
   /** Told about every pad, key and MIDI button that runs a command. */
   readonly uses = new Set<(source: string, script: string, deck: DeckId) => void>();
@@ -166,6 +187,8 @@ export class Desk {
     }
     engine.setCrossfader(0.5);
     engine.setQuantize(true);
+    this.closePanel();
+    this.planOpen = false;
     this.changed();
   }
 
@@ -205,7 +228,7 @@ export class Desk {
     if (index > 0 && !this.can('hotcues')) return;
     this.activeDeck = deck;
     const pad = padsOf(this, this.padPage[deck])[index]!;
-    if (!pad.script) { this.host.editPad(index); return; }
+    if (!pad.script) { this.editPad(index); return; }
     this.hold(`pad ${deck} ${index}`, pad.script, deck);
   }
 
@@ -214,8 +237,82 @@ export class Desk {
   padClear(deck: DeckId, index: number): void {
     const pad = padsOf(this, this.padPage[deck])[index]!;
     if (pad.clear) this.scripts.run(pad.clear, { deck });
-    else if (this.padPage[deck] === 'custom') this.host.editPad(index);
+    else if (this.padPage[deck] === 'custom') this.editPad(index);
   }
+
+  // ---- editors: beatgrid, custom pads, keys, plan
+
+  change(change: Partial<Settings>): void { this.settings = { ...this.settings, ...change }; this.host.save(this.settings); this.changed(); }
+
+  /** Open one of the editors in the place of the track list. The same button closes it. */
+  openPanel(panel: Panel): void { const open = this.panel === panel; this.closePanel(); if (!open) this.panel = panel; this.changed(); }
+  closePanel(): void { this.panel = null; this.grid = null; this.draft = null; this.learning = null; this.changed(); }
+
+  openGrid(deck: DeckId): void { this.closePanel(); this.panel = 'grid'; this.grid = new GridEditor(this, deck); this.changed(); }
+
+  /** He has listened to the beatgrid of this song and says it is right. */
+  checkGrid(deck: DeckId, on?: boolean): void {
+    const { track } = this.engine.decks[deck];
+    if (!track) return;
+    const gridChecked = on ?? !track.gridChecked;
+    if (this.fresh[deck]) track.gridChecked = gridChecked; else this.library.update(track.id, { gridChecked });
+    this.changed();
+  }
+
+  editPad(index: number): void {
+    if (!this.can('custom')) return;
+    const { label = '', script = '' } = this.settings.customPads[index] ?? {};
+    this.closePanel();
+    this.panel = 'pad';
+    this.draft = { index, label, script, problem: null };
+    this.changed();
+  }
+  write(change: Partial<PadSetup>): void { if (this.draft) { this.draft = { ...this.draft, ...change, problem: null }; this.changed(); } }
+  /** Keeps the pad. A command that is not right stays open, with the reason. */
+  savePad(): boolean {
+    const { draft } = this;
+    if (!draft) return false;
+    const script = draft.script.trim();
+    const problem = script ? Scripts.check(script) : 'Write a command first, for example: loop 4';
+    if (problem) { this.draft = { ...draft, problem }; this.changed(); return false; }
+    this.setPad(draft.index, { label: draft.label.trim() || shortName(script), script });
+    this.closePanel();
+    return true;
+  }
+  setPad(index: number, pad: PadSetup): void { this.change({ customPads: Array.from({ length: 8 }, (_, i) => (i === index ? pad : this.settings.customPads[i] ?? { label: '', script: '' })) }); }
+  emptyPad(): void { if (this.draft) { this.setPad(this.draft.index, { label: '', script: '' }); this.closePanel(); } }
+
+  /** The next key he presses belongs to this command. Null stops waiting. */
+  learn(script: string | null): void { this.learning = script; this.changed(); }
+  /** Takes a key press while a command waits for one. True when the press was used up here. */
+  takeKey(e: KeyLike): boolean {
+    const script = this.learning;
+    if (script === null) return false;
+    if (e.code === 'Escape' && !e.altKey && !e.ctrlKey) { this.learn(null); return true; }
+    const problem = keyProblem(e);
+    if (problem === '') return true;
+    if (problem) { this.tell(problem, 'warn'); return true; }
+    const combo = comboOf(e);
+    const { own, lost } = moveKey(this.settings.keys, script, combo);
+    this.learning = null;
+    this.change({ keys: own });
+    this.tell(`${comboName(combo)} is now ${actionName(script)}.${lost ? ` It used to be ${actionName(lost)}, which has no key any more.` : ''}`, lost ? 'warn' : 'good');
+    return true;
+  }
+  dropKey(script: string): void { this.learning = null; this.change({ keys: withoutKey(this.settings.keys, script) }); }
+  resetKey(script: string): void { this.learning = null; this.change({ keys: resetKey(this.settings.keys, script) }); }
+  /** What a combination does right now. */
+  keyScript(combo: string): string | undefined { return keyMap(this.settings.keys).get(combo); }
+
+  setPlan(plan: Plan): void { this.change({ plan }); }
+  planAdd(part: Part, id: string | null = this.browser.selected): void {
+    if (!id) { this.tell('Pick a song in the list first, then add it to the plan.', 'warn'); return; }
+    this.setPlan(addTo(this.settings.plan, part, id));
+  }
+  planDrop(id: string): void { this.setPlan(without(this.settings.plan, id)); }
+  planMove(id: string, by: 1 | -1): void { this.setPlan(moved(this.settings.plan, id, by)); }
+
+  setLimiter(on: boolean): void { this.engine.backend.limiter(on); this.change({ limiter: on }); }
 
   // ---- things that are held: pads, keys, MIDI buttons
 
@@ -244,12 +341,20 @@ export class Desk {
     this.changed();
   }
 
-  browse(change: Partial<Browser>): void { Object.assign(this.browser, change); this.changed(); }
+  browse(change: Partial<Browser>): void {
+    // A list opens in the order he gave it. Everything else is sorted by a column.
+    if (change.list !== undefined && change.list !== this.browser.list && !change.sort) {
+      const ordered = this.library.lists.find((l) => l.id === change.list)?.kind === 'list';
+      if (ordered || this.browser.sort === 'order') Object.assign(this.browser, { sort: ordered ? 'order' : 'title', down: false });
+    }
+    Object.assign(this.browser, change);
+    this.changed();
+  }
 
   // ---- whole desk
 
-  setCurve(curve: CrossfaderCurve): void { this.engine.setCurve(curve); this.settings = { ...this.settings, curve }; this.changed(); }
-  setOutput(output: OutputMode): void { this.engine.setOutput(output); this.settings = { ...this.settings, output }; this.changed(); }
+  setCurve(curve: CrossfaderCurve): void { this.engine.setCurve(curve); this.change({ curve }); }
+  setOutput(output: OutputMode): void { this.engine.setOutput(output); this.change({ output }); }
   toggleRecording(): void { this.recording = !this.recording; this.host.record(this.recording); this.changed(); }
   toggleMicrophone(): void { this.microphone = !this.microphone; this.host.microphone(this.microphone); this.changed(); }
 

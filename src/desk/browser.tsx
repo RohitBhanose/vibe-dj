@@ -4,8 +4,9 @@ import type { BeatsPerBar, Track } from '@/shared/types';
 import { useApp, useDesk, useLibrary } from '@/ui/app';
 import { useStems } from '@/ui/hooks';
 import type { SortKey } from './library';
+import { PlanPanel } from './editors';
 import { parseRule } from './rules';
-import { On } from './widgets';
+import { On, Press } from './widgets';
 
 const ROW = 30;
 
@@ -134,14 +135,14 @@ function Details({ track }: { track: Track }): ReactNode {
       </div>
       <div className="details-actions">
         {deck !== undefined
-          ? <button type="button" className="soft" data-control="grid-open" onClick={() => app.openGrid(deck)}>Edit beatgrid</button>
+          ? <button type="button" className="soft" data-control="grid-open" onClick={() => desk.openGrid(deck)}>Edit beatgrid</button>
           : <p className="quiet">Load it to edit its beatgrid.</p>}
         {desk.can('stems') && (ready
           ? <p className="quiet">{ready === 'true' ? 'Stems are built in.' : ready === 'rough' ? 'Stems ready, rough split.' : 'Stems ready.'}</p>
           : job ? <p className="quiet">{job.state === 'failed' ? job.note : `${job.state === 'working' ? `Making stems, ${Math.round(job.progress * 100)}%` : 'Waiting for stems'}. `}<button type="button" className="plain" onClick={() => stems.cancel(track.id)}>{job.state === 'failed' ? 'Dismiss' : 'Cancel'}</button></p>
             : <button type="button" className="soft" onClick={() => stems.add([track.id])}>Make stems</button>)}
         {library.lists.some((l) => l.kind === 'list') && (
-          <select aria-label="Add to list" value="" onChange={(e) => library.addToList(e.target.value, [track.id])}>
+          <select aria-label="Add to list" data-control="add-to-list" value="" onChange={(e) => library.addToList(e.target.value, [track.id])}>
             <option value="" disabled>Add to list</option>
             {library.lists.filter((l) => l.kind === 'list').map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
@@ -166,9 +167,9 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
     // The library changes in place, so its version stands for its content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [library, library.version, list, search, sort, down]);
-  const columns = COLUMNS.filter((c) => (c.key !== 'bpm' || desk.can('bpm')) && (c.key !== 'key' || desk.can('key')) && (c.key !== 'energy' || desk.can('tags')) && !(compact && c.key === 'genre'));
-  const track = selected ? library.get(selected) : undefined;
   const isList = library.lists.find((l) => l.id === list && l.kind === 'list');
+  const columns = [...(isList && !compact ? [{ key: 'order', name: 'No.', className: 'c-order', show: (t: Track) => isList.trackIds.indexOf(t.id) + 1 } satisfies Column] : []), ...COLUMNS.filter((c) => (c.key !== 'bpm' || desk.can('bpm')) && (c.key !== 'key' || desk.can('key')) && (c.key !== 'energy' || desk.can('tags')) && !(compact && c.key === 'genre'))];
+  const track = selected ? library.get(selected) : undefined;
 
   useEffect(() => {
     const el = box.current;
@@ -193,10 +194,10 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
   return (
     <section className={`browser ${compact ? 'compact' : ''}`} aria-label="Songs" data-control="tracks">
       {!compact && <Lists />}
-      <div className="songs">
+      <div className={`songs ${isList && !compact ? 'in-list' : ''}`}>
         <div className="song-tools">
           <input
-            id="search" type="search" placeholder="Search songs" aria-label="Search songs" value={search} onChange={(e) => desk.browse({ search: e.target.value })}
+            id="search" data-control="search" type="search" placeholder="Search songs" aria-label="Search songs" value={search} onChange={(e) => desk.browse({ search: e.target.value })}
             onKeyDown={(e) => {
               if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { if (e.altKey) return; e.preventDefault(); desk.scrollBrowser(e.code === 'ArrowDown' ? 1 : -1); } else if (e.code === 'Escape') { desk.browse({ search: '' }); e.currentTarget.blur(); }
             }}
@@ -205,11 +206,11 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
           {library.busy && <span className="count busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
           {waiting.length > 0 && <span className="count busy" role="status">{stems.paused ? 'Stems wait until the gig is over' : `Making stems: ${waiting.length} to go, ${Math.round((waiting.find((j) => j.state === 'working')?.progress ?? 0) * 100)}%`} <button type="button" className="plain" onClick={() => stems.cancelAll()}>Cancel</button></span>}
           {desk.can('stems') && !compact && waiting.length === 0 && rows.some((t) => !t.source.startsWith('practice:') && !app.loader.stems.ready[t.id]) && <button type="button" className="plain" onClick={() => stems.add(rows.map((t) => t.id))}>Make stems for this list</button>}
-          {!compact && <button type="button" className="soft" onClick={() => app.openImport()}>Add songs</button>}
+          {!compact && <span className="tools-end"><Press id="plan-open">Plan</Press><button type="button" className="soft" data-control="songs-add" onClick={() => app.openImport()}>Add songs</button></span>}
         </div>
         <div className="song-head" role="row">
           {columns.map((c) => (
-            <button key={c.key} type="button" className={`${c.className} ${sort === c.key ? 'on' : ''}`} onClick={() => desk.browse(sort === c.key ? { down: !down } : { sort: c.key, down: false })}>{c.name}{sort === c.key && <i className={down ? 'down' : 'up'} aria-hidden />}</button>
+            <button key={c.key} type="button" data-control={`sort-${c.key}`} className={`${c.className} ${sort === c.key ? 'on' : ''}`} onClick={() => desk.browse(sort === c.key ? { down: !down } : { sort: c.key, down: false })}>{c.name}{sort === c.key && <i className={down ? 'down' : 'up'} aria-hidden />}</button>
           ))}
           <span className="c-load" />
         </div>
@@ -240,7 +241,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
                 ))}
                 <span className="c-load">
                   {([0, 1] as const).map((d) => <button key={d} type="button" tabIndex={t.id === selected ? 0 : -1} className={`deck-${d + 1}`} aria-label={`Load ${t.title} on deck ${d + 1}`} title={`Load on deck ${d + 1}`} onClick={(e) => { e.stopPropagation(); desk.browse({ selected: t.id }); void desk.load(d, t.id); }}>{d + 1}</button>)}
-                  {isList && t.id === selected && !compact && (
+                  {isList && t.id === selected && !compact && sort === 'order' && !down && search === '' && (
                     <>
                       <button type="button" aria-label="Move up" title="Move up" onClick={(e) => { e.stopPropagation(); library.moveInList(isList.id, t.id, -1); }}>↑</button>
                       <button type="button" aria-label="Move down" title="Move down" onClick={(e) => { e.stopPropagation(); library.moveInList(isList.id, t.id, 1); }}>↓</button>
@@ -253,7 +254,8 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
           {rows.length === 0 && <p className="empty">{search ? `Nothing matches "${search}".` : list && isList ? 'This list is empty. Drag songs onto its name, or use Add to list in the details.' : 'No songs here yet.'}</p>}
         </div>
       </div>
-      {!compact && <On gear="details">{track ? <Details key={track.id} track={track} /> : <aside className="details"><p className="quiet">Click a song to see its details.</p></aside>}</On>}
+      {!compact && desk.planOpen && desk.can('plan') && <PlanPanel />}
+      {!compact && !(desk.planOpen && desk.can('plan')) && <On gear="details">{track ? <Details key={track.id} track={track} /> : <aside className="details"><p className="quiet">Click a song to see its details.</p></aside>}</On>}
     </section>
   );
 }

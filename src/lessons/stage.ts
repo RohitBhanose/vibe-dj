@@ -18,6 +18,8 @@ export class Stage extends Scene {
   focus: DeckId | null = null;
   /** A practice song never runs out while he is still working, unless running out is the point. */
   endless = true;
+  /** The hands are playing it for him. What they change is put back at the end. */
+  showing = false;
   private handlers: Play = {};
   private timers: { at: number; run: () => void }[] = [];
 

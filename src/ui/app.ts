@@ -7,7 +7,6 @@ import { Desk } from '@/desk/desk';
 import { Library } from '@/desk/library';
 import { frames } from '@/desk/frame';
 import { FULL_LEVEL } from '@/desk/gear';
-import { GridEditor } from '@/desk/grid-editor';
 import { Loader } from '@/desk/loader';
 import { StemQueue } from '@/desk/stem-queue';
 import { Coach } from '@/judge/coach';
@@ -18,9 +17,10 @@ import { deskLevel, gigPassed } from '@/lessons/curriculum';
 import { skillsAt, type Booth } from '@/lessons/scene';
 import { makeSample } from '@/pack/samples';
 import type { BootData, Progress, Recording, Settings, VibeBridge } from '@/shared/model';
-import { DECKS, type DeckId, type Waveform } from '@/shared/types';
+import { DECKS, type Waveform } from '@/shared/types';
 import { Outputs } from './outputs';
 import { Lessons } from './lessons';
+import { MidiLink } from './midi-link';
 import { Recorder } from './recorder';
 
 declare global { interface Window { vibe: VibeBridge } }
@@ -43,15 +43,12 @@ export class App {
   readonly stems: StemQueue;
   readonly recorder: Recorder;
   readonly outputs: Outputs;
-  grid: GridEditor | null = null;
+  readonly midi: MidiLink;
   importing = false;
-  editingPad: number | null = null;
   /** Keyboard shortcuts only act while the desk is on screen. */
   deskOpen = true;
   /** Set while Space taps along, with the time of the key event. */
   onTap: ((timeStamp: number) => void) | null = null;
-  /** Takes every key first, for learning a new shortcut. */
-  capture: ((event: KeyboardEvent) => boolean) | null = null;
   private mic: MediaStream | null = null;
   readonly frames = frames;
   view: View = { name: 'home' };
@@ -78,10 +75,13 @@ export class App {
     this.stems = new StemQueue(library, loader, desk, { cancel: () => bridge.call('cancelSeparation'), pause: (on) => bridge.call('pauseSeparation', on) });
     this.recorder = new Recorder(bridge, graph);
     this.outputs = new Outputs(ctx, graph);
+    this.midi = new MidiLink(this.controls, desk);
+    // A controller he has taught before works from the first second. Nobody else is asked for anything.
+    if (desk.settings.midi.length > 0) void this.midi.connect();
     this.judge = new Judge(engine);
     this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
     this.lessons = new Lessons(this);
-    desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, editPad: (index) => { this.editingPad = index; this.changed(); } };
+    desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, save: (settings) => this.keep(settings), lag: () => this.latency };
     engine.on('meter', (reading) => { this.meter = reading; });
     engine.on('load', ({ deck, track }) => {
       this.waves[deck] = null;
@@ -118,7 +118,8 @@ export class App {
     this.judge.tick();
     this.lessons.tick();
     if (this.view.name === 'desk') { this.mix?.tick(); this.chaos?.tick(); }
-    this.grid?.tick();
+    this.desk.grid?.tick();
+    this.keepLevels();
     if (this.freeUntil !== null && this.engine.now() >= this.freeUntil && !this.judge.running) { this.freeUntil = null; void this.leaveDesk().then(() => this.lessons.nextStep()); }
     for (const tick of this.ticks) tick();
   }
@@ -129,11 +130,35 @@ export class App {
   get settings(): Settings { return this.desk.settings; }
 
   async saveSettings(change: Partial<Settings>): Promise<void> {
-    this.desk.settings = { ...this.desk.settings, ...change };
-    this.desk.changed();
+    if (change.output) this.engine.setOutput(change.output);
+    if (change.curve) this.engine.setCurve(change.curve);
+    if (change.limiter !== undefined) this.graph.limiter(change.limiter);
+    this.desk.change(change);
     this.changed();
-    await this.bridge.call('saveSettings', this.desk.settings);
+    await this.keeping;
+    if (change.samples) await this.loadSamples();
   }
+
+  private keeping: Promise<unknown> = Promise.resolve();
+  private routed = '';
+  /** Every change of the settings ends up here, also those made with a button on the desk. */
+  private keep(settings: Settings): void {
+    this.keeping = this.bridge.call('saveSettings', settings);
+    const route = `${settings.output} ${settings.mainDevice} ${settings.previewDevice}`;
+    if (route === this.routed) return;
+    this.routed = route;
+    void this.outputs.apply(settings).then((problem) => { if (problem) this.desk.tell(problem, 'warn'); this.changed(); });
+  }
+
+  /** Master and Preview stand where he left them, also tomorrow. Written once they have been still for a second. */
+  private keepLevels(): void {
+    const { engine, settings } = this;
+    const [masterLevel, previewLevel] = [engine.master, engine.previewLevel];
+    if (this.chaos?.current || this.lessons.scene || (masterLevel === settings.masterLevel && previewLevel === settings.previewLevel)) { this.levelsAt = null; return; }
+    if (this.levelsAt?.[0] !== masterLevel || this.levelsAt[1] !== previewLevel) { this.levelsAt = [masterLevel, previewLevel, engine.now()]; return; }
+    if (engine.now() - this.levelsAt[2] > 1) { this.levelsAt = null; this.desk.change({ masterLevel, previewLevel }); }
+  }
+  private levelsAt: [number, number, number] | null = null;
 
   saveProgress(progress: Progress): void {
     this.progress = progress;
@@ -195,7 +220,7 @@ export class App {
   async leaveDesk(): Promise<Recording | null> {
     this.freeUntil = null;
     this.setChaos(false);
-    this.closeGrid();
+    this.desk.closePanel();
     return this.endMix();
   }
 
@@ -203,6 +228,7 @@ export class App {
     const saved = this.view.name === 'desk' ? await this.leaveDesk() : null;
     if (this.view.name === 'gig') await this.endMix(false);
     this.desk.recording = false;
+    if (this.desk.microphone) this.desk.toggleMicrophone();
     this.lessons.leave();
     this.show(saved ? { name: 'replay', id: saved.id } : { name: 'home' });
     this.fadeOut();
@@ -276,8 +302,6 @@ export class App {
     this.changed();
   }
 
-  openGrid(deck: DeckId): void { this.grid = new GridEditor(this.desk, deck); this.changed(); }
-  closeGrid(): void { this.grid = null; this.changed(); }
   openImport(open = true): void { this.importing = open; this.changed(); }
 
   /** Files or folders he picked or dropped. */

@@ -1,3 +1,4 @@
+import { EMPTY_PLAN, type Plan } from '@/desk/plan';
 import type { CrossfaderCurve, OutputMode, Skill, Stars, StemName, StemQuality, Technique, Track, Waveform } from './types';
 
 /** A list he fills by hand, or a filter folder that fills itself from a rule. */
@@ -25,13 +26,13 @@ export interface Settings {
   /** Median tap offset in ms per output device. */
   latency: Record<string, number>;
   samples: (string | null)[];
-  seen: string[];
-  playerName: string;
+  /** The songs of his next night, in order. */
+  plan: Plan;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   output: 'split', mainDevice: '', previewDevice: '', curve: 'smooth', limiter: false, openAll: false, masterLevel: 0.5, previewLevel: 0.8,
-  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), seen: [], playerName: '',
+  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN,
 };
 
 export interface DrillRecord { stars: Stars; tries: number; lastPlayed: number }

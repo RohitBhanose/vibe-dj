@@ -8,10 +8,13 @@ import { EARS } from './ears';
 import { LOOPS } from './loops';
 import { MIXER } from './mixer';
 import { PARTS } from './parts';
+import { PREP_DRILLS } from './prep';
+import { SAVES_DRILLS } from './saves';
 import { SCRATCH } from './scratch';
 import type { Drill } from './types';
+import { YOURS } from './yours';
 
-export const DRILLS: Drill[] = [...BEDROOM, ...MIXER, ...EARS, ...LOOPS, ...CLUB, ...PARTS, ...SCRATCH];
+export const DRILLS: Drill[] = [...BEDROOM, ...MIXER, ...EARS, ...LOOPS, ...CLUB, ...PARTS, ...SCRATCH, ...PREP_DRILLS, ...YOURS, ...SAVES_DRILLS];
 export { GIGS };
 
 export interface LevelInfo { n: number; title: string; line: string; note?: string }

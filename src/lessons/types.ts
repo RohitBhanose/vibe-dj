@@ -43,6 +43,8 @@ export interface Drill {
   technique?: boolean;
   /** Not needed to complete the level. */
   optional?: boolean;
+  /** It is about the songs: lists and details stand beside the track list. */
+  library?: boolean;
   hide?(stars: StarLevel): Gear[];
   play(s: Stage): Promise<Play>;
   /** Plays the drill with the real controls. It is what "Watch me" shows and what the good bot does. */

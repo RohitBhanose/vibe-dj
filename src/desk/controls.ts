@@ -1,8 +1,10 @@
 import { KNOBS, type Knob } from '@/audio/engine';
 import { clamp } from '@/shared/music';
-import { DECKS, EFFECTS, STEMS, type DeckId } from '@/shared/types';
+import { DECKS, EFFECTS, type DeckId } from '@/shared/types';
 import type { Desk } from './desk';
 import type { Gear } from './gear';
+import type { GridEditor } from './grid-editor';
+import { PART_NAMES, PARTS } from './plan';
 
 /**
  * One entry for everything he can touch on the desk. The screen, MIDI hardware, ghost hands and bots
@@ -90,7 +92,6 @@ export class Controls {
 
       for (let i = 0; i < 8; i++) hold(`pad${i + 1}`, i === 0 ? 'hotcue' : 'hotcues', `Pad ${i + 1}`, () => desk.padDown(deck, i), () => desk.padUp(deck, i));
       button('padpage', 'hotcues', 'Next pad page', () => desk.nextPadPage(deck));
-      for (const stem of STEMS) button(`stem-${stem}`, 'stems', `Mute ${stem}`, () => engine.setStem(deck, stem, !state().stems[stem]), () => !state().stems[stem]);
     }
     const shared = (id: string, gear: Gear, label: string, get: () => number, set: (v: number) => void, rest: number): void =>
       this.add({ ...blank, id, deck: null, gear, label, kind: 'slide', get, set, rest, step: 0.02 });
@@ -106,6 +107,32 @@ export class Controls {
     press('record', 'record', 'Record', () => desk.toggleRecording(), () => desk.recording);
     press('sandbox', 'sandbox', 'Sandbox', () => desk.toggleSandbox(), () => engine.sandbox !== null);
     press('mic', 'mic', 'Microphone', () => desk.toggleMicrophone(), () => desk.microphone);
+    press('limiter', 'limiter', 'Limiter', () => desk.setLimiter(!desk.settings.limiter), () => desk.settings.limiter);
+    const off = (): boolean => false;
+
+    press('grid-open', 'grid', 'Edit beatgrid', () => { const deck = DECKS.find((d) => engine.decks[d].track?.id === desk.browser.selected) ?? desk.activeDeck; desk.openGrid(deck); }, off);
+    const grid = (id: string, label: string, run: (g: GridEditor) => void, lit: () => boolean = off): void => press(`grid-${id}`, 'grid', label, () => { if (desk.grid) { run(desk.grid); desk.changed(); } }, lit);
+    grid('halve', 'Halve the tempo', (g) => g.halve());
+    grid('double', 'Double the tempo', (g) => g.double());
+    grid('tap', 'Tap the tempo', (g) => { g.tap(); });
+    grid('one', 'Beat 1 is here', (g) => g.oneIsHere());
+    grid('back5', 'Grid 5 ms earlier', (g) => g.shift(-5));
+    grid('back1', 'Grid 1 ms earlier', (g) => g.shift(-1));
+    grid('forward1', 'Grid 1 ms later', (g) => g.shift(1));
+    grid('forward5', 'Grid 5 ms later', (g) => g.shift(5));
+    grid('anchor', 'Pin this beat', (g) => g.anchorHere());
+    grid('clear', 'Remove the pins', (g) => g.clearAnchors());
+    grid('click', 'Click over the song', (g) => { g.metronome = !g.metronome; }, () => desk.grid?.metronome === true);
+    grid('checked', 'Mark as checked', (g) => desk.checkGrid(g.deck), () => desk.grid !== null && engine.decks[desk.grid.deck].track?.gridChecked === true);
+    grid('close', 'Close the beatgrid editor', () => desk.closePanel());
+
+    press('pad-save', 'custom', 'Save this pad', () => { desk.savePad(); }, off);
+    press('pad-empty', 'custom', 'Empty this pad', () => desk.emptyPad(), off);
+    press('pad-close', 'custom', 'Close the pad editor', () => desk.closePanel(), off);
+    press('keys-open', 'keys', 'Your keys', () => desk.openPanel('keys'), () => desk.panel === 'keys');
+    press('midi-open', 'midi', 'MIDI controller', () => desk.openPanel('midi'), () => desk.panel === 'midi');
+    press('plan-open', 'plan', 'Plan', () => { desk.planOpen = !desk.planOpen; desk.changed(); }, () => desk.planOpen);
+    for (const part of PARTS) press(`plan-${part}`, 'plan', `Add to ${PART_NAMES[part].name.toLowerCase()}`, () => desk.planAdd(part), off);
   }
 
   private add(control: Control): void { this.map.set(control.id, control); }

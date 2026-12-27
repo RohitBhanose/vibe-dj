@@ -8,7 +8,9 @@ export const AUDIO = {
   fadeInMs: 2,
   scratchSmoothMs: 4,
   stemSmoothMs: 10,
+  /** A backspin lasts two beats, within these limits. */
   backspinSeconds: 1.1,
+  backspinLongest: 1.5,
   backspinSpeed: 3.2,
   brakeSeconds: 0.9,
   keyLockBypass: 0.0004,
@@ -57,6 +59,8 @@ export const MIX = {
   trackSeconds: 20,
   mashupBeats: 16,
   mashupMs: 45,
+  /** Clips within this many seconds are one and the same mistake. */
+  clipBurst: 8,
 } as const;
 
 export const GIG = {
@@ -64,6 +68,25 @@ export const GIG = {
   emptySeconds: 30,
   /** A blend that is still running at closing time may finish. */
   overtimeSeconds: 60,
+  /** Seconds between two surprises in Gig 4. */
+  faultPause: [240, 480],
+} as const;
+
+export const PREP = {
+  /** How close a repaired beatgrid has to be. */
+  gridBpm: 0.3,
+  gridMs: 25,
+} as const;
+
+export const SAVES = {
+  /** 12.1: what is left of the song, and how much silence may follow it. */
+  secondsLeft: 10,
+  gapSeconds: 0.5,
+  /** 12.2: points for beatmatching in the dark. */
+  darkPoints: 60,
+  planSongs: 8,
+  /** 12.4: seconds of peace between two faults. */
+  faultPause: [5, 9],
 } as const;
 
 export const CHAOS = {

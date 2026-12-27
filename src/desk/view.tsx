@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import type { BeatsPerBar } from '@/shared/types';
 import { useApp, useDesk } from '@/ui/app';
 import { listen } from '@/ui/keyboard';
 import { TrackBrowser } from './browser';
 import { DeckPanel } from './deck';
 import { RhythmPainter } from './draw';
+import { EditorPanel } from './editors';
 import { fit, useFrame } from './frame';
 import { Meter, Mixer } from './mixer';
 import { Live, On, Press } from './widgets';
@@ -28,65 +28,23 @@ const clock = (): string => new Date().toLocaleTimeString('en-GB', { hour: '2-di
 function TopStrip({ name, onLeave, extra, children }: { name: string; onLeave: () => void; extra?: ReactNode; children?: ReactNode }): ReactNode {
   const app = useApp();
   const desk = useDesk();
+  const recorded = (): string => { const t = app.recorder.startedAt; const s = t === null ? 0 : Math.max(0, app.engine.now() - t); return `Recording ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
   return (
     <header className="strip">
       <button type="button" className="plain leave" onClick={onLeave}>Leave</button>
       <h1>{name}{extra}</h1>
       <div className="strip-middle">{children}</div>
       <div className="strip-tools">
+        <On gear="keys"><Press id="keys-open">Keys</Press></On>
+        <On gear="midi"><Press id="midi-open">MIDI</Press></On>
         <On gear="sandbox"><Press id="sandbox">Sandbox</Press></On>
         <On gear="mic"><Press id="mic">Microphone</Press></On>
-        <On gear="record"><Press id="record" className="record">{desk.recording ? <Live read={() => { const t = app.recorder.startedAt; const s = t === null ? 0 : Math.max(0, app.engine.now() - t); return `Recording ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }} /> : 'Record'}</Press></On>
+        {app.view.name === 'desk' && <On gear="record"><Press id="record" className="record">{desk.recording ? <Live read={recorded} /> : 'Record'}</Press></On>}
+        {app.view.name === 'gig' && app.recorder.running && <Live className="on-air" label="Every gig is recorded by itself" read={recorded} />}
         <On gear="master"><Meter channel={2} across /></On>
         <Live className="clock" label="Time of day" read={clock} />
       </div>
     </header>
-  );
-}
-
-export function GridPanel(): ReactNode {
-  const app = useApp();
-  const desk = useDesk();
-  const [taps, setTaps] = useState(0);
-  const editor = app.grid;
-  if (!editor) return null;
-  const { grid } = editor;
-  const { track } = desk.engine.decks[editor.deck];
-  const act = (run: () => void) => (): void => { run(); app.changed(); };
-  const button = (id: string, name: string, run: () => void, title?: string): ReactNode => <button type="button" className="soft" data-control={id} title={title} onClick={act(run)}>{name}</button>;
-  return (
-    <section className="grid-panel" aria-label="Beatgrid editor">
-      <header>
-        <h2>Beatgrid of {track?.title ?? `deck ${editor.deck + 1}`}</h2>
-        <button type="button" className="soft" onClick={() => app.closeGrid()}>Done</button>
-      </header>
-      {!track || !grid ? <p className="quiet">Load an analysed song on deck {editor.deck + 1} first.</p> : (
-        <div className="grid-tools">
-          <fieldset><legend>Tempo</legend>
-            <label className="bpm-field">BPM<input key={grid.bpm} type="number" step="0.01" min="40" max="240" defaultValue={grid.bpm.toFixed(2)} data-control="grid-bpm" onKeyDown={(e) => { if (e.code === 'Enter') { editor.setBpm(Number(e.currentTarget.value)); app.changed(); } }} onBlur={(e) => { if (Math.abs(Number(e.target.value) - grid.bpm) > 0.004) { editor.setBpm(Number(e.target.value)); app.changed(); } }} /></label>
-            {button('grid-halve', 'Halve', () => editor.halve())}{button('grid-double', 'Double', () => editor.double())}
-            {button('grid-tap', taps > 0 && taps < 4 ? `Tap ${4 - taps} more` : 'Tap tempo', () => setTaps(editor.tap()), 'Play the song and tap this on every beat')}
-          </fieldset>
-          <fieldset><legend>The one, the sam</legend>
-            {button('grid-one', 'Beat 1 is here', () => editor.oneIsHere(), 'Pause exactly on the first beat of a bar, then press this')}
-            {button('grid-back5', '−5 ms', () => editor.shift(-5))}{button('grid-back1', '−1 ms', () => editor.shift(-1))}
-            {button('grid-forward1', '+1 ms', () => editor.shift(1))}{button('grid-forward5', '+5 ms', () => editor.shift(5))}
-          </fieldset>
-          <fieldset><legend>Beats in a bar</legend>
-            <span className="choice">{([3, 4, 6, 7] as BeatsPerBar[]).map((n) => <button key={n} type="button" aria-pressed={grid.beatsPerBar === n} className={grid.beatsPerBar === n ? 'on' : ''} onClick={act(() => editor.setBeats(n))}>{n}</button>)}</span>
-          </fieldset>
-          <fieldset><legend>Tempo that moves</legend>
-            {button('grid-anchor', 'Pin this beat', () => editor.anchorHere(), 'Pause exactly on a beat that has drifted, then pin it. The tempo in between bends to fit.')}
-            {grid.anchors.length > 1 && button('grid-clear', `Remove ${grid.anchors.length - 1} pins`, () => editor.clearAnchors())}
-          </fieldset>
-          <fieldset><legend>Check</legend>
-            <button type="button" className="soft" aria-pressed={editor.metronome} data-control="grid-click" onClick={act(() => { editor.metronome = !editor.metronome; })}>{editor.metronome ? 'Stop the click' : 'Click over the song'}</button>
-            <button type="button" className="soft" aria-pressed={track.gridChecked} data-control="grid-checked" onClick={act(() => { desk.library.update(track.id, { gridChecked: !track.gridChecked }); })}>{track.gridChecked ? 'Checked' : 'Mark as checked'}</button>
-          </fieldset>
-        </div>
-      )}
-      <p className="quiet">Play from a clean kick and switch on the click. When click and kick sound like one hit, the grid is right.</p>
-    </section>
   );
 }
 
@@ -135,7 +93,7 @@ export function DeskView({ name, onLeave, strip, extra, side, compact = false }:
       <div className="gear"><DeckPanel deck={0} /><Mixer /><DeckPanel deck={1} /></div>
       <div className="bottom">
         {side}
-        {app.grid ? <GridPanel /> : <TrackBrowser compact={compact} />}
+        {desk.panel ? <EditorPanel /> : <TrackBrowser compact={compact} />}
       </div>
       {app.importing && <ImportPanel />}
     </main>

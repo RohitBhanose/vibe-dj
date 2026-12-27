@@ -28,13 +28,14 @@ export const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) 
 export interface Outcome { result: Result | null; stage: Stage; seconds: number; hands: Hands }
 
 /** Plays one drill on the silent engine, much faster than real time. */
-export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; seed?: number } = {}): Promise<Outcome> {
+export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; seed?: number; showing?: boolean } = {}): Promise<Outcome> {
   const drill = DRILLS.find((d) => d.id === id)!;
   const script = bot ?? drill.demo?.bind(drill);
   if (!script) throw new Error(`Drill ${id} has no demo, so it needs a bot of its own`);
   const bench = makeBench(options.own ?? []);
   const judge = new Judge(bench.engine);
   const stage = new Stage({ ...bench, judge }, drill, stars, chance(options.seed ?? 100 + stars));
+  stage.showing = options.showing ?? false;
   const begun = stage.begin();
   await settle(); await begun;
   if (stage.problem) throw new Error(stage.problem);

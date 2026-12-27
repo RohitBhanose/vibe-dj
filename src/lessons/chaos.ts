@@ -15,6 +15,8 @@ export interface Fault {
   how: string;
   /** Controls that repair it. */
   fix: string[];
+  /** The slider position from which it was taken. */
+  back?: number;
   at: number;
   until: number;
   fixed(): boolean;
@@ -42,7 +44,7 @@ const KINDS: Record<FaultName, Kind> = {
       const sync = engine.decks[other(room)].sync;
       engine.setPitch(room, before + jump);
       return {
-        deck: room, what: `The tempo of deck ${n(room)} jumped by 5%.`, how: 'Move its tempo slider back, gently.', fix: [`${n(room)}.pitch`],
+        deck: room, what: `The tempo of deck ${n(room)} jumped by 5%.`, how: 'Move its tempo slider back, gently.', fix: [`${n(room)}.pitch`], back: 0.5 + before / range / 2,
         fixed: () => Math.abs(engine.decks[room].pitch - before) < CHAOS.tempoBack || left({ engine, ...b }, room),
         repair: () => { engine.setPitch(room, before); if (sync) engine.setSync(other(room), true); },
       };
@@ -151,7 +153,10 @@ export class Chaos {
   private get room(): DeckId | null {
     const { engine, judge } = this.booth;
     const at = judge.current;
-    return at !== null && engine.decks[at].playing && engine.level(at) > 0.06 ? at : null;
+    if (at === null) return null;
+    // Not while a song is on its way out. Two hands are busy enough then.
+    const { playing, mode, echoOut } = engine.decks[at];
+    return playing && mode === 'normal' && !echoOut && engine.level(at) > 0.06 ? at : null;
   }
 
   private plan(): void { this.nextAt = this.booth.engine.now() + this.pause[0] + this.random() * (this.pause[1] - this.pause[0]); }
