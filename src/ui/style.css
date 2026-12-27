@@ -332,7 +332,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .key-tables table { border-collapse: collapse; }
 .key-tables th { text-align: left; font-weight: 500; color: var(--dim); padding: 0 16px 4px 0; }
 .key-tables td { padding: 1px 16px 1px 0; }
-.keys .key-tables th { position: sticky; top: 24px; background: var(--panel); }
+.editor .key-tables th { position: sticky; top: 24px; background: var(--panel); }
 .keycap { scroll-margin: 58px 0 12px; min-width: 96px; text-align: left; padding: 3px 9px; border-radius: 4px; background: var(--raised); font-weight: 600; font-size: 13px; white-space: nowrap; }
 .keycap:hover { background: var(--lift); }
 .keycap.own { box-shadow: inset 3px 0 0 var(--game); }
@@ -627,7 +627,7 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .graduation h2 + ol { margin-top: 7px; }
 .graduation p { font-size: 16px; color: var(--dim); }
 .nights, .set { list-style: none; padding: 0; display: grid; gap: 6px; }
-.nights li { min-height: 31px; display: grid; grid-template-columns: 130px auto 1fr; gap: 12px; align-items: baseline; justify-items: start; }
+.nights li { min-height: 31px; display: grid; grid-template-columns: 130px auto 1fr; gap: 12px; align-items: center; justify-items: start; }
 .nights span, .set span { color: var(--dim); }
 .set { grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; justify-content: start; column-gap: 34px; }
 .set li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; }
