@@ -38,6 +38,7 @@
 - Phase 9: five gaps in the tests closed (`14-details`): song overview, every part of the set list, Space in tap drills, Shift-click on a pad, the app without the separator. They showed that a jump with Quantize on could land up to a beat away. It now takes the nearest place in time
 - Phase 9: two fresh looks at all 54 screens per size. Fixed: glow boxes that crossed each other, uneven rows of pad tabs, wrong words about the length a song needs, a message that named one of two songs without stems, a squeezed song list beside wide cards at 1280x720
 - Phase 9: two 15-minute endurance runs failed: they lost about four and two seconds of sound, in bursts, while other programs were busy. The app now goes before other programs (`src/main/full-speed.ts`, test `12-in-front`, check `npm run busy`: 0, 0 and 1 lost blocks beside 0, 16 and 32 busy programs)
+- Phase 9: a later 15-minute run lost 21 ms in its last minute while my own measuring tool ran beside it. It runs alone now, and a real second window takes the front (`scripts/other-window.mjs`)
 
 ## Next
 - Phase 9: `npm run dist`, `npm run verify` and the endurance run on the final code (15 minutes, as he asked), then ACCEPTANCE.md

@@ -80,9 +80,14 @@ await read();
 const start = await read();
 const rows = [];
 const began = Date.now();
-let away = false;
+let away = false, other = 0;
+/** Another program takes the front. The app starts it, because Windows only lets a program do that when the one in front asked for it. */
+const openOther = () => app.evaluate((_electron, file) => {
+  const { spawn } = process.getBuiltinModule('node:child_process');
+  return spawn(process.execPath, [file], { stdio: 'ignore' }).pid;
+}, join(root, 'scripts/other-window.mjs'));
 while (Date.now() - began < minutes * 60_000) {
-  if (!away && Date.now() - began > minutes * 20_000) { away = true; await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].blur()); }
+  if (!away && Date.now() - began > minutes * 20_000) { away = true; other = await openOther(); }
   await page.waitForTimeout(10_000);
   const row = { at: (Date.now() - began) / 60_000, ...(await read()) };
   rows.push(row);
@@ -97,6 +102,7 @@ await page.screenshot({ path: join(root, '.tmp/endurance.png') });
 await page.evaluate(() => window.app.desk.scripts.run('record'));
 await page.waitForFunction(() => window.app.recordings.some((r) => r.gig === null), null, { timeout: 60_000 });
 const recording = await page.evaluate(() => { const r = window.app.recordings.find((x) => x.gig === null); return { id: r.id, duration: r.duration, mixes: r.timeline.transitions.length }; });
+try { process.kill(other); } catch { /* he has closed it himself */ }
 await app.close();
 
 // Nothing under -50 dB for more than a quarter of a second, once both songs play.
