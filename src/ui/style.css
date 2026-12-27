@@ -316,8 +316,10 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 .steps li.now { color: var(--text); font-weight: 600; font-size: 16px; line-height: 1.3; }
 .steps li.now::before { background: var(--game); }
 .card footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); }
-.lamps { display: flex; gap: 5px; }
-.lamps i { width: 16px; height: 8px; border-radius: 2px; background: var(--raised); }
+.lamps { flex: 0 1 auto; min-width: 0; display: flex; gap: 5px; }
+.lamps:has(i:nth-child(13)) { gap: 3px; }
+.slips { flex: none; }
+.lamps i { flex: 0 1 16px; width: 16px; min-width: 3px; height: 8px; border-radius: 2px; background: var(--raised); }
 .lamps i.on { background: var(--game); }
 .card .call { font-size: 27px; font-weight: 700; font-stretch: 115%; color: var(--game); line-height: 1.1; }
 .choices { display: flex; gap: 8px; }
@@ -342,7 +344,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 .strip .free-clock { margin-left: 12px; font-weight: 500; font-size: 14px; color: var(--game); }
 /* A full desk leaves little height for the card, so only the step at hand is shown. */
 @media (max-height: 860px) { .size-large .steps li:not(.now), .size-medium .steps li:not(.now) { display: none; } .size-large .card, .size-medium .card { padding: 10px 14px; gap: 7px; } .desk .card.brief { width: clamp(430px, 45vw, 720px); } .desk .brief-foot { flex-flow: row wrap; align-items: center; gap: 8px 14px; } .desk .brief .star-picker button { flex: none; white-space: nowrap; flex-wrap: nowrap; } }
-@media (max-height: 760px) { .card { padding: 9px 13px; gap: 6px; line-height: 1.3; } .card h2 { font-size: 17px; } .star-picker button { padding: 4px 8px; } }
+@media (max-height: 760px) { .card { padding: 9px 13px; gap: 6px; line-height: 1.3; } .card h2 { font-size: 17px; } .card .call { font-size: 21px; } .size-large .card, .size-medium .card { padding: 8px 14px; gap: 5px; } .gauge-bar { height: 14px; } .star-picker button { padding: 4px 8px; } }
 
 .brief-foot { margin-top: auto; display: flex; flex-direction: column; gap: 9px; }
 .desk .card.gig { padding: 0 0 10px; gap: 6px; }

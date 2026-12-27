@@ -4,6 +4,7 @@ import { phraseBeats, timeAt, wrap } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
 import { other, type DeckId } from '@/shared/types';
 import { ready } from './bedroom';
+import { Caller } from './caller';
 import { beatsText, mixes } from './mixes';
 import { at, onNew, onOld } from './pair';
 import type { Stage } from './stage';
@@ -201,32 +202,14 @@ const calledShots: Drill = {
     engine.setCrossfader(0);
     const grid = engine.grid(0)!;
     [32, 64, 128, 192].forEach((beat, i) => engine.setHotCue(0, i, timeAt(grid, beat)));
-    let called: { cue: number; due: number } | null = null;
-    let before = -1;
-    const call = (): void => {
-      const cue = s.pick([0, 1, 2, 3].filter((i) => i !== before));
-      before = cue;
-      const beat = engine.beat(0)!;
-      // Three beats or more to read it and to get there.
-      const line = Math.ceil((beat + 3) / 4) * 4;
-      called = { cue, due: engine.now() + ((line - beat) * 60) / engine.bpm(0)! };
-      s.call = `Cue ${cue + 1}`;
-      s.changed();
-    };
-    const rest = (): void => { called = null; s.call = null; if (!s.result) s.after(1.2, call); };
-    call();
+    const caller = new Caller(s, { names: ['Cue 1', 'Cue 2', 'Cue 3', 'Cue 4'], limit, wrong: (hit, called) => `That was cue ${hit + 1}, and the call was cue ${called + 1}.` });
     return {
       act({ deck, name, time, cue }) {
         if (deck !== 0) return;
-        if (name === 'stop') { s.after(0.4, () => engine.play(0)); return; }
-        if (name !== 'jump' || cue === undefined || !called) return;
-        const off = ((time - called.due) * engine.bpm(0)!) / 60;
-        if (cue !== called.cue) s.miss('wrong pad', `That was cue ${cue + 1}, and the call was cue ${called.cue + 1}.`);
-        else if (Math.abs(off) > limit) s.miss(off > 0 ? 'late' : 'early', `Right pad, ${Math.abs(off).toFixed(1)} beats too ${off > 0 ? 'late' : 'early'}. Press on the one, as the bar turns.`);
-        else s.good(Math.abs(off) < 0.12 ? 'Dead on the one.' : 'Good hit.');
-        rest();
+        if (name === 'stop') s.after(0.4, () => engine.play(0));
+        else if (name === 'jump' && cue !== undefined) caller.hit(cue, time);
       },
-      tick() { if (called && ((engine.now() - called.due) * engine.bpm(0)!) / 60 > limit + 1.5) { s.miss('late', 'The bar line went by. Have your finger on the pad before the bar ends.'); rest(); } },
+      tick: () => caller.tick(),
     };
   },
   *demo(h, s) {

@@ -160,6 +160,7 @@ export class Desk {
     for (const deck of DECKS) {
       this.tokens[deck]++;
       this.loading[deck] = null;
+      this.padPage[deck] = 'hotcues';
       engine.eject(deck);
       engine.resetDeck(deck);
     }

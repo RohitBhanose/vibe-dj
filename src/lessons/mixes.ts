@@ -49,11 +49,10 @@ export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
   await s.put(0, plan.songs[0]!, { beat: PHRASE_BARS * 4, play: true });
   engine.setCrossfader(0);
   await hand(1);
-  let handing = false;
-  const renew = (deck: DeckId): void => { handing = true; void hand(deck).catch(() => { s.fail('song', 'The next song could not be loaded. Try the drill again.'); }).finally(() => { handing = false; s.at(0); }); };
+  const renew = (deck: DeckId): void => { s.changing = true; void hand(deck).catch(() => { s.fail('song', 'The next song could not be loaded. Try the drill again.'); }).finally(() => { s.changing = false; s.at(0); }); };
   return {
     tick() {
-      if (handing) return;
+      if (s.changing) return;
       // Nobody may be left in silence for long. The song before comes back and the try counts as a miss.
       if (judge.silence() > 5) {
         const room = s.room;
@@ -71,7 +70,10 @@ export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
     transition(t) {
       const fault = t.measures.silence > 0.25 ? { code: 'gap', text: `There was a hole of ${t.measures.silence.toFixed(1)} seconds between the songs. Let the new one start before the old one goes.` } : plan.check(t);
       if (fault) s.miss(fault.code, fault.text); else s.good(plan.good(t));
-      if (!s.result) s.after(0.4, () => renew(t.from));
+      if (s.result) return;
+      s.changing = true;
+      // An echo may ring out before the deck is cleared.
+      s.after(Math.max(0.4, engine.decks[t.from].tailUntil - engine.now()), () => renew(t.from));
     },
   };
 }

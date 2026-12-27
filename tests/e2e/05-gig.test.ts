@@ -4,7 +4,7 @@ import { expect, launch, shot } from './harness';
 
 const FIRST_STAGE = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3'];
 
-test('D4 a gig is recorded, replayed from two bars before a mark, and lights the next venue', async () => {
+test('E3 a gig is recorded, replayed from two bars before a mark, and lights the next venue', async () => {
   test.setTimeout(200_000);
   const { app, page, dataDir, errors } = await launch({ at: 'map' });
   await page.evaluate((ids) => {

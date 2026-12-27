@@ -126,7 +126,10 @@ describe('C2 the keyboard of section 8', () => {
     expect(engine.decks[0].track?.title).toBe('Paper Boats');
     tap('Alt+ArrowLeft'); run(1.5); expect(engine.crossfader).toBe(0); tap('Alt+ArrowRight'); run(1.5); expect(engine.crossfader).toBe(1);
     tap('Alt+ArrowUp'); expect(engine.decks[0].pitch).toBeCloseTo(0.5); tap('Alt+ArrowDown'); expect(engine.decks[1].pitch).toBeCloseTo(0, 1);
-    down('KeyN'); expect(engine.level(1)).toBe(0); up('KeyN'); expect(engine.level(1)).toBe(1);
+    // The cut silences the deck under his hand and leaves the other one alone.
+    engine.setCrossfader(0.5); desk.activeDeck = 1;
+    const [left, right] = [engine.level(0), engine.level(1)];
+    down('KeyN'); expect(engine.level(1)).toBe(0); expect(engine.level(0)).toBe(left); up('KeyN'); expect(engine.level(1)).toBe(right);
   });
   test('a locked control stays untouched and says when it comes', async () => {
     const { engine, desk, tap } = await bench();

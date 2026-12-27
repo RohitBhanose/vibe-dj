@@ -92,6 +92,8 @@ export class Engine {
   output: OutputMode = 'split';
   quantize = true;
   crossfaderCut = false;
+  /** The deck that goes silent while the crossfader is cut: the one under his hand. */
+  private cutDeck: DeckId = 0;
   sandbox: { house: DeckId } | null = null;
   clips = 0;
 
@@ -814,7 +816,7 @@ export class Engine {
   setCrossfader(value: number): void { this.glide = null; this.crossfader = clamp(value, 0, 1); this.applyMix(); }
   glideCrossfader(to: number, seconds = 1.2): void { this.glide = { to, speed: Math.max(0.05, Math.abs(to - this.crossfader)) / seconds }; }
   setCurve(curve: CrossfaderCurve): void { this.curve = curve; this.applyMix(); this.changed(null); }
-  cutCrossfader(on: boolean): void { this.crossfaderCut = on; this.applyMix(); }
+  cutCrossfader(on: boolean, deck = this.cutDeck): void { this.crossfaderCut = on; this.cutDeck = deck; this.applyMix(); }
   setMaster(value: number): void { this.master = clamp(value, 0, 1); this.applyMaster(); }
   setPreviewLevel(value: number): void { this.previewLevel = clamp(value, 0, 1); this.applyMaster(); }
   setOutput(mode: OutputMode): void { this.output = mode; this.applyMaster(); this.changed(null); }
@@ -824,7 +826,7 @@ export class Engine {
 
   /** Fader times crossfader: how much of a deck reaches the room. */
   level(id: DeckId): number {
-    const cross = this.crossfaderCut ? 0 : crossfaderGain(this.crossfader, id, this.curve);
+    const cross = this.crossfaderCut && id === this.cutDeck ? 0 : crossfaderGain(this.crossfader, id, this.curve);
     return faderGain(this.decks[id].volume) * cross;
   }
 

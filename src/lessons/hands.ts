@@ -101,7 +101,7 @@ export class Hands {
     this.pressed = false;
   }
 
-  /** Press on the next line of a deck. It counts seconds, so it also works on a deck that repeats a loop. */
+  /** Press on the next line of a deck. It counts seconds, so it also works on a deck that repeats a loop or jumps back a phrase. */
   *pressOnLine(id: string, deck: DeckId, size: number, ahead = 1, early = 0): Script {
     const { engine } = this;
     this.at = id;
@@ -125,6 +125,25 @@ export class Hands {
     this.pressed = true;
     yield ready;
     control.up();
+    this.pressed = false;
+  }
+
+  /** Hold something down with the other hand, by its command. `false` lets go. */
+  hold2(script: string, deck: DeckId, on: boolean): void { if (on) this.s.desk.hold('other hand', script, deck); else this.s.desk.letGo('other hand'); }
+
+  /** A hand on the record. `work` says how fast it moves right now, or null when it lets go. */
+  *scratch(deck: DeckId, work: (seconds: number) => number | null): Script {
+    const { engine } = this;
+    yield* this.reach(`${deck + 1}.jog`);
+    if (!engine.decks[deck].vinyl) yield* this.press(`${deck + 1}.vinyl`);
+    this.at = `${deck + 1}.jog`;
+    this.pressed = true;
+    const start = engine.now();
+    yield () => {
+      const speed = work(engine.now() - start);
+      if (speed === null) engine.scratchEnd(deck); else engine.scratch(deck, speed);
+      return speed === null;
+    };
     this.pressed = false;
   }
 
@@ -161,8 +180,7 @@ export class Hands {
 
   /** Start the waiting deck so that it begins exactly on a line of the playing one. */
   *startOn(deck: DeckId, size: number, ahead = 2): Script {
-    const room = other(deck);
-    yield* this.pressAt(`${deck + 1}.play`, room, this.line(room, size, ahead), AUDIO.startLead);
+    yield* this.pressOnLine(`${deck + 1}.play`, other(deck), size, ahead, AUDIO.startLead);
   }
 
   /** Close what is left of a beat error with small turns of the jog wheel, as he does with the mouse wheel. */

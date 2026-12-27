@@ -46,7 +46,7 @@ async function handover(p: Player, keys = false): Promise<void> {
   }
 }
 
-test('D7 first launch to the end of level 1, with mouse and keyboard only', async () => {
+test('E1 first launch to the end of level 1, with mouse and keyboard only', async () => {
   test.setTimeout(240_000);
   const { app, page, dataDir, errors } = await launch({ seeded: false, at: 'map' });
   const p = new Player(page);

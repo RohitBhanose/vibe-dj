@@ -1,8 +1,8 @@
 import { MixLog } from '@/judge/mix-log';
-import { Coach, SKILL_NAMES } from '@/judge/coach';
+import { Coach, SKILL_NAMES, TECHNIQUE_NAMES } from '@/judge/coach';
 import { GIG } from '@/shared/tuning';
 import type { Gear } from '@/desk/gear';
-import type { Skill } from '@/shared/types';
+import type { Skill, Technique } from '@/shared/types';
 import { Scene, skillsAt, type Booth } from './scene';
 
 export interface RuleState { ok: boolean; now: string }
@@ -52,6 +52,17 @@ const skill = (name: Skill, points: number): Rule => ({
     return value === null ? 'There was no mix to measure. Bring two songs together at least once.' : `${SKILL_NAMES[name]} came to ${Math.round(value)} and tonight needs ${points}. ${SKILL_ADVICE[name]}`;
   },
 });
+const techniques = (atLeast: number): Rule => ({
+  code: 'too few techniques', text: `Use ${atLeast} different techniques`,
+  state: ({ log }) => ({ ok: log.techniques.size >= atLeast, now: `${log.techniques.size} of ${atLeast}` }),
+  missed: ({ log }) => `${log.techniques.size === 1 ? 'Every mix was the same move' : `You used ${log.techniques.size} techniques`}, and tonight asks for ${atLeast}. Mix it up: ${[...ALL_TECHNIQUES].filter((t) => !log.techniques.has(t)).slice(0, 3).map((t) => TECHNIQUE_NAMES[t].toLowerCase()).join(', ')}.`,
+});
+const ALL_TECHNIQUES: Technique[] = ['echo out', 'bass swap', 'cut', 'backspin', 'filter fade', 'loop out', 'stem swap', 'tempo ride', 'blend'];
+const mashups = (atLeast: number): Rule => ({
+  code: 'no mashup', text: atLeast === 1 ? 'One live mashup' : `${atLeast} live mashups`,
+  state: ({ log }) => ({ ok: log.mashups >= atLeast, now: log.mashups === 0 ? 'Not yet' : String(log.mashups) }),
+  missed: () => 'Nobody heard a mashup tonight. Lay the voice of one song over the beat of the other for four bars, with the Stems pads.',
+});
 const SKILL_ADVICE: Record<Skill, string> = {
   beatmatch: 'Line the kicks up in your left ear before the room hears them.', tempo: 'Take longer over the tempo slider before you start the blend.',
   phrasing: 'Start new songs when a phrase begins.', bass: 'One bassline at a time.', loudness: 'Set Gain while only you can hear the song.', flow: 'Keep the music going.',
@@ -68,8 +79,13 @@ export const GIGS: Gig[] = [
     brief: 'The sofa is against the wall and the kitchen is full. Fifteen minutes without Sync: your ears keep it together.',
     rules: [songs(5), skill('beatmatch', 60), skill('loudness', 60)],
   },
+  {
+    id: 'gig-3', stage: 3, level: 9, title: 'Club night', minutes: 30,
+    brief: 'Concrete, one red lamp, and people who came for the music. Thirty minutes, and they want to hear more than one trick.',
+    rules: [songs(8), techniques(4), mashups(1), average(65)],
+  },
 ];
-export const gigRules = { songs, gaps, average, skill };
+export const gigRules = { songs, gaps, average, skill, techniques, mashups };
 
 /** A night in front of people: he plays what he likes for a fixed time, then the rules are read. */
 export class GigRun extends Scene {

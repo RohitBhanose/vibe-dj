@@ -182,6 +182,7 @@ export function Jog({ deck }: { deck: DeckId }): ReactNode {
         if (e.button !== 0 || radius > 0.5) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         const scratch = engine.decks[deck].vinyl && radius < 0.41;
+        desk.activeDeck = deck;
         hand.current = { angle, time: e.timeStamp, scratch, speed: 0, moved: performance.now() };
         if (scratch) engine.scratch(deck, 0);
       }}

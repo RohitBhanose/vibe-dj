@@ -226,7 +226,7 @@ export function* cleanBlend(h: Hands, beats: number, { size = 32, sync = true } 
   yield* h.move(at(to, 'gain'), trimKnob(engine.loudness(from) - engine.decks[to].track!.analysis!.loudness), 0.8);
   h.say('Bass out, so that it cannot fight.');
   yield* h.move(at(to, 'low'), 0, 0.4);
-  if (sync) yield* h.press(at(to, 'sync'));
+  if (sync && !engine.decks[to].sync) yield* h.press(at(to, 'sync'));
   h.say('Start on the phrase.');
   yield* h.startOn(to, size, 3);
   yield* h.glide('crossfader', 0.5, from, 2);

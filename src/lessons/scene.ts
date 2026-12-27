@@ -30,6 +30,8 @@ export abstract class Scene {
   result: Result | null = null;
   ready = false;
   problem: string | null = null;
+  /** The drill is changing the songs. Hands wait. */
+  changing = false;
   version = 0;
   readonly desk: Desk;
   readonly engine: Engine;

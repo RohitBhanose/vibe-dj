@@ -25,7 +25,7 @@ function LevelSheet({ level, onClose }: { level: LevelInfo; onClose: () => void 
             </li>
           ))}
         </ul>
-        <p className="quiet">Two stars in every drill complete the level.</p>
+        <p className="quiet">{level.note ?? 'Two stars in every drill complete the level.'}</p>
       </div>
     </div>
   );

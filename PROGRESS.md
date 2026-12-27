@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 7 Club (phases 0 to 6 are done)
+**Phase:** 8 Headliner (phases 0 to 7 are done)
 
 ## Done
 - Phase 0: repo, working rules, pinned packages, Electron window under Playwright, `npm run verify`
@@ -15,9 +15,10 @@
 - Phase 5: drills 1.1 to 3.3 with demos, good and bad bots at 3 star levels, Gig 1, recording with timeline, replay, recordings page, home map with four venues, sessions, tap calibration
 - Phase 5: real app from first launch to the end of level 1 with mouse and keyboard, and a short gig that is recorded, replayed and lights the next venue
 - Phase 6: levels 4 to 6 (`mixer.ts`, `ears.ts`, `loops.ts`), Gig 2, chaos mode in free play, good and bad bots for all of it
+- Phase 7: levels 7 to 9 (`club.ts`, `parts.ts`, `scratch.ts`, shared moves in `moves.ts`), Gig 3, scratching passed with a real mouse and N
 
 ## Next
-- Phase 7: levels 7 to 9 (`club.ts`, `pads.ts`, `scratch.ts`), Gig 3. Phase 8: levels 10 to 12, Gig 4, settings, help, key and pad editors, graduation
+- Phase 8: levels 10 to 12, Gig 4, settings, help, key and pad editors, graduation
 - Phase 9: screenshots, endurance, installer, README, play through
 
 ## Known bugs

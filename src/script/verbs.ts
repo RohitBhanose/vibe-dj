@@ -194,7 +194,7 @@ export const VERBS: Record<string, Verb> = {
     gear: 'crossfader', shared: true, about: 'Glide the crossfader to a side.', example: 'auto_crossfade 100%',
     run: (c) => { c.desk.engine.glideCrossfader(position(c, 0, c.desk.engine.crossfader)); return undefined; },
   },
-  crossfader_cut: { gear: 'vinyl', shared: true, holds: true, about: 'Silence the crossfader while held.', example: 'crossfader_cut', run: (c) => { c.desk.engine.cutCrossfader(true); return () => c.desk.engine.cutCrossfader(false); } },
+  crossfader_cut: { gear: 'vinyl', shared: true, holds: true, about: 'Silence the deck under your hand while held, as if the crossfader were cut.', example: 'crossfader_cut', run: (c) => { c.desk.engine.cutCrossfader(true, c.desk.activeDeck); return () => c.desk.engine.cutCrossfader(false); } },
   crossfader_curve: press('curve', 'Choose the feel of the crossfader.', "crossfader_curve 'scratch'", (c) => c.desk.setCurve(name(c, 0, ['smooth', 'scratch'] as const, 'a curve')), (c) => c.desk.engine.curve),
   master_volume: slider('master', 'The master volume.', 'master_volume 50%', (c) => c.desk.engine.master, (c, v) => c.desk.engine.setMaster(v), true),
   headphone_volume: slider('preview', 'The preview volume.', 'headphone_volume 80%', (c) => c.desk.engine.previewLevel, (c, v) => c.desk.engine.setPreviewLevel(v), true),

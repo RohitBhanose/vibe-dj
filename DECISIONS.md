@@ -44,3 +44,12 @@
 - More than 2 beats without any bass in the middle of a bass swap counts as a miss.
 - Chaos mode sits in free play and opens after Gig 2. A fault that is not put right within eight bars is put right by the coach, moving the room to the other deck also survives it, and a hint comes at half time.
 - An ejected deck forgets its cues and loops, so that nothing of the last song can be pressed on the next one.
+- N cuts only the deck under his hand (the last one touched), as moving the crossfader away from a scratch would. Before, it silenced the beat as well.
+- The desk is cleared to the Hot Cues page before every drill, so that a pad does what the card says.
+- 7.2 puts the new song 8 bars before its drop. It runs unheard and the cut is judged on where the drop lands.
+- 7.5 measures the largest change within one bar (1.6, 1.2, 0.9%). Three stars also ask for the way back down.
+- 7.6 has no clock at one star and 90 and 60 seconds for each call after that.
+- In 8.1, 8.2 and 8.4 the songs go round inside one phrase, so that a voice never ends in the middle of a try. At three stars 8.2 puts Sync away.
+- 9.1 counts a turn only when it follows another within three quarters of a beat, and allows 9, 9 and 7 slips. More would let random scratching pass.
+- In level 9 the beat is drums and bass of the 92 BPM song and the record is a voice alone, on the scratch curve, so that both stay loud in the middle.
+- Songs that a gig counts are different songs. Gig 4 therefore asks for 10, because there are only 12 practice songs and he may not have added his own.

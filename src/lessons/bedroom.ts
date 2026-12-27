@@ -10,7 +10,7 @@ export const toMs = (beats: number, bpm: number): number => (beats * 60000) / bp
 /** Until the next song lies ready and the last mix is over. */
 export const ready = (h: Hands) => (): boolean => {
   const to = other(h.s.room);
-  return h.engine.decks[to].track !== null && !h.engine.decks[to].playing && !h.s.desk.busy && !h.s.judge.running;
+  return h.engine.decks[to].track !== null && !h.engine.decks[to].playing && !h.s.desk.busy && !h.s.changing && !h.s.judge.running;
 };
 
 /** Sync on, start on a line of the playing song, both together for some beats, then across. */

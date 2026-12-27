@@ -2,16 +2,19 @@ import { FULL_LEVEL } from '@/desk/gear';
 import type { Progress, Settings } from '@/shared/model';
 import { SKILLS, type Stars, type StarLevel } from '@/shared/types';
 import { BEDROOM } from './bedroom';
+import { CLUB } from './club';
 import { GIGS, type Gig } from './gigs';
 import { EARS } from './ears';
 import { LOOPS } from './loops';
 import { MIXER } from './mixer';
+import { PARTS } from './parts';
+import { SCRATCH } from './scratch';
 import type { Drill } from './types';
 
-export const DRILLS: Drill[] = [...BEDROOM, ...MIXER, ...EARS, ...LOOPS];
+export const DRILLS: Drill[] = [...BEDROOM, ...MIXER, ...EARS, ...LOOPS, ...CLUB, ...PARTS, ...SCRATCH];
 export { GIGS };
 
-export interface LevelInfo { n: number; title: string; line: string }
+export interface LevelInfo { n: number; title: string; line: string; note?: string }
 export const LEVELS: LevelInfo[] = [
   { n: 1, title: 'First sound', line: 'Play, cue and hand over' },
   { n: 2, title: 'Count the beat', line: 'The one, the bar and the phrase' },
@@ -21,7 +24,7 @@ export const LEVELS: LevelInfo[] = [
   { n: 6, title: 'Loops and cues', line: 'Bend a song to your plan' },
   { n: 7, title: 'Transitions', line: 'Six ways out of a song' },
   { n: 8, title: 'Stems and pads', line: 'Take songs apart while they play' },
-  { n: 9, title: 'Scratch', line: 'Your hand on the record' },
+  { n: 9, title: 'Scratch', line: 'Your hand on the record', note: 'The first two drills complete the level. The rest are a side quest, best played with a real jog wheel.' },
   { n: 10, title: 'Library prep', line: 'Get your own songs ready' },
   { n: 11, title: 'Make it yours', line: 'Your own pads and keys' },
   { n: 12, title: 'Set and saves', line: 'Plan a night and rescue it' },
