@@ -87,6 +87,11 @@ while (Date.now() - began < minutes * 60_000) {
   const row = { at: (Date.now() - began) / 60_000, ...(await read()) };
   rows.push(row);
   if (rows.length % 6 === 0) console.log(`${row.at.toFixed(0).padStart(3)} min  ${row.fps.toFixed(0)} fps  ${row.mb.toFixed(0)} MB  underruns ${row.underruns - start.underruns}  songs ${row.loads}  effects ${row.effects}  peak ${row.peak.toFixed(2)}${row.front ? '' : '  behind another window'}`);
+  // A broken limit cannot be made good again, so the run ends there and says when it was.
+  if (row.underruns - start.underruns > LIMITS.underruns || row.fps < LIMITS.fps) {
+    console.log(`Stopped at ${new Date().toLocaleTimeString('en-GB')} after ${row.at.toFixed(1)} minutes: ${row.underruns - start.underruns} underruns, ${row.fps.toFixed(1)} fps in the last ten seconds`);
+    break;
+  }
 }
 await page.screenshot({ path: join(root, '.tmp/endurance.png') });
 await page.evaluate(() => window.app.desk.scripts.run('record'));

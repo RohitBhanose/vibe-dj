@@ -113,3 +113,4 @@
 - Both decks show the BPM with two decimals as soon as one tempo is moved, so that equal tempos look equal.
 - The app asks Windows for a priority one step above normal, for each of its processes, and runs JavaScript's memory cleaning on one thread. Two 15-minute endurance runs lost about four and two seconds of sound, in bursts, while other programs were busy. With 16 and then 32 busy programs beside it the music lost 42 and 15 blocks of 10 ms, and now 0 and 1 (`npm run busy`). The stem separator stays one step below normal, so it never competes with the music.
 - `npm run busy` allows 3 lost blocks in 20 seconds under full load and none without load. It is a check to run by hand and not part of `npm run verify`, because it takes the whole laptop and depends on what else runs.
+- The endurance run ends as soon as a limit is broken, because it cannot pass any more. The limits are the same.
