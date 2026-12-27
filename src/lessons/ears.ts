@@ -88,7 +88,7 @@ const fasterSlower: Drill = {
     await s.put(0, 'glass-garden');
     await s.put(1, 'lift-the-lights', { match: true });
     engine.setCrossfader(0.5);
-    engine.setPitchRange(1, 16);
+    engine.setPitchRange(1, Math.max(16, engine.decks[1].pitchRange));
     const same = engine.rate(1);
     const signs = s.shuffle([1, 1, 1, 1, -1, -1, -1, -1]);
     let round = 0;
@@ -117,7 +117,7 @@ const fasterSlower: Drill = {
       yield () => s.choices.length > 0;
       h.say('Both start together. Hold on to deck 1, and listen where the kick of deck 2 goes.');
       yield* h.wait_(3.4);
-      const faster = h.engine.bpm(1)! > h.engine.bpm(0)!;
+      const faster = matchRate(h.engine.bpm(1)!, h.engine.bpm(0)!) < 1;
       h.say(faster ? 'It arrives before the beat: faster.' : 'It drags behind the beat: slower.');
       yield* h.reach(faster ? 'choice-1' : 'choice-2');
       s.choose(faster ? 0 : 1);

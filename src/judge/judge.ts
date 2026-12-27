@@ -240,7 +240,10 @@ export class Judge {
       const length = phraseBeats(gFresh);
       let error: number;
       if (gOld.beatsPerBar === gFresh.beatsPerBar) {
-        error = wrap(fresh.beat - old.beat, length);
+        // Far apart in tempo, Sync runs one song in double or half time. Its beats then pass twice or half as fast.
+        const ratio = fresh.bpm !== null && old.bpm !== null ? fresh.bpm / old.bpm : 1;
+        const twice = [2, 0.5].find((x) => Math.abs(ratio / x - 1) < 0.1) ?? 1;
+        error = wrap(fresh.beat / twice - old.beat, length);
         // A loop repeats its beats, so the song in it may stand anywhere in the phrase.
         if (old.loop !== null && old.loop >= 1) error = Math.abs(wrap(error, old.loop)) < Math.abs(error) ? wrap(error, old.loop) : error;
       } else {

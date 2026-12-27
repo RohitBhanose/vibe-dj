@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { PARTS } from '@/desk/plan';
+import { orderOf, PART_NAMES, PARTS, type Part } from '@/desk/plan';
+import { DRILLS } from '@/lessons/curriculum';
+import { Judge } from '@/judge/judge';
 import { syncOn } from '@/lessons/moves';
 import type { Hands, Script } from '@/lessons/hands';
-import type { Stage } from '@/lessons/stage';
+import { Stage } from '@/lessons/stage';
 import { other, type StarLevel } from '@/shared/types';
+import { makeBench } from '../unit/bench';
 import { expectFail, expectPass, GOOD, playDrill, type Bot } from './rig';
 
 const SONGS = ['night-bus-home', 'chai-and-chrome', 'corner-shop-gold', 'monsoon-letters', 'lezim-lane', 'front-row-baraat', 'glass-garden', 'last-local'];
@@ -19,6 +22,8 @@ function* playAll(h: Hands, s: Stage, songs: string[], beats: number): Script {
   }
 }
 const mixer = (songs: string[], beats: number, planned = SONGS): Bot => function* (h, s) { plan(s, planned); yield* playAll(h, s, songs, beats); };
+/** The whole set list in one part, and played down. */
+const onePart = (part: Part): Bot => function* (h, s) { for (const slug of SONGS) s.desk.planAdd(part, `practice-${slug}`); yield* playAll(h, s, SONGS, 40); };
 
 const BAD: [string, string, string, Bot][] = [
   ['12.1', 'looks for a song while the old one runs out', 'gap', function* (h, s) {
@@ -65,4 +70,33 @@ test('12.3 follows the plan and never judges the songs in it', async () => {
   // Fast songs first, slow ones at the peak: his business.
   const odd = ['last-local', 'glass-garden', 'front-row-baraat', 'lezim-lane', 'night-bus-home', 'chai-and-chrome', 'monsoon-letters', 'corner-shop-gold'];
   expectPass(await playDrill('12.3', 3, mixer(odd, 40, odd), undefined, { limit: 1500 }));
+});
+
+describe.each([1, 2, 3] as StarLevel[])('12.3 with a set list in one part, at %i stars', (stars) => {
+  test.each(PARTS)('all eight songs under %s is a complete plan', async (part) => {
+    expectPass(await playDrill('12.3', stars, onePart(part), undefined, { limit: 1500 }));
+  });
+});
+/** Words that would tell him which songs to play, or in which order. */
+const ADVICE = /\b(opening|rise|peak|close|story|crowd|people|slow(er)?|fast(er)?|warm[- ]up|big ones)\b/i;
+test('12.3 gives no advice on what to play: not in the drill, not in the demo, not in the empty parts', async () => {
+  const drill = DRILLS.find((d) => d.id === '12.3')!;
+  const said = new Set<string>([drill.title, drill.why, ...drill.steps.map((step) => step.text), ...([1, 2, 3] as const).map((n) => drill.aim(n)), ...PARTS.map((p) => PART_NAMES[p].about)]);
+  expectPass(await playDrill('12.3', 1, function* (h, s) {
+    const demo = s.drill.demo!(h, s);
+    for (let n = demo.next(); !n.done; n = demo.next()) { if (h.caption) said.add(h.caption); if (s.line) said.add(s.line.text); yield n.value; }
+  }));
+  expect(said.size).toBeGreaterThan(10);
+  expect([...said].filter((text) => ADVICE.test(text))).toEqual([]);
+});
+test('12.3: the demo writes its own list and gives his back', async () => {
+  const bench = makeBench();
+  const mine = ['practice-paper-boats', 'practice-dil-on-the-line'];
+  for (const id of mine) bench.desk.planAdd('peak', id);
+  const stage = new Stage({ ...bench, judge: new Judge(bench.engine) }, DRILLS.find((d) => d.id === '12.3')!, 1);
+  stage.showing = true;
+  await stage.begin();
+  expect(orderOf(bench.desk.settings.plan)).toEqual([]);
+  stage.end();
+  expect(orderOf(bench.desk.settings.plan)).toEqual(mine);
 });

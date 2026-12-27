@@ -2,6 +2,7 @@ import { beatAt, clamp, shiftGrid, scaleGrid, timeAt, wrap } from '@/shared/musi
 import { matches, parseRule } from '@/desk/rules';
 import { PREP } from '@/shared/tuning';
 import type { DeckId, Grid, Track } from '@/shared/types';
+import type { Browser } from '@/desk/desk';
 import type { Hands, Script } from './hands';
 import { pads } from './pair';
 import type { Stage } from './stage';
@@ -106,43 +107,91 @@ const fixGrid: Drill = {
   },
 };
 
-interface Wanted { text: string; ok(t: Track): boolean }
+/** What 10.2 asks him to find: always one certain thing, never a matter of liking. */
+type Kind = 'title' | 'artist' | 'lowest' | 'highest' | 'range';
+interface Wanted {
+  kind: Kind;
+  /** The request on the card. */
+  text: string;
+  /** How the browser finds it, for the coach after a miss. */
+  tip: string;
+  /** The same for the demo: what it says, and what it does to the browser. */
+  say: string;
+  show: Partial<Browser>;
+  ok(t: Track): boolean;
+}
 const wanted = new WeakMap<Stage, Wanted>();
 
-/** Something to look for that a few songs of his collection have, but not most of them. */
-function ask(s: Stage, kind: 'bpm' | 'genre' | 'key', not: string | null): Wanted {
-  const songs = s.library.shown().filter((t) => t.analysis && !t.missing);
-  let wish = wishFor(s.pick(songs.filter((t) => t.id !== not)), kind);
-  // A request that half of the collection answers is no request.
-  for (let i = 0; i < 12 && songs.filter((t) => wish.ok(t)).length > songs.length / 2; i++) wish = wishFor(s.pick(songs), i < 4 ? kind : 'bpm');
-  return wish;
+/** The songs that can be put on a deck. */
+const loadable = (s: Stage): Track[] => s.library.shown().filter((t) => t.analysis && !t.missing);
+/** A name without capitals and accents. */
+const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+/** The whole artist line of a song, and every singer or band named in it. */
+const artistsOf = (t: Track): string[] => [t.artist, ...t.artist.split(/[,;&/]|\bfeat\b\.?|\bft\b\.?/i)].map(plain);
+
+function wishFor(target: Track, kind: Kind, songs: Track[]): Wanted {
+  const typing = 'Type a word or two of it into the search box.';
+  if (kind === 'title') {
+    // Two songs may carry one title. Either of them is right.
+    return { kind, text: `Load "${target.title}"`, tip: typing, say: `Type "${target.title}" into the search box, and it is in front of you.`, show: { search: target.title }, ok: (t) => plain(t.title) === plain(target.title) };
+  }
+  if (kind === 'artist') {
+    return { kind, text: `Load a song by ${target.artist}`, tip: 'Type the artist into the search box.', say: `Type ${target.artist} into the search box to see those songs.`, show: { search: target.artist }, ok: (t) => artistsOf(t).includes(plain(target.artist)) };
+  }
+  if (kind === 'range') {
+    const low = 2 * Math.floor((target.analysis!.grid.bpm - 1) / 2);
+    return { kind, text: `Sort by BPM and load one between ${low} and ${low + 4}`, tip: 'Click the BPM column, then read down to those numbers.', say: 'Sort by BPM, and the songs in that range stand together.', show: { search: '', sort: 'bpm', down: false }, ok: (t) => { const b = t.analysis?.grid.bpm; return b !== undefined && b >= low - 0.05 && b <= low + 4.05; } };
+  }
+  const down = kind === 'highest';
+  // Compared as the list writes it, so that two songs that look equal count as equal.
+  const end = (down ? Math.max : Math.min)(...songs.map((t) => t.analysis!.grid.bpm)).toFixed(1);
+  return {
+    kind, text: `Load the song with the ${kind} BPM`, tip: `Empty the search box and click the BPM column until the ${kind} number is on top.`,
+    say: down ? 'Click the BPM column twice, and the highest number is on top.' : 'Click the BPM column. The lowest number moves to the top.',
+    show: { search: '', sort: 'bpm', down }, ok: (t) => t.analysis?.grid.bpm.toFixed(1) === end,
+  };
 }
-function wishFor(target: Track, kind: 'bpm' | 'genre' | 'key'): Wanted {
-  const { grid: { bpm }, key } = target.analysis!;
-  if (kind === 'key') return { text: `A song in key ${key}`, ok: (t) => t.analysis?.key === key };
-  if (kind === 'genre' && target.genre) return { text: `Some ${target.genre.toLowerCase()}`, ok: (t) => t.genre.toLowerCase() === target.genre.toLowerCase() };
-  const low = 2 * Math.floor((bpm - 1) / 2);
-  return { text: `Something between ${low} and ${low + 4} BPM`, ok: (t) => { const b = t.analysis?.grid.bpm; return b !== undefined && b >= low - 0.05 && b <= low + 4.05; } };
+
+/** The next request. It falls back to a title when his songs cannot answer this kind: no artist written down, or all at one tempo. */
+function ask(s: Stage, kind: Kind, not: string | null): Wanted {
+  const songs = loadable(s);
+  const onDecks = s.engine.decks.map((d) => d.track?.id);
+  const free = songs.filter((t) => t.id !== not && !onDecks.includes(t.id));
+  const pool = free.length > 0 ? free : songs;
+  // A request that more than half of the songs answer is no request, and neither is one that only a song on a deck answers.
+  const narrow = (w: Wanted): boolean => { const answers = songs.filter((t) => w.ok(t)); return answers.length <= songs.length / 2 && answers.some((t) => pool.includes(t)); };
+  const targets = s.shuffle(pool).filter((t) => kind !== 'artist' || t.artist.trim() !== '').slice(0, 12);
+  return targets.map((t) => wishFor(t, kind, songs)).find(narrow) ?? wishFor(s.pick(pool), 'title', songs);
 }
 
 const findFast: Drill = {
   id: '10.2', level: 10, library: true, title: 'Find it fast', skills: ['flow'],
-  why: 'The floor changes its mind in one song. The DJ who finds the answer in ten seconds keeps it.',
-  aim: (stars) => `Five requests come in. For each one, load a song that fits within ${[0, 25, 15, 10][stars]} seconds, on either deck.`,
-  steps: [{ text: 'Click BPM or Key above the list to sort it, or type into the search box. Then load a song that fits.', on: ['sort-bpm', 'sort-key', 'search', 'tracks'] }],
+  why: 'You know which song you want. The search box and the sort buttons put it on a deck in seconds.',
+  aim: (stars) => `Five requests name what to find. Get each one onto a deck within ${[0, 25, 15, 10][stars]} seconds.`,
+  steps: [
+    { text: 'For a title or an artist, type a word or two into the search box. Then load the song.', on: ['search', 'tracks'] },
+    { text: 'For a BPM request, click the BPM column. The lowest comes first, and a second click turns the order round.', on: ['sort-bpm', 'tracks'] },
+  ],
   hide: () => [...ONLY_SONGS],
   async play(s) {
     const { engine, desk } = s;
     const limit = s.by(25, 15, 10);
     s.aimFor(5, s.by(4, 3, 2));
-    if (!s.library.shown().some((t) => t.analysis)) throw new Error('The songs are still being tuned. Try again in a minute.');
+    if (loadable(s).length === 0) throw new Error('The songs are still being tuned. Try again in a minute.');
     desk.browse({ list: null, search: '', sort: 'title', down: false, selected: null });
-    const kinds = s.shuffle(['bpm', 'genre', 'key', 'bpm'] as const);
+    const kinds = s.shuffle(['artist', 'lowest', 'highest', 'range'] as const);
     let round = 0, left = limit, last = engine.now();
     let played: string | null = null;
     let waiting = true;
     const show = (): void => { const w = wanted.get(s); const text = waiting || !w ? null : `${w.text}. ${Math.ceil(left)} s`; if (text !== s.call) { s.call = text; s.changed(); } };
-    const next = (): void => { wanted.set(s, ask(s, round === 0 ? 'bpm' : kinds[(round - 1) % kinds.length]!, played)); round++; left = limit; last = engine.now(); waiting = false; show(); };
+    const next = (): void => {
+      // The words of the last search would hide songs that the next request needs.
+      desk.browse({ list: null, search: '' });
+      const w = ask(s, round === 0 ? 'title' : kinds[(round - 1) % kinds.length]!, played);
+      wanted.set(s, w);
+      s.at(w.kind === 'title' || w.kind === 'artist' ? 0 : 1);
+      round++; left = limit; last = engine.now(); waiting = false; show();
+    };
     const later = (): void => { waiting = true; wanted.delete(s); show(); if (!s.result) s.after(1.6, next); };
     s.after(1, next);
     return {
@@ -150,9 +199,8 @@ const findFast: Drill = {
         const w = wanted.get(s);
         if (waiting || !w) return;
         played = track.id;
-        const { grid: { bpm }, key } = track.analysis!;
-        if (w.ok(track)) s.good(`${track.title} fits. ${left < limit / 2 ? 'Just in time.' : 'Quick.'}`);
-        else s.miss('wrong song', `The request was: ${w.text.toLowerCase()}. That one has ${bpm.toFixed(0)} BPM, key ${key}${track.genre ? `, and it is ${track.genre.toLowerCase()}` : ''}.`);
+        if (w.ok(track)) s.good(`${track.title} is right. ${left < limit / 2 ? 'Just in time.' : 'Quick.'}`);
+        else s.miss('wrong song', `The request was: ${w.text}. You loaded ${track.title}, at ${track.analysis!.grid.bpm.toFixed(1)} BPM. ${w.tip}`);
         later();
       },
       tick() {
@@ -160,7 +208,7 @@ const findFast: Drill = {
         // The clock waits while a song is on its way to the deck.
         if (!waiting && !desk.busy) left -= now - last;
         last = now;
-        if (!waiting && left <= 0) { const w = wanted.get(s)!; const fits = s.library.shown().find((t) => w.ok(t)); s.miss('too slow', `Time is up. ${fits?.title ?? 'A song'} would have done. Sort the list by what was asked, and look there first.`); later(); return; }
+        if (!waiting && left <= 0) { const w = wanted.get(s)!; const answer = loadable(s).find((t) => w.ok(t)); s.miss('too slow', `Time is up. ${answer?.title ?? 'A song'} was an answer. ${w.tip}`); later(); return; }
         show();
       },
     };
@@ -170,14 +218,11 @@ const findFast: Drill = {
       yield () => wanted.has(s) || s.result !== null;
       const w = wanted.get(s);
       if (!w) return;
-      const by = w.text.includes('BPM') ? 'bpm' : w.text.includes('key') ? 'key' : 'genre';
-      // The genre column has no room in a small window, but the search box always knows the genre.
-      const genre = w.text.replace('Some ', '');
-      h.say(by === 'bpm' ? 'Sort by BPM, and all the candidates stand together.' : by === 'key' ? 'Sort by key.' : `Type ${genre}, and only those are left.`);
-      yield* h.reach(by === 'genre' ? 'search' : `sort-${by}`);
-      s.desk.browse(by === 'genre' ? { search: genre } : { sort: by, down: false });
+      h.say(w.say);
+      yield* h.reach(w.kind === 'title' || w.kind === 'artist' ? 'search' : 'sort-bpm');
+      s.desk.browse(w.show);
       yield* h.wait_(0.4);
-      const song = s.library.shown().find((t) => w.ok(t))!;
+      const song = loadable(s).find((t) => w.ok(t))!;
       yield* h.loadId(s.engine.decks[0].track ? 1 : 0, song.id);
       yield () => !wanted.has(s) || s.result !== null;
     }
@@ -193,13 +238,13 @@ const aRule = (songs: Track[], around: number): string => {
 
 const crate: Drill = {
   id: '10.3', level: 10, library: true, title: 'Build a crate', skills: ['flow'],
-  why: 'At one in the morning you do not want to search. You want a list that already knows the answer.',
-  aim: (stars) => `Make a list with 4 songs, give 3 of them an energy level, and make one filter folder that fills itself. You have ${['', '6 minutes', '3 minutes', '2 minutes'][stars]}.`,
+  why: 'A list holds the songs you choose. A filter folder fills itself from a rule. Both save searching later.',
+  aim: (stars) => `Make a list of 4 songs you choose, note the energy of 3, and make one filter folder. You have ${['', '6 minutes', '3 minutes', '2 minutes'][stars]}.`,
   steps: [
     { text: 'Press New list and give it a name.', on: ['list-add'] },
-    { text: 'Put 4 songs in it. Drag them onto its name, or use "Add to list" in the details.', on: ['tracks', 'add-to-list'] },
-    { text: 'Select a song of the list and click how much energy it has, 1 to 5. Do that for 3 of them.', on: ['energy'] },
-    { text: 'Press New filter folder and write a rule, such as: bpm 118-122', on: ['filter-add'] },
+    { text: 'Put 4 songs you choose in it. Drag each onto the list name, or select it and use "Add to list".', on: ['tracks', 'add-to-list'] },
+    { text: 'Energy is your own note on a song, 1 to 5. Select a song of the list and click the bars. Do 3.', on: ['energy'] },
+    { text: 'Press New filter folder and write a rule, such as: bpm 118-122. Songs that match appear by themselves.', on: ['filter-add'] },
   ],
   hide: () => [...ONLY_SONGS],
   play(s) {
@@ -229,8 +274,8 @@ const crate: Drill = {
         const done = have.filter(Boolean).length;
         if (done !== s.count) { s.count = done; s.changed(); }
         s.at(Math.max(0, have.indexOf(false)));
-        if (done === 4) { s.pass('One list packed, three songs weighed, and a folder that fills itself. It is all in your collection, ready for the weekend.'); return; }
-        if (folders.length > 0 && !full) tell(`No song fits the rule of ${folders[folders.length - 1]!.name}. Try this one: ${aRule(library.shown(), 5)}`);
+        if (done === 4) { s.pass('One list, three energy notes, and a folder that fills itself. It is all saved in your collection.'); return; }
+        if (folders.length > 0 && !full) tell(`No song matches the rule of ${folders[folders.length - 1]!.name}. Try this one: ${aRule(library.shown(), 5)}`);
         const left = limit - (engine.now() - begun);
         const call = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left)) % 60).padStart(2, '0')} left`;
         if (call !== s.call) { s.call = call; s.changed(); }
@@ -238,24 +283,23 @@ const crate: Drill = {
         if (!have[0]) s.fail('no list', 'Time is up, and there is no list yet. New list is on the left, under your lists.');
         else if (!have[1]) s.fail('short list', `Time is up. ${lists[0]!.name} holds ${songs.length === 1 ? '1 song' : `${songs.length} songs`}, and 4 were asked for.`);
         else if (!have[2]) s.fail('no energy', `Time is up. ${rated === 0 ? 'No song in your list has' : `Only ${rated} of your songs ${rated === 1 ? 'has' : 'have'}`} an energy level. Click the five bars in the details.`);
-        else s.fail('no folder', folders.length > 0 ? 'Time is up. Your folder is there, but no song fits its rule.' : 'Time is up. The filter folder is missing. Its rule can be as short as: bpm 118-122');
+        else s.fail('no folder', folders.length > 0 ? 'Time is up. Your folder is there, but no song matches its rule.' : 'Time is up. The filter folder is missing. Its rule can be as short as: bpm 118-122');
       },
     });
   },
   *demo(h, s) {
     const { library, desk } = s;
-    h.say('A new list. Call it something you will recognise in the dark.');
+    h.say('New list makes an empty one. Give it a name you will recognise.');
     yield* h.reach('list-add');
-    const list = library.addList('Warm-up', 'list');
+    const list = library.addList('My list', 'list');
     yield* h.wait_(0.8);
-    desk.browse({ sort: 'bpm', down: false });
-    const songs = library.view(library.ownOnly ? null : 'practice', '', 'bpm', false).slice(0, 4);
-    h.say('Four songs, from slow to a little faster.');
+    const songs = library.view(library.ownOnly ? null : 'practice', '', 'title', false).slice(0, 4);
+    h.say('Any four songs. Select one, then use "Add to list".');
     for (const song of songs) { yield* h.reach('tracks'); desk.browse({ selected: song.id }); yield* h.wait_(0.35); yield* h.reach('add-to-list'); library.addToList(list.id, [song.id]); yield* h.wait_(0.35); }
     desk.browse({ list: list.id });
-    h.say('How much does each one move the room? One bar is a chat at the bar, five is hands in the air.');
-    for (const [i, song] of songs.slice(0, 3).entries()) { desk.browse({ selected: song.id }); yield* h.reach('energy'); yield* h.wait_(0.5); library.update(song.id, { energy: i + 1 }); yield* h.reach('tracks'); }
-    h.say('And a folder with a rule. New songs that fit will appear in it by themselves.');
+    h.say('Energy is your own note. Click a bar to set it, and click it again to clear it.');
+    for (const [i, song] of songs.slice(0, 3).entries()) { desk.browse({ selected: song.id }); yield* h.reach('energy'); yield* h.wait_(0.5); library.update(song.id, { energy: [3, 5, 2][i]! }); yield* h.reach('tracks'); }
+    h.say('A filter folder holds a rule, not songs. New songs that match appear in it by themselves.');
     yield* h.reach('filter-add');
     yield* h.wait_(0.6);
     const rule = aRule(library.shown(), 2);

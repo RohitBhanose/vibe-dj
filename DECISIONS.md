@@ -90,3 +90,8 @@
 - Levels that are still locked and steps that are done keep a contrast of at least 4.5 to 1. Quiet must not mean unreadable.
 - Windows 11 slows a program down as soon as another window is in front: the same sum took 400 ms instead of 70, and the music dropped out 45 times a second. A higher priority changed nothing and Electron has no switch for it, so the app makes the Windows call itself (`SetProcessInformation`) through koffi 3.5.1, MIT licence, prebuilt. It concerns only the processes of this app and ends with them. If the call fails, the app still runs.
 - The endurance run is behind another window for its last two thirds. He will look something up during a set, and that is the harder case.
+- His wish: he picks his songs, the app teaches the handling. Four usable songs of his own replace the practice songs in lists and drills, one switch in the settings brings them back.
+- Before a drill he can load any song on either deck, or choose one of his lists under "Songs from". The app only fills what he leaves open, and it never comments on the choice. Two songs far apart in tempo widen the tempo slider, and Sync plays one of them in double or half time, as VirtualDJ does.
+- 10.2 asks for a title, an artist or a BPM to find, 10.3 is about how lists and folders work, 12.3 is his own set list in any order. The parts of a set list are called Part 1 to Part 4. Nothing tells him which songs to play or how a night should rise.
+- A folder he adds becomes a list with its name, because a folder of songs is mostly a playlist. Folders can be dropped on the window as well.
+- Test runs can be quiet (VIBE_DJ_QUIET=1): no sound and no window in front, while the audio still runs and is measured.

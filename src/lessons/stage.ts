@@ -33,7 +33,8 @@ export class Stage extends Scene {
     super(booth, random);
     // Where he matches tempos by hand, the slider has to reach.
     const limit = drill.level <= 2 ? OWN.apart : drill.level === 5 || drill.id === '12.2' ? OWN.byHand : OWN.mix;
-    this.cast = new Cast(booth.library, this.random, limit, drill.level <= 2, drill.far);
+    const { deckSongs, songsFrom } = booth.desk.settings;
+    this.cast = new Cast(booth.library, this.random, { limit, alone: drill.level <= 2, far: drill.far }, { decks: deckSongs, from: songsFrom });
   }
 
   async begin(): Promise<void> {
@@ -121,7 +122,7 @@ export class Stage extends Scene {
   }
 
   override songFor(slug: string, deck: DeckId): string {
-    return this.drill.practice?.all ? practiceId(slug) : this.cast.id(slug, this.engine.decks[other(deck)].track?.id ?? null);
+    return this.drill.practice?.all ? practiceId(slug) : this.cast.id(slug, deck, this.engine.decks[other(deck)].track?.id ?? null);
   }
 
   async put(deck: DeckId, slug: string, options: PutOptions = {}): Promise<void> {

@@ -116,7 +116,7 @@ const KINDS: Record<FaultName, Kind> = {
       void b.desk.load(next, wrong, { force: true }).then(() => { landed = true; });
       const title = b.library.get(wrong)?.title ?? 'Another song';
       return {
-        deck: next, what: `${title} landed on deck ${n(next)}. That was not your plan.`, how: `Load ${right.title} again, or something that fits.`, fix: ['tracks', `${n(next)}.load`],
+        deck: next, what: `${title} landed on deck ${n(next)}. That was not your plan.`, how: `Load ${right.title} again, or any other song you like.`, fix: ['tracks', `${n(next)}.load`],
         fixed: () => landed && !b.desk.busy && b.engine.decks[next].track !== null && b.engine.decks[next].track.id !== wrong,
         repair: () => { void b.desk.load(next, right.id, { force: true }); },
       };

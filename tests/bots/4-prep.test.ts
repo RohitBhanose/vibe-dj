@@ -35,7 +35,7 @@ describe.each([1, 2, 3] as StarLevel[])('D2 level 10 at %i stars', (stars) => {
   });
   test('10.2: loading whatever is selected brings the wrong song', async () => {
     expectFail(await playDrill('10.2', stars, function* (h, s) {
-      const worst = (): string => [...s.library.tracks.values()].find((t) => t.source.startsWith('practice:') && t.title !== '' && !fits(s.call ?? '', t))!.id;
+      const worst = (): string => s.library.shown().find((t) => !fits(s.call!, t, s.library.shown()))!.id;
       for (;;) { yield () => s.call !== null; yield* h.loadId(0, worst()); yield () => s.call === null; }
     }), 'wrong song');
   });
@@ -62,13 +62,72 @@ describe.each([1, 2, 3] as StarLevel[])('D2 level 10 at %i stars', (stars) => {
   });
 });
 
-/** Does a song answer the request that is on the card? */
-function fits(call: string, t: Track): boolean {
-  const bpm = /between (\d+) and (\d+)/.exec(call);
-  if (bpm) return t.analysis!.grid.bpm >= Number(bpm[1]) - 0.1 && t.analysis!.grid.bpm <= Number(bpm[2]) + 0.1;
-  const key = /key (\w+)/.exec(call);
-  return key ? t.analysis!.key === key[1] : call.toLowerCase().includes(t.genre.toLowerCase());
+/** Does a song answer the request that is on the card? Read here a second time from its words. `all` is what he can see. */
+function fits(call: string, t: Track, all: Track[]): boolean {
+  const request = call.replace(/\. \d+ s$/, '');
+  const bpm = t.analysis?.grid.bpm;
+  const title = /^Load "(.+)"$/.exec(request);
+  if (title) return t.title === title[1];
+  const artist = /^Load a song by (.+)$/.exec(request);
+  if (artist) return t.artist === artist[1];
+  const range = /^Sort by BPM and load one between (\d+) and (\d+)$/.exec(request);
+  if (range) return bpm !== undefined && bpm >= Number(range[1]) - 0.05 && bpm <= Number(range[2]) + 0.05;
+  const end = /^Load the song with the (lowest|highest) BPM$/.exec(request);
+  if (!end) throw new Error(`Unknown request: ${call}`);
+  const bpms = all.flatMap((x) => x.analysis?.grid.bpm ?? []);
+  return bpm !== undefined && bpm.toFixed(1) === (end[1] === 'lowest' ? Math.min(...bpms) : Math.max(...bpms)).toFixed(1);
 }
+
+/** His songs, each with its own title, artist and tempo unless changed. */
+const collection = (count: number, change: (i: number) => Partial<Track> = () => ({}), bpm = (i: number): number => 92 + i * 9): Track[] =>
+  Array.from({ length: count }, (_, i) => ({ ...own(count)[i]!, title: `Tune ${'ABCDEFGHIJ'[i]}`, artist: `Singer ${'ABCDEFGHIJ'[i]}`, genre: '', duration: 400, analysis: { ...own(1)[0]!.analysis!, grid: simpleGrid(bpm(i), 0.4) }, ...change(i) }));
+
+/** Answers every request from the words on the card, with the last song that fits, and keeps what was asked. */
+const answers = (asked: string[]): Bot => function* (h, s) {
+  while (!s.result) {
+    yield () => s.call !== null || s.result !== null;
+    if (!s.call) return;
+    const call = s.call, all = s.library.shown().filter((t) => !t.missing);
+    asked.push(call.replace(/\. \d+ s$/, ''));
+    const song = all.filter((t) => fits(call, t, all)).at(-1)!;
+    yield* h.loadId(s.engine.decks[0].track ? 1 : 0, song.id);
+    yield () => s.call === null || s.result !== null;
+  }
+};
+const KINDS = [/^Load "/, /^Load a song by /, /the lowest BPM$/, /the highest BPM$/, /^Sort by BPM and load one between/];
+
+describe.each([1, 2, 3] as StarLevel[])('10.2 at %i stars', (stars) => {
+  test('asks for a title, an artist, the lowest and the highest BPM and a range, each to be found in the browser', async () => {
+    const asked: string[] = [];
+    expectPass(await playDrill('10.2', stars, answers(asked), undefined, { own: collection(8) }));
+    expect(asked).toHaveLength(5);
+    for (const kind of KINDS) expect(asked.filter((a) => kind.test(a)), asked.join()).toHaveLength(1);
+  });
+  test('four songs with no artist and no genre: the demo passes and no artist is asked for', async () => {
+    const songs = collection(4, () => ({ artist: '' }));
+    expectPass(await playDrill('10.2', stars, undefined, undefined, { own: songs }));
+    const asked: string[] = [];
+    expectPass(await playDrill('10.2', stars, answers(asked), undefined, { own: songs }));
+    expect(asked.filter((a) => KINDS[1]!.test(a))).toEqual([]);
+  });
+  test('four songs at one tempo by one artist: only titles can be asked for', async () => {
+    const songs = collection(4, () => ({ artist: 'Singer' }), () => 120);
+    expectPass(await playDrill('10.2', stars, undefined, undefined, { own: songs }));
+    const asked: string[] = [];
+    expectPass(await playDrill('10.2', stars, answers(asked), undefined, { own: songs }));
+    expect(asked.filter((a) => !KINDS[0]!.test(a))).toEqual([]);
+  });
+  test('two songs with one title: either of them is right', async () => {
+    const songs = collection(6, (i) => ({ title: `Tune ${i % 3}` }));
+    expectPass(await playDrill('10.2', stars, answers([]), undefined, { own: songs }));
+    expectPass(await playDrill('10.2', stars, undefined, undefined, { own: songs }));
+  });
+});
+
+test('10.2: a song whose file has moved is not asked for, and does not count as the lowest', async () => {
+  const songs = collection(8, (i) => ({ missing: i === 0 }));
+  expectPass(await playDrill('10.2', 1, answers([]), undefined, { own: songs, look: (s) => { expect(s.call ?? '').not.toContain('Tune A'); } }));
+});
 
 test('B3 a grid passes at 24 ms and 0.29 BPM, and not beyond', () => {
   const truth = simpleGrid(120, 0.5);

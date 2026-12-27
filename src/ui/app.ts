@@ -36,6 +36,15 @@ export type HelpPage = 'words' | 'desk' | 'keys' | 'commands' | 'moving';
 
 const today = (): string => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
+/** The name of the innermost folder that holds all of these files. */
+export function folderOf(paths: string[]): string | null {
+  const folders = paths.map((p) => p.split(/[\\/]/).slice(0, -1));
+  const first = folders[0] ?? [];
+  let same = 0;
+  while (same < first.length && folders.every((f) => f[same] === first[same])) same++;
+  return first[same - 1]?.replace(/:$/, '') || null;
+}
+
 /** Everything that lives as long as the window: sound, desk, collection and his progress. */
 export class App {
   readonly controls: Controls;
@@ -321,10 +330,23 @@ export class App {
   openImport(open = true): void { this.importing = open; this.changed(); }
 
   /** Files or folders he picked or dropped. */
-  async importSongs(paths: string[]): Promise<{ added: number; problems: string[] }> {
+  async importSongs(paths: string[], asList = false): Promise<{ added: number; problems: string[]; list: string | null }> {
     const result = await this.library.import(paths);
+    const list = asList ? this.listOf(paths) : null;
     this.changed();
-    return result;
+    return { ...result, list };
+  }
+
+  /** A folder of songs is a playlist he has already made, so it becomes a list under its own name. */
+  private listOf(paths: string[]): string | null {
+    const { library } = this;
+    const from = new Set(paths);
+    const ids = [...library.tracks.values()].filter((t) => from.has(t.source)).map((t) => t.id);
+    const name = folderOf(paths);
+    if (ids.length === 0 || !name) return null;
+    const list = library.lists.find((l) => l.kind === 'list' && l.name === name) ?? library.addList(name, 'list');
+    library.addToList(list.id, ids);
+    return name;
   }
 
   /** The Record button. The desk remembers the last mixes by itself. This one is kept for good, from here to the next press. */

@@ -70,6 +70,10 @@ export function createApi(store: Store, stems: Stems, folder: string, window: ()
       const [picked] = await pickOpen({ title: 'Add a folder of songs', properties: ['openDirectory'] });
       return picked ? audioFilesIn(picked) : [];
     },
+    async unfold(paths) {
+      const all = await Promise.all(paths.map(async (path) => (statSync(path, { throwIfNoEntry: false })?.isDirectory() ? audioFilesIn(path) : [path])));
+      return all.flat();
+    },
     async importFiles(paths) {
       const results = [];
       for (const path of paths) results.push(await importFile(store, path));

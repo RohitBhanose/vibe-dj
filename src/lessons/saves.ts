@@ -1,4 +1,4 @@
-import { orderOf, PARTS, PART_NAMES, type Part } from '@/desk/plan';
+import { EMPTY_PLAN, orderOf, PARTS } from '@/desk/plan';
 import type { Gear } from '@/desk/gear';
 import { inSeconds, tempoGap, timeAt } from '@/shared/music';
 import { AUDIO, SAVES } from '@/shared/tuning';
@@ -13,7 +13,7 @@ import { at, onNew, onOld } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
-/** Level 12, "Set and saves". Planning a night, and rescuing it. */
+/** Level 12, "Set and saves". Playing from his own set list, and rescuing a night. */
 
 /** The last beat of a song that is worth playing. */
 const lastBeat = (s: Stage, deck: DeckId): number => { const grid = s.engine.grid(deck)!; return Math.floor(((s.engine.decks[deck].track!.duration - timeAt(grid, 0)) * grid.bpm) / 60); };
@@ -141,41 +141,42 @@ const lightsOut: Drill = {
   },
 };
 
-/** A plan that covers a whole night. */
-const planned = (s: Stage): string[] => { const { plan } = s.desk.settings; const order = orderOf(plan); return order.length >= SAVES.planSongs && PARTS.every((p) => plan[p].length > 0) ? order : []; };
+/** His set list, once it is long enough. It does not matter in which of the parts the songs stand. */
+const planned = (s: Stage): string[] => { const order = orderOf(s.desk.settings.plan); return order.length >= SAVES.planSongs ? order : []; };
 
-const planAndPace: Drill = {
-  id: '12.3', level: 12, title: 'Plan and pace', skills: ['flow'], library: true, songs: SAVES.planSongs,
-  why: 'A night is a story. It opens, it grows, it peaks, and somebody has to bring people home.',
-  aim: (stars) => `Plan ${SAVES.planSongs} songs: an opening, a rise, a peak and a close. Then play them in that order, ${[0, 16, 32, 32][stars]} beats or more of each.${stars === 3 ? ' No detours.' : ''}`,
+const setList: Drill = {
+  id: '12.3', level: 12, title: 'Play your set list', skills: ['flow'], library: true, songs: SAVES.planSongs,
+  why: 'The plan panel is your own set list. While it is open, you see what comes next.',
+  aim: (stars) => `Write your own set list of ${SAVES.planSongs} songs, any order you like. Then play it, ${[0, 16, 32, 32][stars]} beats or more of each.${stars === 3 ? ' No detours.' : ''}`,
   steps: [
-    { text: 'Press Plan. Select a song and add it to a part of the night, two for each part.', on: (s) => (s.desk.planOpen ? ['tracks', ...PARTS.filter((p) => s.desk.settings.plan[p].length < 2).slice(0, 1).map((p) => `plan-${p}`)] : ['plan-open']) },
-    { text: 'Play the first song of the plan.', on: ['plan', '1.load', '1.play'] },
-    { text: 'Go down the plan, song by song. Any kind of mix will do.', on: (s) => ['plan', ...onNew('load', 'play')(s), 'crossfader'] },
+    { text: 'Press Plan. Select a song and press Add under any part. The parts are only folders. Add 8 songs.', on: (s) => (s.desk.planOpen ? ['tracks', ...PARTS.map((p) => `plan-${p}`)] : ['plan-open']) },
+    { text: 'The arrows in the panel change the order. When it suits you, load the first song and press Play.', on: ['plan', '1.load', '1.play'] },
+    { text: 'Click the next title in the panel to select it, load it, and mix. Any kind of mix will do.', on: (s) => ['plan', ...onNew('load', 'play')(s), 'crossfader'] },
   ],
   play(s) {
     const { engine, judge, desk } = s;
     const pace = s.by(16, 32, 32);
     s.aimFor(SAVES.planSongs, s.by(2, 1, 0));
     s.endless = true;
-    if (s.showing) { const { plan } = desk.settings; s.atEnd(() => { desk.setPlan(plan); desk.planOpen = false; }); }
+    // The demo writes a list of its own and then gives his back.
+    if (s.showing) { const { plan } = desk.settings; desk.setPlan(EMPTY_PLAN); s.atEnd(() => { desk.setPlan(plan); desk.planOpen = false; }); }
     if (s.library.filledUp) s.say(s.library.filledUp);
     let order: string[] = [];
     let place = -1;
     let since = 0;
     let warned = 0;
     const idOn = (deck: DeckId): string => engine.decks[deck].track?.id ?? '';
-    /** The next song is heard. Was it the one he wrote down? */
+    /** The next song is heard. Was it the one next on his list? */
     const arrive = (id: string): void => {
       since = engine.now();
       const right = order[place + 1] === id;
       const found = order.indexOf(id);
       // A detour does not break the plan. It goes on from wherever he is now.
       if (found > place) { place = found; s.count = Math.min(s.goal, s.count + 1); }
-      if (!right) { s.miss('off plan', found < 0 ? 'That song is not in your plan. A plan only helps when you trust it.' : 'Your plan had another song in this place. Go down the list, one by one.'); if (s.result) return; }
+      if (!right) { s.miss('off plan', `${found < 0 ? 'That song is not in your plan.' : 'Your plan has another song in this place.'} Click the next title in the panel to select it, then load it.`); if (s.result) return; }
       if (place === order.length - 1 && s.count < s.goal - s.allowed) { s.fail('off plan', `That was the last song of the plan, and only ${s.count} of its songs were heard. Go down the list, one by one.`); return; }
-      if (place === order.length - 1 || s.count >= s.goal) s.pass(s.misses === 0 ? 'Eight songs, exactly as you wrote them down. That is a set.' : 'Eight songs from opening to close. That is a set.');
-      else { const part = PARTS.find((p) => desk.settings.plan[p].includes(id)); s.say(part ? `${PART_NAMES[part].name}, song ${place + 1} of ${order.length}.` : 'On to the next one.', right ? 'good' : 'info'); }
+      if (place === order.length - 1 || s.count >= s.goal) s.pass(s.misses === 0 ? 'Eight songs, exactly as you wrote them down. That is your set.' : 'Eight songs from your own list, played through. That is your set.');
+      else s.say(found < 0 ? 'On to the next one.' : `Song ${found + 1} of ${order.length} on your list.`, right ? 'good' : 'info');
     };
     return Promise.resolve({
       tick() {
@@ -184,15 +185,14 @@ const planAndPace: Drill = {
         const heard = judge.current !== null && engine.level(judge.current) > 0.06;
         if (place < 0) {
           s.at(plan.length > 0 ? 1 : 0);
-          const call = plan.length > 0 ? 'The plan stands' : `${count} of ${SAVES.planSongs} songs planned`;
+          const call = plan.length > 0 ? 'Your list is ready' : `${count} of ${SAVES.planSongs} songs planned`;
           if (call !== s.call) { s.call = call; s.changed(); }
           if (!heard) { warned = 0; return; }
           if (plan.length > 0) { order = plan; s.call = null; arrive(idOn(judge.current!)); return; }
           warned ||= engine.now();
           if (engine.now() - warned < 4) return;
           for (const d of [0, 1] as DeckId[]) engine.pause(d);
-          const empty = PARTS.filter((p) => desk.settings.plan[p].length === 0).map((p) => PART_NAMES[p].name.toLowerCase());
-          s.miss('no plan', count < SAVES.planSongs ? `The music is running, and the plan holds ${count} of ${SAVES.planSongs} songs. Plan first, play second.` : `The plan has no ${empty[0]} yet. Every part of the night needs a song.`);
+          s.miss('no plan', `The music is running, and the plan holds ${count} of ${SAVES.planSongs} songs. Write the list first, then play.`);
           return;
         }
         s.at(2);
@@ -200,30 +200,29 @@ const planAndPace: Drill = {
       transition(t) {
         if (place < 0) return;
         const beats = ((t.start - since) * engine.bpm(t.to)!) / 60;
-        if (beats < pace) { s.miss('rushed', `That song had ${Math.round(beats)} beats before the next one came. Give each of them ${pace}, so that people can fall for it.`); if (s.result) return; }
+        if (beats < pace) { s.miss('rushed', `That song had ${Math.round(beats)} beats before the next one came. This drill asks for ${pace} of each.`); if (s.result) return; }
         arrive(t.toTrack ?? idOn(t.to));
       },
     });
   },
   *demo(h, s) {
     const { desk, library } = s;
-    h.say('Slow songs open, the big ones wait. Eight songs, four parts.');
+    h.say('Plan opens your set list. Select a song, then press Add under a part.');
     if (!desk.planOpen) yield* h.press('plan-open');
     const own = library.preferOwn ? library.usable : [];
+    // By tempo only so that the demo's own mixes stay smooth.
     const fill = library.view('practice', '', 'bpm', false);
     const all = [...own, ...(own.length < SAVES.planSongs ? fill.slice(0, own.length === 0 ? undefined : SAVES.planSongs - own.length) : [])].toSorted((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
-    // Eight of them, evenly from slow to fast.
     const songs = Array.from({ length: SAVES.planSongs }, (_, i) => all[Math.round((i * (all.length - 1)) / (SAVES.planSongs - 1))]!);
-    // Up to the peak by tempo, and a slower pair to say good night.
-    const story: Record<Part, number[]> = { opening: [0, 1], rise: [3, 4], peak: [6, 7], close: [5, 2] };
-    for (const part of PARTS) for (const i of story[part]) {
+    for (const [i, song] of songs.entries()) {
       yield* h.reach('tracks');
-      desk.browse({ selected: songs[i]!.id });
+      desk.browse({ selected: song.id });
       yield* h.wait_(0.3);
-      yield* h.press(`plan-${part}`);
+      yield* h.press(`plan-${PARTS[Math.floor((i * PARTS.length) / songs.length)]!}`);
+      if (i === 1) h.say('The parts are only folders. Use one, or all of them.');
     }
     const order = orderOf(desk.settings.plan);
-    h.say('And now the plan does the thinking.');
+    h.say('Now play down the list. The panel marks the song that is heard.');
     yield* h.loadId(0, order[0]!);
     yield* h.move('crossfader', 0, 0.3);
     yield* h.press('1.play');
@@ -318,4 +317,4 @@ const fiveFaults: Drill = {
 };
 const faults = new WeakMap<Stage, Chaos>();
 
-export const SAVES_DRILLS: Drill[] = [tenSeconds, lightsOut, planAndPace, fiveFaults];
+export const SAVES_DRILLS: Drill[] = [tenSeconds, lightsOut, setList, fiveFaults];

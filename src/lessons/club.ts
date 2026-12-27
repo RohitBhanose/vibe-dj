@@ -147,7 +147,7 @@ const spinBack: Drill = {
 const bigJump: Drill = {
   id: '7.4', level: 7, title: 'The big jump', skills: ['flow'], technique: true,
   far: ['chai-and-chrome', 'lift-the-lights'],
-  why: 'Between 92 and 124 BPM no blend works. So do not blend: end one thing, and begin another.',
+  why: 'When two tempos are far apart, as 92 and 124 BPM are, do not blend. End one song, then begin the next.',
   aim: () => 'Jump from the slow song to the fast one. No blend, and no silence longer than 4 beats. Twice.',
   steps: [
     { text: 'Put the crossfader in the middle. Leave Sync off: the new song keeps its own tempo.', on: ['crossfader'] },

@@ -71,6 +71,13 @@ const MOUSE: { title: string; rows: Entry[] }[] = [
     ['Click a column name', 'Sorts by it. Click again to turn the order round.'],
     ['Drag a song to a list', 'Adds it to the list. The song stays where it was.'],
   ] },
+  { title: 'Your own songs', rows: [
+    ['Add songs', 'On the map. At the start it also says Use my own songs. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are. Downloads from streaming apps are locked.'],
+    ['Add a folder', 'You also get a list with the name of the folder.'],
+    ['In the drills', 'With 4 or more songs of about two minutes or longer and a steady beat, the drills play yours. A song that stays out is listed with the reason.'],
+    ['Choose what a drill plays', 'Before you press Start, load any song from the list with its 1 or 2 button, or pick one of your lists under Songs from on the drill card.'],
+    ['Learn with', 'In Settings, under Songs and stems. It switches between your songs and the practice songs.'],
+  ] },
 ];
 
 export const GRAMMAR: Entry[] = [
@@ -107,7 +114,7 @@ export const MOVING: { title: string; rows: Entry[] }[] = [
     ['Add songs', 'Not needed. Open your music folder on the left side of the browser.'],
     ['Lists', 'Right-click My Lists and choose Add List.'],
     ['Filter folders', 'Add Filter in the same menu, with a rule such as bpm>120 and bpm<130.'],
-    ['The plan of a night', 'The Sidelist, on the right of the browser, holds the songs you want next.'],
+    ['Your set list', 'The Sidelist, on the right of the browser, holds the songs you want next.'],
     ['Energy', 'There is no such field. Use the rating.'],
     ['Beatgrid', 'Right-click a song and open the BPM Editor. The fluid grid is for songs that drift.'],
     ['Sandbox', 'The same idea: try the next mix in your headphones while the room hears nothing of it.'],

@@ -1,11 +1,11 @@
-/** A plan for a night: which songs open it, lift it, carry the peak and bring everybody home. */
+/** His set list. The four parts are folders he may use; their songs are played from the first part to the last. */
 export const PARTS = ['opening', 'rise', 'peak', 'close'] as const;
 export type Part = (typeof PARTS)[number];
 export type Plan = Record<Part, string[]>;
 
 export const PART_NAMES: Record<Part, { name: string; about: string }> = {
-  opening: { name: 'Opening', about: 'Room to arrive' }, rise: { name: 'Rise', about: 'A little more each time' },
-  peak: { name: 'Peak', about: 'What they will talk about' }, close: { name: 'Close', about: 'Bring them home' },
+  opening: { name: 'Part 1', about: 'Played first' }, rise: { name: 'Part 2', about: 'Played second' },
+  peak: { name: 'Part 3', about: 'Played third' }, close: { name: 'Part 4', about: 'Played last' },
 };
 
 export const EMPTY_PLAN: Plan = { opening: [], rise: [], peak: [], close: [] };
@@ -15,7 +15,7 @@ export const orderOf = (plan: Plan): string[] => PARTS.flatMap((part) => plan[pa
 
 export const without = (plan: Plan, id: string): Plan => Object.fromEntries(PARTS.map((part) => [part, plan[part].filter((x) => x !== id)])) as Plan;
 
-/** A song has one place in a night. Adding it again moves it. */
+/** A song has one place in the list. Adding it again moves it. */
 export function addTo(plan: Plan, part: Part, id: string): Plan { const rest = without(plan, id); return { ...rest, [part]: [...rest[part], id] }; }
 
 /** One place earlier or later, across the borders between the parts. */

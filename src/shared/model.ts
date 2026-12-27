@@ -30,11 +30,15 @@ export interface Settings {
   plan: Plan;
   /** Drills and lists use his own songs as soon as there are enough of them. */
   ownSongs: boolean;
+  /** What he put on the decks for the drills, and the list they take their songs from. */
+  deckSongs: DeckSongs;
+  songsFrom: string | null;
 }
+export type DeckSongs = [string | null, string | null];
 
 export const DEFAULT_SETTINGS: Settings = {
   output: 'split', mainDevice: '', previewDevice: '', curve: 'smooth', limiter: false, openAll: false, masterLevel: 0.5, previewLevel: 0.8,
-  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN, ownSongs: true,
+  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN, ownSongs: true, deckSongs: [null, null], songsFrom: null,
 };
 
 export interface DrillRecord { stars: Stars; tries: number; lastPlayed: number }
@@ -103,6 +107,8 @@ export interface VibeApi {
   saveProgress(progress: Progress): Promise<void>;
   pickFiles(): Promise<string[]>;
   pickFolder(): Promise<string[]>;
+  /** The songs inside folders he dropped. Files stay as they are. */
+  unfold(paths: string[]): Promise<string[]>;
   importFiles(paths: string[]): Promise<ImportResult[]>;
   relocate(id: string): Promise<Track | null>;
   startRecording(name: string, gig: string | null): Promise<string>;
@@ -126,7 +132,7 @@ export interface VibeApi {
 }
 
 export const API_NAMES = [
-  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder',
+  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'unfold',
   'importFiles', 'relocate', 'startRecording', 'appendRecording', 'finishRecording', 'deleteRecording', 'exportRecording', 'pickSample',
   'stemStatus', 'separate', 'cancelSeparation', 'pauseSeparation', 'storeRoughStems', 'clearStems', 'saveBackup', 'restoreBackup', 'resetProgress', 'showDataFolder',
 ] as const satisfies readonly (keyof VibeApi)[];

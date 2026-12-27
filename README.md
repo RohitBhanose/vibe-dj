@@ -16,15 +16,21 @@ On the first start the app composes its 12 practice songs. That happens once, an
 
 The map shows where you are. Every drill has a **Watch me** button: a hand on the screen plays it, and then it is your turn. One star is with help, two stars open the next level, and three stars are for showing off.
 
-## Add your own songs
+## Use your own songs
 
-1. On the map, press **Full desk** and then **Add songs**. The same button is in Settings, Songs and stems.
-2. Choose files or a whole folder, or drop them on the window.
+You choose the songs. VIBE DJ teaches you what to do with them.
+
+1. On the map, press **Add songs** (at the start, also **Use my own songs**). The same button is on the full desk and in Settings, Songs and stems.
+2. Choose files or a whole folder, or drop them on the window. A folder also becomes a list with the folder's name.
 3. MP3, WAV, FLAC, M4A, AAC and OGG work. The app finds the tempo, the beats and the key by itself.
 
-Your files stay where they are and are never changed. If you move one later, select it in the list and press **Find file**.
+Your files stay where they are and are never changed. If you move one later, select it in the list and press **Find file**. Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
 
-Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
+**In the drills.** With 4 or more songs of about two minutes or longer with a steady beat, the drills play your songs instead of the practice songs. A song that stays out is listed with the reason. A few drills still need a practice song and say why.
+
+**Choose what a drill plays.** Before you press Start, load any song from the list on deck 1 or 2 with its **1** and **2** buttons, or pick one of your lists under **Songs from** on the drill card.
+
+**Go back to the practice songs.** Settings, Songs and stems, **Learn with** switches between your songs and the practice songs.
 
 A song marked "Drifts" in the list was probably played by a live drummer. Load it on the full desk, press **Edit beatgrid** and pin a few beats. Level 10 teaches how.
 

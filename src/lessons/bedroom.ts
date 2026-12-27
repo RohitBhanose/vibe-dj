@@ -285,7 +285,9 @@ const startOnTheOne: Drill = {
         checking = true;
         s.at(1);
         s.after(0.15, () => {
-          const off = wrap(engine.beat(1)! - engine.beat(0)!, 4);
+          // Two songs far apart in tempo run together in double or half time, and then their beats count differently.
+          const per = 2 ** Math.round(Math.log2(engine.bpm(1)! / engine.bpm(0)!));
+          const off = wrap(engine.beat(1)! / per - engine.beat(0)!, 4);
           const gap = toMs(off, engine.bpm(0)!);
           const size = Math.round(Math.abs(gap));
           if (Math.abs(gap) <= limit) s.good(size < 15 ? 'Dead on. Two songs, one drum.' : `Good start, ${size} ms ${gap > 0 ? 'early' : 'late'}.`);

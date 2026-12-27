@@ -4,9 +4,11 @@ import { Hands, type Manner, type Script } from '@/lessons/hands';
 import { DRILLS } from '@/lessons/curriculum';
 import type { Result } from '@/lessons/scene';
 import { Stage } from '@/lessons/stage';
+import type { Settings } from '@/shared/model';
 import type { StarLevel, Track } from '@/shared/types';
 import { makeBench } from '../unit/bench';
 
+type Bench = ReturnType<typeof makeBench>;
 export type Bot = (h: Hands, s: Stage) => Script;
 
 /** Repeatable chance, so that a bot plays the same way every time. */
@@ -28,11 +30,13 @@ export const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) 
 export interface Outcome { result: Result | null; stage: Stage; seconds: number; hands: Hands }
 
 /** Plays one drill on the silent engine, much faster than real time. */
-export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; seed?: number; showing?: boolean; look?: (stage: Stage) => void } = {}): Promise<Outcome> {
+export async function playDrill(id: string, stars: StarLevel, bot?: Bot, manner: Manner = GOOD(stars), options: { limit?: number; own?: Track[]; settings?: Partial<Settings>; prepare?: (bench: Bench) => void; seed?: number; showing?: boolean; look?: (stage: Stage) => void } = {}): Promise<Outcome> {
   const drill = DRILLS.find((d) => d.id === id)!;
   const script = bot ?? drill.demo?.bind(drill);
   if (!script) throw new Error(`Drill ${id} has no demo, so it needs a bot of its own`);
   const bench = makeBench(options.own ?? []);
+  bench.desk.change(options.settings ?? {});
+  options.prepare?.(bench);
   const judge = new Judge(bench.engine);
   const stage = new Stage({ ...bench, judge }, drill, stars, chance(options.seed ?? 100 + stars));
   stage.showing = options.showing ?? false;
@@ -59,7 +63,7 @@ function doneFor(hands: Hands, now: number): number { const at = finished.get(ha
 
 export function expectPass({ result, stage, seconds, hands }: Outcome): void {
   expect(result, `no result after ${seconds.toFixed(0)} s, step ${stage.step}, done ${stage.count} of ${stage.goal}, misses ${stage.misses}, last line: ${stage.line?.text ?? ''}, caption: ${hands.caption}`).not.toBeNull();
-  expect(result).toMatchObject({ passed: true });
+  expect(result, result!.text).toMatchObject({ passed: true });
 }
 export function expectFail({ result, stage, seconds, hands }: Outcome, code: string): void {
   expect(result, `no result after ${seconds.toFixed(0)} s, done ${stage.count}, misses ${stage.misses}, last line: ${stage.line?.text ?? ''}, caption: ${hands.caption}`).not.toBeNull();

@@ -4,8 +4,9 @@ import { Hands } from '@/lessons/hands';
 import type { Scene } from '@/lessons/scene';
 import { Stage } from '@/lessons/stage';
 import type { Drill } from '@/lessons/types';
+import type { DeckSongs } from '@/shared/model';
 import { DEMO } from '@/shared/tuning';
-import { SKILLS, type StarLevel } from '@/shared/types';
+import { DECKS, SKILLS, type DeckId, type StarLevel } from '@/shared/types';
 import { scoresToLearn, updateSkills, type Transition } from '@/judge/judge';
 import type { App } from './app';
 
@@ -32,6 +33,20 @@ export class Lessons {
 
   constructor(private readonly app: App) {
     app.judge.on('transition', (t) => this.learn(t));
+    app.engine.on('load', ({ deck, track }) => { if (this.choosing) this.choose(deck, track.id); });
+  }
+
+  /** Before the start, a song he puts on a deck is his choice for the drills. */
+  get choosing(): boolean { return this.phase === 'brief' && this.app.view.name === 'drill' && this.drill !== null && !this.drill.library && !this.drill.practice?.all; }
+
+  /** This song plays the first part of its deck from now on, until he puts another one there or takes it off with null. */
+  choose(deck: DeckId, id: string | null): void {
+    const { app } = this;
+    const deckSongs: DeckSongs = [...app.settings.deckSongs];
+    if (id === null) app.engine.eject(deck);
+    if (deckSongs[deck] === id) return;
+    deckSongs[deck] = id;
+    void app.saveSettings({ deckSongs });
   }
 
   get scene(): Scene | null { return this.gig ?? this.stage; }
@@ -55,8 +70,8 @@ export class Lessons {
     this.stars = stars ?? (Math.min(3, starsOf(this.app.progress, id) + 1) as StarLevel);
     this.phase = 'brief';
     this.shown = false;
-    this.layOut();
     this.app.show({ name: 'drill' });
+    this.layOut();
   }
 
   private layOut(): void {
@@ -66,6 +81,8 @@ export class Lessons {
     this.allSongs();
     app.desk.notice = null;
     app.desk.setGear(drill.level, drill.hide?.(stars) ?? []);
+    if (!this.choosing) return;
+    for (const deck of DECKS) { const id = app.settings.deckSongs[deck]; if (id !== null && app.library.get(id)) void app.desk.load(deck, id, { fresh: true }); }
   }
 
   /** A list or a search from before would hide songs, and most drills do not show the way back to all of them. */

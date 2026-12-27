@@ -72,6 +72,8 @@ export class Library {
     if (this.usableSongs?.version !== this.version) this.usableSongs = { version: this.version, songs: [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:') && unfit(t) === null) };
     return this.usableSongs.songs;
   }
+  /** Counts the drills that took songs from a list, so that each one goes on where the last one stopped. */
+  turn = 0;
   /** How many different songs the drill or the night that is running asks for. */
   private need = 0;
   ask(songs: number): void { if (songs !== this.need) { this.need = songs; this.emit(); } }

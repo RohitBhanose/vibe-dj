@@ -3,8 +3,8 @@ import type { Controls } from '@/desk/controls';
 import type { Desk, Tone } from '@/desk/desk';
 import type { Library } from '@/desk/library';
 import type { Judge } from '@/judge/judge';
-import { timeAt } from '@/shared/music';
-import { SKILLS, type DeckId, type Skill } from '@/shared/types';
+import { tempoGap, timeAt } from '@/shared/music';
+import { other, SKILLS, type DeckId, type Skill } from '@/shared/types';
 import { practiceId } from './cast';
 
 /** The parts of the app a lesson or a gig works with. The tests build the same thing without a screen. */
@@ -88,6 +88,12 @@ export abstract class Scene {
     if (beat !== 0) { const time = timeAt(engine.grid(deck)!, beat); engine.seek(deck, time); engine.setCue(deck, time); }
     if (gain !== undefined) engine.setKnob(deck, 'gain', gain);
     if (match) engine.matchBpm(deck);
+    // Two songs of his own choice may lie far apart. The tempo slider has to reach that far as well.
+    const next = engine.decks[other(deck)].track;
+    if (next && !(id.startsWith('practice-') && next.id.startsWith('practice-'))) {
+      const gap = tempoGap(engine.grid(deck)?.bpm ?? 1, engine.bpm(other(deck)) ?? 1) * 100;
+      if (gap > engine.decks[deck].pitchRange) engine.setPitchRange(deck, gap > 16 ? 50 : 16);
+    }
     if (play) engine.play(deck);
   }
 

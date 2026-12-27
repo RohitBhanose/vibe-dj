@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clamp } from '@/shared/music';
-import type { StarLevel } from '@/shared/types';
+import { DECKS, type StarLevel } from '@/shared/types';
 import { useFrame } from '@/desk/frame';
 import type { Gauge } from '@/lessons/types';
 import { gearText } from '@/desk/gear';
+import { barred } from '@/lessons/cast';
 import { drillsOf, starsOf } from '@/lessons/curriculum';
-import { useApp, useDesk } from './app';
+import { useApp, useDesk, useLibrary } from './app';
 import { Calibration } from './calibration';
 
 export function Star({ on, size = 16 }: { on: boolean; size?: number }): ReactNode {
@@ -81,6 +82,32 @@ function StarPicker(): ReactNode {
   );
 }
 
+/** Which songs the drill will play: his choice for each deck, and the list the rest comes from. */
+function Songs(): ReactNode {
+  const app = useApp();
+  const library = useLibrary();
+  const { deckSongs, songsFrom } = app.settings;
+  const lists = useMemo(() => library.lists.filter((l) => library.view(l.id, '', 'order', false).some((t) => barred(t) === null)),
+    // The library changes in place, so its version stands for its content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [library, library.version]);
+  const own = DECKS.flatMap((deck) => { const track = library.get(deckSongs[deck] ?? ''); return track ? [{ deck, track, problem: barred(track) }] : []; });
+  const problem = own.find((x) => x.problem !== null);
+  return (
+    <div className="songs-row">
+      {own.length === 0 && <span className="quiet">Load the songs you want on the decks, or just press Start.</span>}
+      {own.map(({ deck, track }) => <span key={deck} className={`pick deck-${deck + 1}`}><b>{deck + 1}</b><span>{track.title}</span><button type="button" aria-label={`Take ${track.title} off deck ${deck + 1}`} onClick={() => app.lessons.choose(deck, null)}>×</button></span>)}
+      {problem && <span className="quiet">{`${problem.track.title} cannot play here: ${problem.problem!}.`}</span>}
+      {lists.length > 0 && (
+        <label>Songs from <select value={lists.some((l) => l.id === songsFrom) ? songsFrom! : ''} onChange={(e) => { void app.saveSettings({ songsFrom: e.target.value || null }); }}>
+          <option value="">all my songs</option>
+          {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select></label>
+      )}
+    </div>
+  );
+}
+
 /** Beside the track list: what to do, how it is going, and what came of it. */
 export function LessonCard(): ReactNode {
   const app = useApp();
@@ -104,11 +131,12 @@ export function LessonCard(): ReactNode {
     // He expects to hear his own songs, so a drill that cannot use them tells him why.
     const note = app.library.ownOnly ? drill.practice?.why : undefined;
     return (
-      <section className={`card brief ${note ? 'noted' : ''}`} aria-label="Drill">
+      <section className="card brief" aria-label="Drill">
         <div className="brief-head"><h2>{lessons.shown ? 'Now you' : drill.title}</h2>{fresh && <NewGear level={drill.level} />}</div>
         <p className="why">{drill.why}</p>
         <p className="aim">{drill.aim(stars)}</p>
         {note && <p className="quiet">{note}</p>}
+        {lessons.choosing && <Songs />}
         <div className="brief-foot">
           <StarPicker />
           <div className="card-row">

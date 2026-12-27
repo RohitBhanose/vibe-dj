@@ -30,7 +30,7 @@ export const LEVELS: LevelInfo[] = [
   { n: 9, title: 'Scratch', line: 'Your hand on the record', note: 'The first two drills complete the level. The rest are a side quest, best played with a real jog wheel.' },
   { n: 10, title: 'Library prep', line: 'Get your own songs ready' },
   { n: 11, title: 'Make it yours', line: 'Your own pads and keys' },
-  { n: 12, title: 'Set and saves', line: 'Plan a night and rescue it' },
+  { n: 12, title: 'Set and saves', line: 'Your set list, and quick rescues' },
 ];
 
 export interface StageInfo { n: number; title: string; venue: 'bedroom' | 'party' | 'club' | 'festival'; levels: number[] }
