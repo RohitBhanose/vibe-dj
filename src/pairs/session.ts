@@ -39,7 +39,12 @@ export class Pairs {
 
   subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   changed(): void { this.version++; for (const l of this.listeners) l(); }
-  set(change: Partial<Pick<Pairs, 'text' | 'kind' | 'picked'>>): void { Object.assign(this, change); this.changed(); }
+  set(change: Partial<Pick<Pairs, 'text' | 'kind' | 'picked'>>): void {
+    // What was wrong with the old text says nothing about the new one.
+    if (change.text !== undefined && change.text !== this.text) this.problem = null;
+    Object.assign(this, change);
+    this.changed();
+  }
 
   /** Whether the box holds a YouTube link and the key for it is still missing. */
   get wantsKey(): boolean { return !this.keyKnown() && this.isYoutube; }

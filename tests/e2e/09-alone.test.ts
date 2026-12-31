@@ -44,15 +44,25 @@ test('E4 with no network at all the first evening works, and nothing tries to le
   await app.close();
 });
 
-test('E4 our own code opens nothing but its own files, and the stem separator is told to stay offline', () => {
+/** The two places that may go online, both only after a press on the page Pairs. Each stands here word for word, so any other way out, or a changed one, fails. */
+const ONLINE: Record<string, string[]> = {
+  'main/lookup.ts': ['globalThis.fetch(url, init)', 'this.fetch(url, {'],
+  'main/api.ts': ["shell.openExternal('https://console.cloud.google.com/apis/library/youtube.googleapis.com')"],
+};
+
+test('E4 our own code opens nothing but its own files, apart from the lookup of Pairs at five fixed addresses, and the stem separator is told to stay offline', () => {
   const src = join(ROOT, 'src');
   let fetches = 0;
   for (const f of readdirSync(src, { recursive: true }).map(String).filter((n) => /\.tsx?$/.test(n))) {
-    const code = readFileSync(join(src, f), 'utf8');
+    let code = readFileSync(join(src, f), 'utf8');
+    for (const way of ONLINE[f.replaceAll('\\', '/')] ?? []) { expect(code.split(way), `${f}: ${way}`).toHaveLength(2); code = code.replace(way, ''); }
     expect(code, f).not.toMatch(/XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|from 'node:(http|https|http2|net|tls|dgram|dns)'|\bnet\.fetch|autoUpdater|crashReporter|openExternal/);
     // Either an address of the app itself, or a value whose type says that it begins with a slash.
     for (const [, target] of code.matchAll(/\bfetch\(([^)]*)/g)) { fetches++; if (target === 'path') expect(code).toContain('(path: `/${string}`)'); else expect(target, f).toMatch(/^[`']\//); }
   }
   expect(fetches).toBe(2);
+  const lookup = readFileSync(join(src, 'main/lookup.ts'), 'utf8');
+  expect(lookup).toContain("const HOSTS = ['music.apple.com', 'itunes.apple.com', 'www.googleapis.com', 'api.reccobeats.com', 'musicbrainz.org'];");
+  expect(lookup).toContain("if (!HOSTS.includes(new URL(url).hostname)) throw new Error('That address is not allowed.');");
   expect(readFileSync(join(src, 'main/stems.ts'), 'utf8')).toContain("HF_HUB_OFFLINE: '1'");
 });

@@ -134,6 +134,7 @@ test('links that cannot be read say what to do instead, and the YouTube key is a
   await paste('');
   await expect(page.getByRole('alert')).toContainText('Paste a link or some songs first');
   await box().fill('https://music.youtube.com/playlist?list=PLabc');
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Find pairs' })).toBeDisabled();
   await shot(page, 'pairs-key');
   await page.getByRole('button', { name: 'Open the Google page' }).click();

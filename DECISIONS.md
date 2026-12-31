@@ -146,3 +146,4 @@
 - Tempo, key and mood come from ReccoBeats by the codes of recordings (ISRC), which MusicBrainz gives for ten songs at once. Searching by name took a minute for eight songs, so it is only used for the rest. MusicBrainz is often busy and is asked again after a pause.
 - YouTube needs a key of the player's own. A key inside an open source app would be public and used up in a day. It is stored with the settings, so it is also in a backup.
 - Apple Music playlists are read from their public page, because its interface needs a paid developer account. When Apple changes that page, the app says so and asks for the songs instead.
+- The E4 test that forbade every way online now names the two that Pairs needs, word for word (the lookup and the button to Google's key page), and the five addresses. The user changed the rule on 31 December 2026. Anything else that goes online still fails it.

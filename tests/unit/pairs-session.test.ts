@@ -37,6 +37,15 @@ describe('a search for pairs', () => {
     expect(pairs.notes.join(' ')).toContain('does not answer');
     expect(pairs.busy).toBeNull();
   });
+  test('a message about the text goes away when the text changes', async () => {
+    const { pairs } = make([], () => ({ down: [], facts: [] }));
+    await pairs.find({ kind: 'pasted', text: '' });
+    expect(pairs.problem).toBe('Paste a link or some songs first.');
+    pairs.set({ kind: 'mashup' });
+    expect(pairs.problem).not.toBeNull();
+    pairs.set({ text });
+    expect(pairs.problem).toBeNull();
+  });
   test('Stop, and a new search, end the one before', async () => {
     const waiting: (() => void)[] = [];
     const { pairs } = make([], (songs) => new Promise((done) => { waiting.push(() => done({ down: [], facts: songs.map(() => ({ genres: ['Pop'] })) })); }));

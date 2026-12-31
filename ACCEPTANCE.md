@@ -38,7 +38,7 @@ An item is ticked only with evidence: a test name, a screenshot that was opened,
 - [ ] E1 First launch to the end of level 1 needs no outside help
 - [ ] E2 Progress, cues, grids, lists and settings survive restart; a damaged database recovers from backup
 - [ ] E3 Recordings save, play back, export as WAV or MP3, and drive the replay
-- [ ] E4 Works fully offline and sends nothing anywhere
+- [ ] E4 Lessons and desk work fully offline. The player's data is never sent anywhere. Only Pairs goes online, when asked, with a link or the names of songs
 - [ ] E5 All screens reviewed at both sizes
 - [ ] E6 30-minute endurance test passes
 - [ ] E7 Installer builds, installs and launches
