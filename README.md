@@ -4,7 +4,7 @@
 
 [![Licence: AGPL 3.0](https://img.shields.io/badge/licence-AGPL--3.0-f2cf6b)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-6db9ea)
-![Works offline](https://img.shields.io/badge/works-offline-f28268)
+![Lessons and desk work offline](https://img.shields.io/badge/lessons_and_desk-work_offline-f28268)
 
 VIBE DJ is a free Windows app with a full two-deck DJ desk inside. You start with five controls. Each level you pass puts the next ones on the desk, until you play with loops, effects, stems and scratching.
 
