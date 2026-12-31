@@ -134,7 +134,7 @@ Songs and recordings are files of their own and are not in the backup. Copy them
 
 Your songs, lists, recordings, progress and settings are on your computer and are never sent anywhere. There is no account, nobody counts what you do, and nothing is collected or sold. The lessons and the desk work without the internet.
 
-One thing goes online, and only when you press **Find pairs**: the link of the playlist, or the titles and artists of the songs you want compared. They go to Apple (playlists, genres), [MusicBrainz](https://musicbrainz.org) (the codes of recordings), [ReccoBeats](https://reccobeats.com) (tempo, key and mood) and, for YouTube links, to Google with your own key. As with every website, these services see your internet address. What they answer is kept on your computer, so the same song is not asked for twice.
+One thing goes online, and only when you start a search in **Pairs** (with Find pairs, a list file or your own songs): the link of the playlist, or the titles and artists of the songs you want compared. They go to Apple (playlists, genres), [MusicBrainz](https://musicbrainz.org) (the codes of recordings), [ReccoBeats](https://reccobeats.com) (tempo, key and mood) and, for YouTube links, to Google with your own key. As with every website, these services see your internet address. What they answer is kept on your computer, so the same song is not asked for twice.
 
 ## When something is wrong
 

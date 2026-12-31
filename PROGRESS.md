@@ -53,6 +53,7 @@
 - 31 December: the freeze is fixed. Load pressed ten times stopped the picture for up to 2.9 s, now for about 0.1 s (`15-parts`)
 - 31 December: a full screen button in the top right corner of every page, also with F11 (`17-full-screen`)
 - 31 December: Pairs on the map. A playlist (link of Apple Music or YouTube, songs copied in Spotify, a list, a CSV file, own songs) becomes pairs to mix or for a mashup, by tempo, key, genre and mood. Try it puts a pair on the desk. Tried with the real services: 100 songs of an Apple Music playlist, four songs from Spotify, six pasted names (`pairs`, `pairs-session`, `lookup`, `16-pairs`)
+- 31 December: the settings and the README say exactly what goes online: only a search in Pairs, with a playlist link or the names of songs
 
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code

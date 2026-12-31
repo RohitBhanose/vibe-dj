@@ -187,7 +187,7 @@ function Data(): ReactNode {
       <Row name="Start again" about="Stars, gigs and skill bars go back to the first evening. Songs, lists, cues, recordings and settings stay. A full copy goes into the backup folder first.">
         <Careful label="Reset progress" question="Back to the first evening?" yes="Reset it" onYes={() => { void run(async () => { await app.resetProgress(); return 'Done. The map is dark again, except for the bedroom.'; }); }} />
       </Row>
-      <Row name="Where everything is" about="Database, recordings, stems and backups. Nothing leaves this computer.">
+      <Row name="Where everything is" about="Database, recordings, stems and backups, all on this computer. Only Pairs goes online, when you ask it to, with a playlist link or the names of songs.">
         <button type="button" className="soft" onClick={() => { void app.bridge.call('showDataFolder'); }}>Open the folder</button>
       </Row>
       <p className="quiet">VIBE DJ {app.boot.version}</p>
