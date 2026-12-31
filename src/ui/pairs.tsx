@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { bestPairs, lacking, type Pair, type PairKind, type Song } from '@/pairs/match';
 import type { From, Pairs } from '@/pairs/session';
 import { FAMILY_NAMES } from '@/pairs/vibe';
+import { Loading } from '@/desk/widgets';
 import { PAIR } from '@/shared/tuning';
 import { useApp, useLibrary } from './app';
 
@@ -69,7 +70,7 @@ function Result(): ReactNode {
     <div className="pairs-result">
       <section aria-label="Songs of the playlist">
         <h2>{pairs.name}</h2>
-        <p className="quiet">{busy ? `Looking up songs, ${busy.done} of ${busy.total}.${pairs.rare > 10 ? ' The rare ones take a few minutes. You can use the pairs meanwhile.' : ''}` : `${songs.length} songs, ${songs.filter((s) => s.file).length} of them yours as files.${known < songs.length ? ` ${songs.length - known} could not be compared.` : ''}`} Click a song to see what goes with it.</p>
+        <p className="quiet">{`${songs.length} songs, ${songs.filter((s) => s.file).length} of them yours as files.${!busy && known < songs.length ? ` ${songs.length - known} could not be compared.` : ''}`} Click a song to see what goes with it.</p>
         <ul className="pairs-songs">{songs.map((s) => <SongRow key={s.id} song={s} partners={count.get(s.id) ?? 0} on={s.id === picked} />)}</ul>
       </section>
       <section aria-label="Pairs">
@@ -119,7 +120,14 @@ export function PairsPage(): ReactNode {
       </form>
       {pairs.problem && <p className="error" role="alert">{pairs.problem}</p>}
       {pairs.notes.map((n) => <p key={n} className="pairs-note" role="status">{n}</p>)}
-      {pairs.songs.length > 0 ? <Result /> : busy && <p role="status">Reading the playlist</p>}
+      {busy && (
+        <div className="loading-line" role="status">
+          <span>{busy.total === 0 ? 'Reading the playlist' : `Looking up songs, ${busy.done} of ${busy.total}`}</span>
+          <Loading label={busy.total === 0 ? 'Reading the playlist' : 'Looking up songs'} {...busy} />
+          {pairs.rare > 10 && <span className="quiet">The rare ones take a few minutes. You can use the pairs meanwhile.</span>}
+        </div>
+      )}
+      {pairs.songs.length > 0 && <Result />}
     </main>
   );
 }

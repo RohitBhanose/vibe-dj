@@ -3,6 +3,7 @@ import { SKILL_NAMES } from '@/judge/coach';
 import {
   drillById, drillsOf, gigOf, gigOpen, LEVELS, levelComplete, levelOpen, nextUp, planSession, stageOpen, STAGES, starsOf, weekOf, WEEK_GOAL, type LevelInfo, type StageInfo,
 } from '@/lessons/curriculum';
+import { Loading } from '@/desk/widgets';
 import { OWN } from '@/shared/tuning';
 import { SKILLS, type StarLevel } from '@/shared/types';
 import { useApp, useLibrary } from './app';
@@ -152,7 +153,7 @@ export function Home(): ReactNode {
       <header className="home-bar">
         <strong className="wordmark">Vibe DJ</strong>
         <Week />
-        {library.busy && <span className="busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
+        {library.busy && <span className="busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total} <Loading {...library.busy} /></span>}
         <nav>
           <button type="button" className="soft" title="Bring your own music. The drills use it from then on" onClick={() => app.openImport()}>Add songs</button>
           <button type="button" className="soft" title="Paste a playlist and see which of its songs go together" onClick={() => app.open({ name: 'pairs' })}>Pairs</button>

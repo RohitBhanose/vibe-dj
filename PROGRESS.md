@@ -55,6 +55,7 @@
 - 31 December: Pairs on the map. A playlist (link of Apple Music or YouTube, songs copied in Spotify, a list, a CSV file, own songs) becomes pairs to mix or for a mashup, by tempo, key, genre and mood. Try it puts a pair on the desk. Tried with the real services: 100 songs of an Apple Music playlist, four songs from Spotify, six pasted names (`pairs`, `pairs-session`, `lookup`, `16-pairs`)
 - 31 December: the settings and the README say exactly what goes online: only a search in Pairs, with a playlist link or the names of songs. The README badge says that the lessons and the desk work offline
 - 31 December: version 1.1.0. Pairs reads the link of a public Spotify playlist, up to 100 songs. Tried with the real page: 50 songs in 2 seconds (`lookup`, `16-pairs`)
+- 31 December: bars while songs load, on the decks, while songs are added and in Pairs (`18-loading`)
 
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code
@@ -77,7 +78,7 @@
 - 31 December: the knob test in `01-controls` failed once in a full run (one of three mouse steps missing, 0.13 for 0.2). It then passed 44 times out of 44, alone and under load. The cause is not known
 - 31 December: `04-first-hour` ran out of its 4 minutes once, in a full run during which the app was also being built and packaged. Before and after that it passed in 1.3 minutes. Where it stood still is not known, so do not build while the e2e suite runs
 - 31 December: a 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms, while Windows Update was installing packages. The cause is not proven. E6 is still open: the run on the fixed code was stopped before its end
-- 31 December, about 16:30: closing the app took more than 25 seconds on this laptop, in an earlier build just as in the new one, while other programs were busy. Windows was still clearing the memory of a process that had ended. In the full runs before that it closed at once. The last test of `16-pairs` ran out of time because of it, and the full e2e suite has not run on 1.1.0
+- 31 December, about 16:30: closing the app took more than 25 seconds on this laptop, in an earlier build just as in the new one, while other programs were busy. Windows was still clearing the memory of a process that had ended. In the full runs before that it closed at once. The last test of `16-pairs` ran out of time because of it. Later the same day the whole e2e suite passed on 1.1.0, 90 of 90 in one run. Never run two suites at once: they share `.tmp` and spoil each other
 
 ## Notes
 - Do not run the audio and e2e suites at the same time: the seed step of e2e deletes `.tmp/data/run-*`, which the audio tests use

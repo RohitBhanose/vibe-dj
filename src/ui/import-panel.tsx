@@ -1,5 +1,6 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { unfit, type Library } from '@/desk/library';
+import { Loading } from '@/desk/widgets';
 import { OWN } from '@/shared/tuning';
 import { useApp, useLibrary } from './app';
 
@@ -48,7 +49,7 @@ export function ImportPanel(): ReactNode {
         <p>Choose files or a whole folder, or drop them here. A folder also becomes a list with its name. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are.</p>
         <p>{`The drills play your songs. With ${OWN.enough} or more, the practice songs stay out. A drill needs a steady beat and about three minutes of music, or two when the song is fast.`}</p>
         <p className="quiet">Downloads from Spotify, Apple Music, JioSaavn and other streaming apps are locked, so no DJ program can load them. Use songs you own as files.</p>
-        {busy && <p role="status">{app.library.busy ? `${app.library.busy.label}, ${app.library.busy.done} of ${app.library.busy.total}` : 'Working'}</p>}
+        {busy && <div className="loading-line" role="status"><span>{library.busy ? `${library.busy.label}, ${library.busy.done} of ${library.busy.total}` : 'Working'}</span><Loading {...library.busy ?? { label: 'Working' }} /></div>}
         {result && <p role="status" className="result">{result.added === 0 ? 'No new songs were added.' : result.added === 1 ? 'One song added.' : `${result.added} songs added.`}{result.list && ` The list “${result.list}” holds this folder.`}</p>}
         {result && result.problems.length > 0 && <ul className="problems">{result.problems.slice(0, 40).map((p, i) => <li key={i}>{p}</li>)}</ul>}
         {result && <InDrills library={library} />}

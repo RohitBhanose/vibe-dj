@@ -464,7 +464,10 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .home-bar { display: flex; align-items: center; gap: 26px; padding: 0 62px 0 28px; }
 .wordmark { font-size: 23px; font-stretch: 125%; font-weight: 800; letter-spacing: -0.01em; }
 .home-bar nav { margin-left: auto; display: flex; gap: 8px; }
-.home-bar .busy { color: var(--game); }
+.home-bar .busy { color: var(--game); font-size: 14px; line-height: 1.3; min-width: 0; }
+.home-bar .busy .loading { display: flex; }
+.home-bar .busy .loading-bar { width: 110px; }
+.home-bar .wordmark, .home-bar .week { flex: none; white-space: nowrap; }
 .week { display: flex; align-items: center; gap: 4px; }
 .week span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; font-stretch: 85%; color: var(--dim); background: var(--panel); }
 .week span.on { background: var(--game); color: #231b08; }
@@ -655,6 +658,21 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .beat-done { padding-inline: 18px; }
 .beat-fix > header { gap: 10px; }
 .beat-fix h2 { margin-right: auto; }
+
+/* ---- something takes a moment */
+.loading { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.loading b { font-weight: 600; min-width: 34px; }
+.loading-bar { position: relative; display: block; width: 96px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--lift); }
+.loading-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--game); transition: width 0.25s; }
+.loading-bar.moving i { width: 35%; animation: slide 1.1s ease-in-out infinite alternate; }
+@keyframes slide { from { transform: translateX(-20%); } to { transform: translateX(206%); } }
+.loading-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.loading-line .loading-bar { width: 240px; height: 8px; border-radius: 4px; }
+.deck-head { position: relative; }
+.deck-head .loading { position: absolute; left: 0; right: 0; bottom: -6px; }
+.deck-head .loading-bar { width: 100%; height: 4px; }
+.deck-head .loading-bar i { background: var(--deck); }
+@media (prefers-reduced-motion: reduce) { .loading-bar.moving i { width: 100%; opacity: 0.5; animation: none; } }
 
 /* ---- songs that go together */
 .pairs-page { overflow: hidden; padding-bottom: 0; gap: 12px; }

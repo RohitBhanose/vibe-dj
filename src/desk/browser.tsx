@@ -6,7 +6,7 @@ import { useStems } from '@/ui/hooks';
 import type { SortKey } from './library';
 import { PlanPanel } from './editors';
 import { parseRule } from './rules';
-import { On, Press } from './widgets';
+import { Loading, On, Press } from './widgets';
 
 const ROW = 30;
 
@@ -203,7 +203,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
             }}
           />
           <span className="count">{rows.length === 1 ? '1 song' : `${rows.length} songs`}</span>
-          {library.busy && <span className="count busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
+          {library.busy && <span className="count busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total} <Loading {...library.busy} /></span>}
           {waiting.length > 0 && <span className="count busy" role="status">{stems.paused ? 'Stems wait until the gig is over' : `Making stems: ${waiting.length} to go, ${Math.round((waiting.find((j) => j.state === 'working')?.progress ?? 0) * 100)}%`} <button type="button" className="plain" onClick={() => stems.cancelAll()}>Cancel</button></span>}
           {desk.can('stems') && !compact && waiting.length === 0 && rows.some((t) => !t.source.startsWith('practice:') && stems.lacks(t.id)) && <button type="button" className="plain" onClick={() => stems.add(rows.map((t) => t.id))}>Make stems for this list</button>}
           {!compact && <span className="tools-end"><Press id="plan-open">Plan</Press><button type="button" className="soft" data-control="songs-add" onClick={() => app.openImport()}>Add songs</button></span>}

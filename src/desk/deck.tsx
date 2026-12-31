@@ -6,7 +6,7 @@ import { useStems } from '@/ui/hooks';
 import { OverviewPainter } from './draw';
 import { fit, useFrame } from './frame';
 import { openPages, padViews } from './pads';
-import { Fader, Jog, Knob, Live, On, Press } from './widgets';
+import { Fader, Jog, Knob, Live, Loading, On, Press } from './widgets';
 
 const beatsText = (n: number): string => (n < 1 ? `1/${Math.round(1 / n)}` : Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -79,10 +79,11 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
   const left = (): string => { const t = engine.decks[deck].track; return t ? `-${formatTime(Math.ceil(Math.max(0, t.duration - engine.position(deck)) / engine.rate(deck)))}` : ''; };
   return (
     <header className="deck-head">
+      {loading && <Loading label={`Loading ${loading.title}`} />}
       {track?.hasCover && <img className="cover" src={`/cover/${encodeURIComponent(track.id)}`} alt="" />}
       <div className="deck-song">
         <strong>{loading ? `Loading ${loading.title}` : track?.title ?? `Deck ${deck + 1} is empty`}</strong>
-        <span className="deck-artist"><span>{track ? track.artist || 'Unknown artist' : loading ? 'One moment' : 'Pick a song below and press Load'}</span>
+        <span className="deck-artist"><span>{loading ? 'One moment' : track ? track.artist || 'Unknown artist' : 'Pick a song below and press Load'}</span>
           <On gear="beat">{track?.analysis && !track.source.startsWith('practice:') && app.view.name !== 'gig' && <Press id={`${deck + 1}.beat`} className={`beat-off ${desk.unsure(track) ? 'unsure' : ''}`}>Beat off?</Press>}</On>
         </span>
       </div>

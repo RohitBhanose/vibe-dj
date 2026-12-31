@@ -222,3 +222,17 @@ export function Live({ read, className, label }: { read: () => string; className
   });
   return <span ref={element} className={className} aria-label={label} />;
 }
+
+/**
+ * A bar for something that takes a moment. It fills up when it is known how much is done. Before that, and where nobody can know, a piece of it
+ * moves from side to side, so that no number is made up.
+ */
+export function Loading({ label, done = 0, total = 0 }: { label: string; done?: number; total?: number }): ReactNode {
+  const percent = total > 0 && done > 0 ? Math.floor((Math.min(done, total) / total) * 100) : null;
+  return (
+    <span className="loading">
+      <span className={`loading-bar ${percent === null ? 'moving' : ''}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} {...(percent === null ? {} : { 'aria-valuenow': percent })}><i style={percent === null ? undefined : { width: `${percent}%` }} /></span>
+      {percent !== null && <b>{percent}%</b>}
+    </span>
+  );
+}
