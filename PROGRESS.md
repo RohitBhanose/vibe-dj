@@ -73,6 +73,7 @@
 - Pairs: reading a YouTube playlist is only tested with answers written after Google's documentation. Nobody has tried it with a real key yet
 - Pairs: ReccoBeats is slow and does not know many new songs. Of 100 songs in an Indian chart it knew 28 after about two and a half minutes
 - 31 December: the knob test in `01-controls` failed once in a full run (one of three mouse steps missing, 0.13 for 0.2). It then passed 44 times out of 44, alone and under load. The cause is not known
+- 31 December: `04-first-hour` ran out of its 4 minutes once, in a full run during which the app was also being built and packaged. Before and after that it passed in 1.3 minutes. Where it stood still is not known, so do not build while the e2e suite runs
 - 31 December: a 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms, while Windows Update was installing packages. The cause is not proven. E6 is still open: the run on the fixed code was stopped before its end
 
 ## Notes
