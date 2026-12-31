@@ -1,6 +1,6 @@
 # Third-party software
 
-VIBE DJ itself is under the [PolyForm Noncommercial licence](LICENSE). The built app also contains the parts below, which keep their own licences. Their full licence texts are in the `licences` folder next to the installed app, and in `node_modules` after `npm install`.
+VIBE DJ itself is under the [GNU AGPL 3.0](LICENSE). The built app also contains the parts below, which keep their own licences. Their full licence texts are in the `licences` folder next to the installed app, and in `node_modules` after `npm install`.
 
 | Part | Used for | Licence |
 | --- | --- | --- |

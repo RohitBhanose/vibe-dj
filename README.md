@@ -104,6 +104,6 @@ Found a song whose beat it gets wrong? Open an issue with the name of the song, 
 
 ## Licence
 
-You may use, study, change and share VIBE DJ for free, for any noncommercial purpose, under the [PolyForm Noncommercial licence](LICENSE). Nobody may sell it or use it to make money, and that includes changed versions. If you pass it on, pass the licence on with it.
+Copyright (c) 2026 Rohit Bhanose. VIBE DJ is open source under the [GNU Affero General Public License 3.0](LICENSE). You may use, study, change and share it. If you pass on a version of it, changed or not, or let others use a changed version over a network, you must give them its full source code under the same licence.
 
 [THIRD_PARTY.md](THIRD_PARTY.md) lists the software it is built with. It has no connection with VirtualDJ or its maker.

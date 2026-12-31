@@ -45,7 +45,7 @@
 - 31 December: "Beat off?" on each deck puts a wrong beat right in a few seconds: tap along, or move the click (`07-editors`). "Beat unsure" marks the songs that need it
 - 31 December: moved songs are found again by themselves, and one button adds the new songs of the Music folder (`13-own-songs`). Two own songs are enough to keep the practice songs out
 - 31 December: two more faults found on the way: a song taken off a deck while it was loading came back, and long titles with a cover pushed Load and Sync out of sight on small screens (`13-own-songs`)
-- 31 December: ready for everyone: PolyForm Noncommercial licence, `THIRD_PARTY.md`, README for everyone, comments that speak of the player. A fresh clone was installed, tested and started
+- 31 December: ready for everyone: GNU AGPL 3.0, `THIRD_PARTY.md`, README for everyone, comments that speak of the player. A fresh clone was installed, tested and started
 
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code

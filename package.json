@@ -5,7 +5,7 @@
   "private": true,
   "description": "Learn to DJ on a full two-deck desk, one control at a time.",
   "author": "Rohit Bhanose",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {
