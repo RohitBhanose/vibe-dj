@@ -203,6 +203,8 @@ export const PAIR = {
 export const LOOKUP = {
   /** The most songs read from one playlist. */
   songs: 500,
+  /** Spotify shows no more songs of a playlist than this on its page for other websites. */
+  spotify: 100,
   /** Songs asked for in one go, for each step. The page shows what is known after each. */
   chunk: { names: 40, genres: 5, numbered: 100, sound: 20, search: 4 },
   /** Apple allows about 20 searches a minute. The first ones go at once. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Lookup, readApplePage, type Memory } from '@/main/lookup';
+import { Lookup, readApplePage, readSpotifyPage, type Memory } from '@/main/lookup';
 import type { Facts, Wanted } from '@/pairs/types';
 import { LOOKUP } from '@/shared/tuning';
 
@@ -138,6 +138,22 @@ describe('playlists', () => {
     expect(readApplePage(page([]))).toEqual({ name: 'Late night', of: 150, songs: [{ title: 'Ashke', artist: '', seconds: 217, apple: '6814002647' }] });
     expect(readApplePage('<html>nothing</html>')).toBeNull();
   });
+  const embed = (props: object): string => `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: props } })}</script></html>`;
+  const shown = (trackList: object[]): string => embed({ state: { data: { entity: { type: 'playlist', name: 'Hot Hits Hindi', trackList } } } });
+  const spot = (title: string, subtitle: string, uri = `spotify:track:${HUMBLE}`): object => ({ uri, title, subtitle, duration: 315000, entityType: 'track' });
+  const LINK = 'https://open.spotify.com/playlist/37i9dQZF1DX0XUfTFmNBRM?si=who-shared-it';
+  test('Spotify: names, artists, lengths and numbers of the songs, without podcasts, and only the number of the playlist is sent', async () => {
+    const { lookup, asked, inits } = service(() => answer(shown([spot('Tu Mil Jaaye (From "KING")', 'Sachin-Jigar,\u00a0Ed Sheeran'), spot('A talk', 'Somebody', 'spotify:episode:7KXjTSCq5nL1LoYtL7XAwS')])));
+    expect(await lookup.playlist(LINK, 'my-key')).toEqual({ name: 'Hot Hits Hindi', of: null, songs: [{ title: 'Tu Mil Jaaye (From "KING")', artist: 'Sachin-Jigar, Ed Sheeran', seconds: 315, spotify: HUMBLE }] });
+    expect(asked.map((u) => u.href)).toEqual(['https://open.spotify.com/embed/playlist/37i9dQZF1DX0XUfTFmNBRM']);
+    expect(inits[0]).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' });
+    expect(inits[0]!.headers).toBeUndefined();
+  });
+  test('Spotify: a list as long as Spotify shows says that there may be more', async () => {
+    const many = Array.from({ length: LOOKUP.spotify }, (_, i) => spot(`Song ${i}`, 'Somebody'));
+    expect(await service(() => answer(shown(many))).lookup.playlist(LINK, '')).toMatchObject({ full: true });
+    expect(await service(() => answer(shown(many.slice(1)))).lookup.playlist(LINK, '')).not.toHaveProperty('full');
+  });
   test('YouTube: every page, without videos that are gone', async () => {
     const video = (title: string, channel?: string): object => ({ snippet: { title, videoOwnerChannelTitle: channel } });
     const { lookup, asked } = service((url) => (url.pathname.endsWith('/playlists') ? answer({ items: [{ snippet: { title: 'Party' } }] })
@@ -158,6 +174,12 @@ describe('playlists', () => {
     expect(await say(tube, () => { throw new Error('offline'); })).toContain('internet');
     expect(await say('https://music.apple.com/in/playlist/x/pl.abcd', () => answer('', 404))).toContain('does not know');
     expect(await say('https://music.apple.com/in/playlist/x/pl.abcd', () => answer('<html></html>'))).toContain('could not be read');
+    expect(await say(LINK, () => answer(embed({ status: 404, title: 'Page not found' })))).toContain('Make public');
+    expect(await say(LINK, () => answer('', 404))).toContain('Make public');
+    expect(await say(LINK, () => answer('<html>changed</html>'))).toContain('Ctrl+A and then Ctrl+C');
+    expect(await say(LINK, () => answer('', 429))).toContain('could not be reached');
+    expect(await say('https://open.spotify.com/collection/tracks', () => answer(''))).toContain('does not lead to a playlist');
+    expect(readSpotifyPage(shown([]))).toBeNull();
     expect(await say('https://evil.example/pl', () => answer(''))).toContain('cannot be read');
   });
 });

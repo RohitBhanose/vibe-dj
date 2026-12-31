@@ -1,7 +1,7 @@
 {
   "name": "vibe-dj",
   "productName": "VIBE DJ",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Learn to DJ on a full two-deck desk, one control at a time.",
   "author": "Rohit Bhanose",

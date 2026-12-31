@@ -13,8 +13,6 @@ export type From = { kind: 'pasted'; text: string } | { kind: 'mine'; list: stri
 
 interface Entry { wanted: Wanted; track: Track | null; facts: Facts }
 
-export const SPOTIFY_HELP = 'Spotify does not let other apps read a playlist from its link. Its songs work: open the playlist in the Spotify app for Windows, click one song, press Ctrl+A and then Ctrl+C, and paste here.';
-
 /** One search for songs that go together. It lives as long as the window, so the player can try a pair and come back. */
 export class Pairs {
   text = '';
@@ -69,7 +67,6 @@ export class Pairs {
       const read = readPasted(from.text);
       if (from.text.trim() === '') { fail('Paste a link or some songs first.'); return; }
       if (read.kind === 'link') {
-        if (read.service === 'spotify') { fail(SPOTIFY_HELP); return; }
         if (!playlistOf(read.link)?.id && read.service === 'other') { fail('Links from this service cannot be read. Paste the songs instead, one to a line, such as "Kesariya - Arijit Singh".'); return; }
         this.busy = { done: 0, total: 0 };
         this.changed();
@@ -78,6 +75,7 @@ export class Pairs {
         if ('error' in list) { fail(list.error); return; }
         ({ name, songs: wanted } = list);
         if (list.of !== null) this.notes.push(`Only the first ${wanted.length} of ${list.of} songs could be read.`);
+        if (list.full) this.notes.push(`Spotify shows only the first ${wanted.length} songs of a playlist. If yours has more, copy the rest in the Spotify app for Windows (click a song, Ctrl+A, Ctrl+C) and paste them here.`);
       } else {
         wanted = read.songs;
         name = 'Pasted songs';

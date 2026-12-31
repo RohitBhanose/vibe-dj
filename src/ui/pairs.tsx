@@ -98,8 +98,8 @@ export function PairsPage(): ReactNode {
     <main className="page pairs-page">
       <header className="page-head"><button type="button" className="plain" onClick={() => app.home()}>To the map</button><h1>Songs that go together</h1></header>
       <form className="pairs-from" onSubmit={(e) => { e.preventDefault(); find({ kind: 'pasted', text: pairs.text }); }}>
-        <label htmlFor="pairs-text">Paste a playlist link from YouTube, YouTube Music or Apple Music, or the songs themselves. For Spotify, copy the songs: click one, then Ctrl+A and Ctrl+C.</label>
-        <textarea id="pairs-text" rows={3} spellCheck={false} placeholder={'https://music.apple.com/in/playlist/...\nor\nKesariya - Arijit Singh'} value={pairs.text} onChange={(e) => pairs.set({ text: e.target.value })} />
+        <label htmlFor="pairs-text">Paste a playlist link from Spotify, Apple Music, YouTube or YouTube Music, or the songs themselves, one to a line.</label>
+        <textarea id="pairs-text" rows={3} spellCheck={false} placeholder={'https://open.spotify.com/playlist/...\nor\nKesariya - Arijit Singh'} value={pairs.text} onChange={(e) => pairs.set({ text: e.target.value })} />
         <p className="pairs-warning" role="note"><strong>These are suggestions, not rules.</strong> Rare and less popular songs, and remixes, live or other versions of a song, may be matched wrongly or left out, because little is known about them. Listen before you play them to anyone.</p>
         {(pairs.wantsKey) && <KeyRow />}
         <div className="row">
@@ -114,7 +114,7 @@ export function PairsPage(): ReactNode {
           )}
           {busy && <button type="button" className="plain" onClick={() => pairs.stop()}>Stop</button>}
           {pairs.isYoutube && !pairs.wantsKey && <button type="button" className="plain" onClick={() => { void app.saveSettings({ youtubeKey: '' }).then(() => pairs.changed()); }}>Change the YouTube key</button>}
-          <span className="quiet pairs-private">Your data stays here. Only the link or the names of the songs go out, to look them up at Apple, MusicBrainz, ReccoBeats and YouTube.</span>
+          <span className="quiet pairs-private">Your data stays here. Only the link or the names of the songs go out, to look them up at Spotify, Apple, MusicBrainz, ReccoBeats and YouTube.</span>
         </div>
       </form>
       {pairs.problem && <p className="error" role="alert">{pairs.problem}</p>}

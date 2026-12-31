@@ -77,7 +77,7 @@ function serve(store: Store, stems: Stems, folder: string): void {
 }
 
 /**
- * What the player has here stays here: the window itself reaches nothing but local files. Only `lookup.ts` goes online, to five fixed addresses,
+ * What the player has here stays here: the window itself reaches nothing but local files. Only `lookup.ts` goes online, to six fixed addresses,
  * when the player asks which songs go together, and only with the link or the names of those songs.
  */
 function lockDown(): void {

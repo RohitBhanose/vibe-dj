@@ -1,6 +1,6 @@
-; "VIBE DJ Setup 1.0.0.exe" /files-only=C:\some\folder
+; "VIBE DJ Setup 1.1.0.exe" /files-only=C:\some\folder
 ; unpacks the app into that folder and stops: no shortcuts and nothing in the registry.
-; scripts/check-installed.mjs uses it to try the real payload of the installer without changing the computer.
+; scripts/check-package.mjs uses it to try the real payload of the installer without changing the computer.
 !macro customInit
   ${StdUtils.GetParameter} $R8 "files-only" ""
   ${if} $R8 != ""

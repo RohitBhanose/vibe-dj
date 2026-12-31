@@ -27,7 +27,7 @@ export interface Facts {
 /** What is asked for: names behind numbers, genres, tempo with key and mood in large batches, or the same song by song for the rest. */
 export type Step = 'names' | 'genres' | 'sound' | 'search';
 
-export type Playlist = { name: string; songs: Wanted[]; /** How many the playlist has, when not all could be read. */ of: number | null } | { error: string };
+export type Playlist = { name: string; songs: Wanted[]; /** How many the playlist has, when not all could be read. */ of: number | null; /** The service shows no more songs than these, and does not say whether there are more. */ full?: boolean } | { error: string };
 export interface FactsAnswer { facts: Facts[]; /** Which services do not answer just now. */ down: ('genres' | 'sound')[] }
 
 export type LinkKind = 'youtube' | 'apple' | 'spotify' | 'other';

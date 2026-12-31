@@ -19,9 +19,11 @@ const newest = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true 
   .filter((f) => f.isFile()).reduce((max, f) => Math.max(max, statSync(join(f.parentPath, f.name)).mtimeMs), 0);
 const source = Math.max(newest(join(root, 'src')), newest(join(root, 'build')), statSync(join(root, 'electron-builder.yml')).mtimeMs);
 const found = {};
-for (const [label, pattern] of [['installer', /Setup.*\.exe$/], ['portable app', /Portable.*\.exe$/]]) {
-  const name = exes.find((f) => pattern.test(f));
-  if (!name) fail(`No ${label} in release/. Run: npm run dist`);
+// Files of earlier versions may lie beside the new ones.
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+for (const [label, pattern] of [['installer', `Setup ${version}.exe`], ['portable app', `Portable ${version}.exe`]]) {
+  const name = exes.find((f) => f.endsWith(pattern));
+  if (!name) fail(`No ${label} of version ${version} in release/. Run: npm run dist`);
   const info = statSync(join(release, name));
   if (info.size < 60e6) fail(`${name} is only ${(info.size / 1e6).toFixed(1)} MB`);
   if (info.mtimeMs < source) fail(`${name} is older than the source. Run: npm run dist`);

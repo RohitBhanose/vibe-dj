@@ -6,7 +6,7 @@ import type { Facts, FactsAnswer, Playlist, Sound, Step, Wanted } from '@/pairs/
 import { LOOKUP } from '@/shared/tuning';
 
 /** Everything the app may ever talk to. Each address below is put together here, never taken from what somebody pasted. */
-const HOSTS = ['music.apple.com', 'itunes.apple.com', 'www.googleapis.com', 'api.reccobeats.com', 'musicbrainz.org'];
+const HOSTS = ['music.apple.com', 'itunes.apple.com', 'www.googleapis.com', 'api.reccobeats.com', 'musicbrainz.org', 'open.spotify.com'];
 /** MusicBrainz turns away programs without any name. This one says nothing about the player. */
 const NAME = 'playlist-lookup/1.0';
 
@@ -52,6 +52,20 @@ export function readApplePage(html: string): { name: string; songs: Wanted[]; of
   return songs.length === 0 ? null : { name, songs, of };
 }
 
+/** The songs on the page Spotify makes for showing a public playlist on other websites. Null when there are none to read, "hidden" when Spotify does not show the playlist. */
+export function readSpotifyPage(html: string): { name: string; songs: Wanted[] } | 'hidden' | null {
+  let page: Record<string, unknown>;
+  try { page = object(object(object(JSON.parse(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? 'null')).props).pageProps); } catch { return null; }
+  if (page.status === 404) return 'hidden';
+  const playlist = object(object(object(page.state).data).entity);
+  const songs = list(playlist.trackList).flatMap((t): Wanted[] => {
+    const id = /^spotify:track:([A-Za-z0-9]{22})$/.exec(text(t.uri))?.[1];
+    const length = number(t.duration);
+    return id && text(t.title) ? [{ title: text(t.title), artist: text(t.subtitle).replace(/\s+/g, ' ').trim(), seconds: length ? length / 1000 : null, spotify: id }] : [];
+  });
+  return songs.length === 0 ? null : { name: text(playlist.name), songs };
+}
+
 function soundOf(entry: Record<string, unknown>): Sound | null {
   const [bpm, energy, acoustic, dance, mood] = [entry.tempo, entry.energy, entry.acousticness, entry.danceability, entry.valence].map(number);
   if (!bpm || !plausible(bpm) || typeof energy !== 'number' || typeof acoustic !== 'number' || typeof dance !== 'number' || typeof mood !== 'number') return null;
@@ -91,6 +105,7 @@ export class Lookup {
     try {
       if (found?.service === 'apple') return found.id ? await this.apple(found.country, found.id) : { error: 'That link does not lead to a playlist. In Apple Music, open the playlist and choose Share, Copy Link.' };
       if (found?.service === 'youtube') return found.id ? await this.youtube(found.id, youtubeKey) : { error: 'That link has no playlist in it. Open the playlist itself and copy the link from there.' };
+      if (found?.service === 'spotify') return found.id ? await this.spotify(found.id) : { error: 'That link does not lead to a playlist. In Spotify, open the playlist and choose Share, Copy link to playlist.' };
     } catch (error) {
       if (error instanceof Down) return { error: 'The playlist could not be reached. Check your internet connection and try again.' };
       throw error;
@@ -105,6 +120,15 @@ export class Lookup {
     const read = readApplePage(await answer.text());
     if (!read) return { error: 'The songs of this playlist could not be read. Paste them instead, one to a line.' };
     return { name: read.name || 'Apple Music playlist', songs: read.songs.slice(0, LOOKUP.songs), of: read.of !== null && read.of > Math.min(read.songs.length, LOOKUP.songs) ? read.of : read.songs.length > LOOKUP.songs ? read.songs.length : null };
+  }
+
+  private async spotify(id: string): Promise<Playlist> {
+    const answer = await this.get(`https://open.spotify.com/embed/playlist/${id}`);
+    if (!answer.ok && answer.status !== 404) throw new Down();
+    const read = answer.ok ? readSpotifyPage(await answer.text()) : 'hidden';
+    if (read === 'hidden') return { error: 'Spotify does not show this playlist. In Spotify, open its menu, choose Make public, and try again.' };
+    if (!read) return { error: 'The songs of this playlist could not be read. In the Spotify app for Windows, click one of its songs, press Ctrl+A and then Ctrl+C, and paste here.' };
+    return { name: read.name || 'Spotify playlist', songs: read.songs.slice(0, LOOKUP.songs), of: null, ...(read.songs.length >= LOOKUP.spotify ? { full: true } : {}) };
   }
 
   private async youtube(id: string, key: string): Promise<Playlist> {
@@ -181,7 +205,7 @@ export class Lookup {
     }
   }
 
-  /** The songs behind Spotify links. ReccoBeats knows them by the same numbers, so Spotify itself is never asked. */
+  /** The songs behind Spotify links. ReccoBeats knows them by the same numbers, so Spotify is not asked about songs. */
   private async names(songs: Wanted[], facts: Facts[]): Promise<void> {
     const open = songs.flatMap((s, i) => (s.spotify && (facts[i]!.sound === undefined || (!s.title && !facts[i]!.title)) ? [i] : []));
     if (open.length === 0) return;

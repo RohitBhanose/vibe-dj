@@ -40,8 +40,8 @@ On the first start the app composes its 12 practice songs. That happens once, an
 
 **To get a normal Windows app,** run `npm run dist`. The `release` folder then holds two files:
 
-- `VIBE DJ Setup 1.0.0.exe` installs for your Windows user, without asking for an administrator.
-- `VIBE DJ Portable 1.0.0.exe` runs without installing.
+- `VIBE DJ Setup 1.1.0.exe` installs for your Windows user, without asking for an administrator.
+- `VIBE DJ Portable 1.1.0.exe` runs without installing.
 
 Windows may say that the publisher is unknown, because the files are not signed. Choose "More info", then "Run anyway".
 
@@ -94,15 +94,15 @@ Press **Pairs** on the map, put in a playlist and press **Find pairs**. The app 
 
 | From | What to put in |
 | --- | --- |
+| **Spotify** | The link of a public playlist: Share, Copy link to playlist. Spotify shows other programs the first 100 songs. For the rest, copy the songs in Spotify for Windows (click one, Ctrl+A, Ctrl+C) and paste them |
 | **Apple Music** | The link of a shared playlist |
 | **YouTube, YouTube Music** | The link of a public or unlisted playlist. YouTube wants a free key the first time, and the page shows how to get it |
-| **Spotify** | The songs, not the link: open the playlist in Spotify for Windows, click a song, press Ctrl+A and Ctrl+C, and paste. Files from playlist exporters work too |
 | **Anything else** | The songs, one to a line, such as `Kesariya - Arijit Singh`, or a CSV file |
 | **VIBE DJ** | All your songs, or one of your lists |
 
 **Try it** puts a pair on the full desk with Sync on. That needs both songs as files, because no DJ program can play from a playlist link.
 
-**These are suggestions.** Rare and less popular songs, and remixes, live or other versions of a song, may be matched wrongly or left out, because little is known about them. "About 94 BPM" is what a song service says. Without "about", the app has measured your own file. A long playlist of rare songs takes some minutes, and the first pairs are there long before.
+**These are suggestions.** Rare and less popular songs, and remixes, live or other versions of a song, may be matched wrongly or left out, because little is known about them. Songs that came out in the last months are often missing: of 80 well-known songs from the 2000s the services knew 79, of 50 new Hindi releases only 5 at once. "About 94 BPM" is what a song service says. Without "about", the app has measured your own file. A long playlist of rare songs takes some minutes, and the first pairs are there long before.
 
 ## Acapella, Instrumental and the other parts (stems)
 
@@ -134,7 +134,7 @@ Songs and recordings are files of their own and are not in the backup. Copy them
 
 Your songs, lists, recordings, progress and settings are on your computer and are never sent anywhere. There is no account, nobody counts what you do, and nothing is collected or sold. The lessons and the desk work without the internet.
 
-One thing goes online, and only when you start a search in **Pairs** (with Find pairs, a list file or your own songs): the link of the playlist, or the titles and artists of the songs you want compared. They go to Apple (playlists, genres), [MusicBrainz](https://musicbrainz.org) (the codes of recordings), [ReccoBeats](https://reccobeats.com) (tempo, key and mood) and, for YouTube links, to Google with your own key. As with every website, these services see your internet address. What they answer is kept on your computer, so the same song is not asked for twice.
+One thing goes online, and only when you start a search in **Pairs** (with Find pairs, a list file or your own songs): the link of the playlist, or the titles and artists of the songs you want compared. They go to Spotify (its playlists), Apple (playlists, genres), [MusicBrainz](https://musicbrainz.org) (the codes of recordings), [ReccoBeats](https://reccobeats.com) (tempo, key and mood) and, for YouTube links, to Google with your own key. As with every website, these services see your internet address. What they answer is kept on your computer, so the same song is not asked for twice.
 
 ## When something is wrong
 

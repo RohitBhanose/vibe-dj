@@ -50,7 +50,7 @@ const ONLINE: Record<string, string[]> = {
   'main/api.ts': ["shell.openExternal('https://console.cloud.google.com/apis/library/youtube.googleapis.com')"],
 };
 
-test('E4 our own code opens nothing but its own files, apart from the lookup of Pairs at five fixed addresses, and the stem separator is told to stay offline', () => {
+test('E4 our own code opens nothing but its own files, apart from the lookup of Pairs at six fixed addresses, and the stem separator is told to stay offline', () => {
   const src = join(ROOT, 'src');
   let fetches = 0;
   for (const f of readdirSync(src, { recursive: true }).map(String).filter((n) => /\.tsx?$/.test(n))) {
@@ -62,7 +62,7 @@ test('E4 our own code opens nothing but its own files, apart from the lookup of 
   }
   expect(fetches).toBe(2);
   const lookup = readFileSync(join(src, 'main/lookup.ts'), 'utf8');
-  expect(lookup).toContain("const HOSTS = ['music.apple.com', 'itunes.apple.com', 'www.googleapis.com', 'api.reccobeats.com', 'musicbrainz.org'];");
+  expect(lookup).toContain("const HOSTS = ['music.apple.com', 'itunes.apple.com', 'www.googleapis.com', 'api.reccobeats.com', 'musicbrainz.org', 'open.spotify.com'];");
   expect(lookup).toContain("if (!HOSTS.includes(new URL(url).hostname)) throw new Error('That address is not allowed.');");
   expect(readFileSync(join(src, 'main/stems.ts'), 'utf8')).toContain("HF_HUB_OFFLINE: '1'");
 });

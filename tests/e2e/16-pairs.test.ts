@@ -24,6 +24,8 @@ const answers = {
   'musicbrainz.org': { recordings: SONGS.map(([title, artist], i) => ({ title, isrcs: [code(i)], 'artist-credit': [{ name: artist }] })) },
   'audio-features': { content: SONGS.map(([, , , tempo, key, mode, energy, acousticness, danceability, valence], i) => ({ isrc: code(i), tempo, key, mode, energy, acousticness, danceability, valence, instrumentalness: 0 })) },
   'track/search': { content: [] },
+  'open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M': `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { state: { data: { entity: { name: 'Shared in Spotify', trackList: SONGS.map(([title, subtitle], i) => ({ uri: `spotify:track:${String(i).padStart(22, '0')}`, title, subtitle, duration: 200000 })) } } } } } })}</script>`,
+  'open.spotify.com/embed/playlist/0000000000000000000000': `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { status: 404 } } })}</script>`,
   'music.apple.com/in/playlist/pl.party': `<script type="application/ld+json">${JSON.stringify({ name: 'Party of six', numTracks: 9 })}</script><script type="application/json" id="serialized-server-data">${JSON.stringify({ items: SONGS.map(([title, artistName], i) => ({ title, artistName, duration: null, contentDescriptor: { kind: 'song', identifiers: { storeAdamID: String(100 + i) } } })) })}</script>`,
 };
 
@@ -125,10 +127,21 @@ test('a link of Apple Music, a list file and the songs in the app all work', asy
   expect(await titles()).toEqual(['Copper Sky + Night Bus']);
 });
 
+test('the link of a Spotify playlist is enough', async () => {
+  const { page } = run;
+  await paste('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc');
+  await ready();
+  await expect(page.getByRole('heading', { name: 'Shared in Spotify' })).toBeVisible();
+  await page.getByRole('button', { name: 'To mix' }).click();
+  expect(await titles()).toEqual(expect.arrayContaining(['Copper Sky + Night Bus', 'Badtameez Dil + Kala Chashma']));
+  expect((await titles()).filter((t) => t.includes('Raag Yaman'))).toEqual([]);
+  await shot(page, 'pairs-spotify');
+});
+
 test('links that cannot be read say what to do instead, and the YouTube key is asked for once', async () => {
   const { page } = run;
-  await paste('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-  await expect(page.getByRole('alert')).toContainText('press Ctrl+A and then Ctrl+C, and paste here');
+  await paste('https://open.spotify.com/playlist/0000000000000000000000');
+  await expect(page.getByRole('alert')).toContainText('choose Make public');
   await paste('https://www.jiosaavn.com/featured/x/y');
   await expect(page.getByRole('alert')).toContainText('Paste the songs instead');
   await paste('');
