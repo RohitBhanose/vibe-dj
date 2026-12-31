@@ -102,6 +102,22 @@ export const CHAOS = {
 export const DEMO = { settle: 8, stuck: 90 } as const;
 
 /** His own songs in the drills. */
+/** Beatgrids of songs from files, in seconds. */
+export const BEAT = {
+  /** Beats this close to a steady line are steady. Smaller than anybody hears. */
+  same: 0.012,
+  /** A steady line has to catch this share of the hits that beats laid one by one catch. */
+  steady: 0.93,
+  /** This close to a whole number of beats a minute, the whole number is tried first. */
+  whole: 0.07,
+  /** The off-beat has to look this much more like a beat before it is taken for one. */
+  offBeat: 1.15,
+  /** A snare tells where the bar is when it is this much stronger than what falls on the other beats. */
+  snare: 1.25,
+  /** On songs played by hand, how far a beat may lie from the grid before it gets a pin. */
+  pin: 0.009,
+} as const;
+
 export const OWN = {
   /** With this many usable songs the practice songs leave the lists. */
   enough: 4,

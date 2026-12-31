@@ -31,6 +31,23 @@ export class Fft {
     this.butterflies(1);
   }
 
+  /** Two real pieces in the time of one: the first ends up in the even part of the spectrum, the second in the odd part. */
+  forwardPair(data: Float32Array, first: number, second: number, a: Float32Array, b: Float32Array): void {
+    const { re, im, order, window, size } = this;
+    for (let i = 0; i < size; i++) {
+      const j = order[i]!;
+      re[j] = (data[first + i] ?? 0) * window[i]!;
+      im[j] = (data[second + i] ?? 0) * window[i]!;
+    }
+    this.butterflies(1);
+    for (let k = 1; k <= size / 2; k++) {
+      const n = (size - k) % size;
+      const p = re[k]! + re[n]!, q = im[k]! - im[n]!, r = im[k]! + im[n]!, s = re[n]! - re[k]!;
+      a[k] = Math.sqrt(p * p + q * q) / 2;
+      b[k] = Math.sqrt(r * r + s * s) / 2;
+    }
+  }
+
   /** Transform back from `re` and `im`, leaving the signal in `re`. */
   inverse(): void {
     const { re, im, order, size } = this;

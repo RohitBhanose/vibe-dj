@@ -1,16 +1,11 @@
 import { mod, simpleGrid } from '@/shared/music';
-import type { BeatsPerBar, Grid } from '@/shared/types';
+import { BEAT } from '@/shared/tuning';
+import type { BeatsPerBar, Grid, GridAnchor } from '@/shared/types';
 import { onsets, type Onsets } from './onset';
+import { flux, followBeat, tempoPath, type Flux, type Stretch } from './pulse';
 
-const LOW_BPM = 70;
-const HIGH_BPM = 180;
-const DRIFT_MS = 45;
 /** Filters and smoothing report a hit this much after it starts. Measured on the practice tracks. */
 const ONSET_LAG = 0.0042;
-/** Width in octaves of the preference for tempos near 122. Narrower, and slow hip-hop reads as 4/3 too fast. */
-const TEMPO_WIDTH = 0.95;
-/** A section only counts as moved when its own beat fits clearly better than the beat of the grid. */
-const CLEARLY_BETTER = 1.2;
 
 const at = (data: Float32Array, position: number): number => {
   const i = Math.floor(position);
@@ -18,95 +13,34 @@ const at = (data: Float32Array, position: number): number => {
   return i < 0 || i + 1 >= data.length ? 0 : data[i]! * (1 - f) + data[i + 1]! * f;
 };
 
-/** Step 2: autocorrelation at 1, 2 and 4 beats (or the bar, where it is not 4), weighted towards the tempo of dance music. */
-function coarse(o: Onsets, beatsPerBar: number): number {
-  const spans = { 3: [1, 3, 6], 4: [1, 2, 4], 6: [1, 3, 6], 7: [1, 7, 7] }[beatsPerBar] ?? [1, 2, 4];
-  const maxLag = Math.ceil((Math.max(...spans) * 60 * o.rate) / LOW_BPM) + 2;
-  const cor = new Float32Array(maxLag);
-  for (let lag = Math.floor((60 * o.rate) / HIGH_BPM) - 2; lag < maxLag; lag++) {
-    let sum = 0;
-    for (let i = 0; i + lag < o.strength.length; i += 2) sum += o.strength[i]! * o.strength[i + lag]!;
-    cor[lag] = sum / Math.max(1, o.strength.length - lag);
-  }
-  let best = 0, bestBpm = 120;
-  for (let bpm = LOW_BPM; bpm <= HIGH_BPM; bpm += 0.25) {
-    const lag = (60 * o.rate) / bpm;
-    let score = 0;
-    for (const beats of spans) {
-      let top = 0;
-      for (let d = -1.5; d <= 1.5; d += 0.5) top = Math.max(top, at(cor, lag * beats + d));
-      score += top;
-    }
-    score *= Math.exp(-0.5 * (Math.log2(bpm / 122) / TEMPO_WIDTH) ** 2);
-    if (score > best) { best = score; bestBpm = bpm; }
-  }
-  return bestBpm;
-}
+/** Beats as places in the envelope, in frames. They need not be evenly spaced. */
+type Beats = readonly number[];
+const moved = (beats: Beats, by: number): number[] => beats.map((t) => t + by);
+/** The points halfway between the beats. */
+const between = (beats: Beats): number[] => beats.slice(0, -1).map((t, i) => (t + beats[i + 1]!) / 2);
 
-interface Phase { score: number; offset: number }
-
-/** Lay beats of one length over a stretch of the envelope and find where they fit best. Offsets in frames. */
-function bestPhase(data: Float32Array, beat: number, from = 0, to = data.length): Phase {
-  const bins = Math.max(16, Math.round(beat));
-  const sums = new Float32Array(bins);
-  let n = 0;
-  for (let start = from; start + beat <= to; start += beat) {
-    for (let b = 0; b < bins; b++) sums[b]! += at(data, start + (b * beat) / bins);
-    n++;
-  }
+const top = (data: Float32Array, t: number, reach: number): number => {
   let best = 0;
-  const smooth = (b: number): number => sums[mod(b - 1, bins)]! * 0.5 + sums[mod(b, bins)]! + sums[mod(b + 1, bins)]! * 0.5;
-  for (let b = 1; b < bins; b++) if (smooth(b) > smooth(best)) best = b;
-  const [a, m, c] = [smooth(best - 1), smooth(best), smooth(best + 1)];
-  const shift = a - 2 * m + c === 0 ? 0 : (0.5 * (a - c)) / (a - 2 * m + c);
-  return { score: m / Math.max(1, n), offset: from + ((best + shift) * beat) / bins };
-}
-
-/** Step 3: slide a grid in steps of 0.02 BPM and keep the strongest. Whole numbers win when they are nearly as good. */
-function fine(o: Onsets, around: number): { bpm: number; phase: Phase } {
-  const score = (bpm: number): Phase => bestPhase(o.strength, (60 * o.rate) / bpm);
-  let bpm = around;
-  let phase = score(around);
-  for (let k = -60; k <= 60; k++) {
-    const candidate = around + k * 0.02;
-    const p = score(candidate);
-    if (p.score > phase.score) { bpm = candidate; phase = p; }
-  }
-  const whole = Math.round(bpm);
-  if (Math.abs(whole - bpm) <= 0.07) {
-    const p = score(whole);
-    if (p.score >= phase.score * 0.93) return { bpm: whole, phase: p };
-  }
-  return { bpm, phase };
-}
+  for (let k = -reach; k <= reach; k++) best = Math.max(best, data[Math.round(t) + k] ?? 0);
+  return best;
+};
 
 /**
  * Off-beat hats and pushed kicks can look as strong as the beat itself, above all in hip-hop. What gives the beat
  * away is the backbeat: on the beat, kick and snare take turns, and halfway between two beats nothing does.
- * Returns how much the point at `start` behaves like the beat.
+ * Both cues together: how strong the hits are, and whether they behave like a beat. Neither is enough alone.
  */
-export function beatEvidence(o: Onsets, beat: number, start: number): number {
+function beatScore(o: Onsets, beats: Beats): number {
   const { low, high, all } = rises(o);
-  const top = (data: Float32Array, t: number): number => {
-    let best = 0;
-    for (let k = -4; k <= 4; k++) best = Math.max(best, data[Math.round(t) + k] ?? 0);
-    return best;
-  };
   const lows = [0, 0], highs = [0, 0];
-  let total = 0, n = 0;
-  for (let t = start; t < all.length; t += beat, n++) {
-    total += top(all, t);
-    lows[n % 2]! += top(low, t);
-    highs[n % 2]! += top(high, t);
-  }
-  return (total + 2 * Math.abs(highs[0]! - highs[1]!) + 2 * Math.abs(lows[0]! - lows[1]!)) / Math.max(1, n);
-}
-
-/** Both cues together: how strong the hits are, and whether they behave like a beat. Neither is enough alone. */
-export function beatScore(o: Onsets, beat: number, start: number): number {
-  let sum = 0;
-  for (let t = start; t < o.strength.length; t += beat) sum += Math.max(at(o.strength, t - 1), at(o.strength, t), at(o.strength, t + 1));
-  return beatEvidence(o, beat, start) * Math.sqrt(sum);
+  let total = 0, sum = 0;
+  beats.forEach((t, n) => {
+    total += top(all, t, 4);
+    lows[n % 2]! += top(low, t, 4);
+    highs[n % 2]! += top(high, t, 4);
+    sum += Math.max(at(o.strength, t - 1), at(o.strength, t), at(o.strength, t + 1));
+  });
+  return ((total + 2 * Math.abs(highs[0]! - highs[1]!) + 2 * Math.abs(lows[0]! - lows[1]!)) / Math.max(1, beats.length)) * Math.sqrt(sum);
 }
 
 const riseCache = new WeakMap<Onsets, { low: Float32Array; high: Float32Array; all: Float32Array }>();
@@ -130,28 +64,24 @@ function rises(o: Onsets): { low: Float32Array; high: Float32Array; all: Float32
   return found;
 }
 
-function settleHalfBeat(o: Onsets, beat: number, offset: number): number {
-  const other = bestPhaseNear(o.strength, beat, offset + beat / 2);
-  return beatScore(o, beat, other) > beatScore(o, beat, offset) ? mod(other, beat) : offset;
-}
-
-/** Refine a beat position within a few frames. */
-function bestPhaseNear(data: Float32Array, beat: number, offset: number): number {
-  const sum = (d: number): number => { let s = 0; for (let t = offset + d; t < data.length; t += beat) s += at(data, t); return s; };
+/** Move all beats together, by a few frames at the most, to where the hits begin. */
+function onTheHits(data: Float32Array, beats: Beats): number[] {
+  const sum = (d: number): number => { let s = 0; for (const t of beats) s += at(data, t + d); return s; };
   const smooth = (d: number): number => sum(d - 1) * 0.5 + sum(d) + sum(d + 1) * 0.5;
   let best = 0;
-  for (let d = -5; d <= 5; d++) if (smooth(d) > smooth(best)) best = d;
+  for (let d = -7; d <= 7; d++) if (smooth(d) > smooth(best)) best = d;
   const [a, m, c] = [smooth(best - 1), smooth(best), smooth(best + 1)];
-  return offset + best + (a - 2 * m + c === 0 ? 0 : (0.5 * (a - c)) / (a - 2 * m + c));
+  return moved(beats, best + (a - 2 * m + c === 0 ? 0 : (0.5 * (a - c)) / (a - 2 * m + c)));
 }
 
-/** Step 4: phrases begin on a bar line, so the beat where the energy changes most tells where the bars start. */
-function barStart(o: Onsets, beat: number, offset: number, beatsPerBar: number): number {
-  const beats = Math.floor((o.allEnergy.length - offset) / beat);
+/** Phrases begin on a bar line, so the beat where the energy changes most tells where the bars start. */
+function barStart(o: Onsets, f: Flux, places: Beats, beatsPerBar: number): number {
+  const beats = places.length - 1;
+  if (beats < beatsPerBar * 2) return 0;
   const level = (data: Float32Array, b: number): number => {
     let sum = 0;
-    const from = Math.max(0, Math.round(offset + b * beat));
-    const to = Math.min(data.length, Math.round(offset + (b + 1) * beat));
+    const from = Math.max(0, Math.round(places[b]!));
+    const to = Math.min(data.length, Math.round(places[b + 1]!));
     for (let i = from; i < to; i++) sum += data[i]!;
     return sum / Math.max(1, to - from);
   };
@@ -179,59 +109,182 @@ function barStart(o: Onsets, beat: number, offset: number, beatsPerBar: number):
   const hits = new Array<number>(beatsPerBar).fill(0);
   for (let b = 0; b < beats; b++) {
     let top = 0;
-    for (let d = -3; d <= 3; d++) top = Math.max(top, at(o.low, offset + b * beat + d));
+    for (let d = -3; d <= 3; d++) top = Math.max(top, at(o.low, places[b]! + d));
     hits[mod(b, beatsPerBar)]! += top;
   }
   const total = votes.reduce((a, b) => a + b, 0) || 1;
   const topHit = Math.max(...hits) || 1;
   const score = votes.map((v, i) => v / total + 0.15 * (hits[i]! / topHit));
+  if (beatsPerBar === 4) backbeat(f, places.map((p) => p / o.rate - ONSET_LAG)).forEach((v, i) => { score[i]! += v; });
   return score.indexOf(Math.max(...score));
 }
 
-export interface SectionFit { ms: number; /** How much better the section's own beat fits than the beat of the grid. */ better: number; }
-
-/** The beat of each part of the track compared with the grid. */
-export function sectionFits(o: Onsets, beat: number, offset: number, parts: number): SectionFit[] {
-  const size = o.strength.length / parts;
-  return Array.from({ length: parts }, (_, k) => {
-    const from = Math.round(k * size);
-    const to = Math.round(from + size);
-    const p = bestPhase(o.strength, beat, from, to);
-    const error = mod(p.offset - offset + beat / 2, beat) - beat / 2;
-    let onGrid = 0, n = 0;
-    for (let t = offset + Math.ceil((from - offset) / beat) * beat; t < to; t += beat, n++) {
-      onGrid += at(o.strength, t - 1) * 0.5 + at(o.strength, t) + at(o.strength, t + 1) * 0.5;
-    }
-    return { ms: (error / o.rate) * 1000, better: p.score / Math.max(1e-9, onGrid / Math.max(1, n)) };
-  });
-}
-
 /**
- * A steady song can lean on the off-beat or on a swung note in some sections, but always on the same one.
- * A tempo that moves puts the beat of its sections in different places. So look for enough sections that
- * disagree with the grid and also with each other.
+ * The snare is the signpost of a bar. It falls on 2 and 4, or in half time on 3 alone, and never on the one.
+ * Returns what it says about each beat being the first. Nothing where no snare stands out, as with a dhol.
  */
-function wanders(o: Onsets, beat: number, offset: number, parts: number, enough: number): boolean {
-  const beatMs = (beat / o.rate) * 1000;
-  const moved = sectionFits(o, beat, offset, parts)
-    .filter((s) => Math.abs(s.ms) > DRIFT_MS && s.better > CLEARLY_BETTER && Math.abs(s.ms) < beatMs * 0.46)
-    .map((s) => s.ms / beatMs);
-  return moved.length >= enough && Math.max(...moved) - Math.min(...moved) > 0.05;
+function backbeat(f: Flux, times: Beats): number[] {
+  const reach = Math.round(0.04 * f.rate);
+  const hits: number[][] = [[], [], [], []];
+  times.forEach((t, b) => { const hit = top(f.snare, ((t + ONSET_LAG) - f.lag) * f.rate, reach); if (hit > 0) hits[b % 4]!.push(hit); });
+  // The middle of all bars, so that a scream or a crash does not count for more than a snare.
+  const h = hits.map((v) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0);
+  const mean = h.reduce((a, b) => a + b, 0) / 4 || 1;
+  const order = [0, 1, 2, 3].sort((a, b) => h[b]! - h[a]!);
+  const [a, b, c] = [order[0]!, order[1]!, order[2]!];
+  if (Math.abs(a - b) === 2 && h[b]! > BEAT.snare * h[c]!) return h.map((_, i) => (i % 2 === a % 2 ? 0 : 1.5));
+  if (h[a]! > 1.5 * mean && h[a]! > BEAT.snare * h[b]!) return h.map((_, i) => (i === (a + 2) % 4 ? 1.5 : 0));
+  return [0, 0, 0, 0];
 }
 
-export interface TempoResult { grid: Grid; drifts: boolean }
+interface Line { bpm: number; first: number }
+
+/** The one steady tempo that fits these beats best, by weight. Beats in seconds. */
+function steady(times: Beats, heard: ArrayLike<number>): Line {
+  let w = 0, n = 0, t = 0;
+  times.forEach((v, i) => { const h = heard[i]! + 1e-4; w += h; n += h * i; t += h * v; });
+  n /= w; t /= w;
+  let nn = 0, nt = 0;
+  times.forEach((v, i) => { const h = heard[i]! + 1e-4; nn += h * (i - n) ** 2; nt += h * (i - n) * (v - t); });
+  let beat = nn > 0 ? nt / nn : 0.5;
+  // A producer types a whole number. Take it when the song cannot tell the difference.
+  const whole = 60 / Math.round(60 / beat);
+  const reach = Math.max(...times.map((_, i) => (heard[i]! > 0.3 ? Math.abs(i - n) : 0)));
+  if (Math.abs(whole - beat) * reach < BEAT.same) beat = whole;
+  return { bpm: 60 / beat, first: t - n * beat };
+}
+
+/** How much of the music begins on these beats. */
+function strength(o: Onsets, times: Beats, heard: ArrayLike<number>): number {
+  let sum = 0;
+  times.forEach((t, i) => { const p = (t + ONSET_LAG) * o.rate; sum += heard[i]! * (at(o.strength, p - 1) + 2 * at(o.strength, p) + at(o.strength, p + 1)); });
+  return sum;
+}
+
+/** The fewest pins that keep every beat within a few thousandths of a second of where it is. */
+function pins(times: Beats, heard: ArrayLike<number>): number[] {
+  const known = times.flatMap((_, i) => (heard[i]! > 0.3 || i === 0 || i === times.length - 1 ? [i] : []));
+  const keep = new Set([0, times.length - 1]);
+  const split = (a: number, b: number): void => {
+    let worst = 0, who = -1;
+    for (let k = a + 1; k < b; k++) {
+      const i = known[k]!, p = known[a]!, q = known[b]!;
+      const off = Math.abs(times[i]! - times[p]! - ((times[q]! - times[p]!) * (i - p)) / (q - p));
+      if (off > worst) { worst = off; who = k; }
+    }
+    if (worst > BEAT.pin) { keep.add(known[who]!); split(a, who); split(who, b); }
+  };
+  split(0, known.length - 1);
+  return [...keep].sort((a, b) => a - b);
+}
+
+export interface TempoResult { grid: Grid; /** Played by hand: the tempo moves, and the grid moves with it. */ drifts: boolean; /** How clearly the beat can be heard, 1 is chance. */ hold: number }
+
+/** One stretch of the song with its bars. `times[bar]` is the first beat of a bar. */
+interface Part { times: number[]; heard: number[]; bar: number; line: Line | null; weight: number }
+
+function measure(o: Onsets, f: Flux, s: Stretch, toOnset: (frame: number) => number, beatsPerBar: number): Part {
+  let beats = onTheHits(o.strength, [...s.beats].map(toOnset));
+  // Only where something plays: hats that go on alone after the song tell nothing about the beat.
+  const loud = (list: Beats): number[] => list.filter((_, i) => (s.heard[i] ?? 0) > 0.3);
+  const others = onTheHits(o.strength, between(beats));
+  if (beats.length > 8 && beatScore(o, loud(others)) > beatScore(o, loud(beats)) * BEAT.offBeat) beats = [...others, others[others.length - 1]! + beats[beats.length - 1]! - beats[beats.length - 2]!];
+  const bar = barStart(o, f, beats, beatsPerBar);
+  let times = beats.map((b) => b / o.rate - ONSET_LAG);
+  const heard = times.map((_, i) => s.heard[Math.min(i, s.heard.length - 1)]!);
+  // Following every beat always fits a little better, also when the difference is only noise.
+  const line = straight(o, times, heard);
+  if (line) times = times.map((_, i) => line.first + (i * 60) / line.bpm);
+  return { times, heard, bar, line, weight: (s.weight / s.beats.length) * (times[times.length - 1]! - times[0]!) };
+}
+
+function straight(o: Onsets, times: Beats, heard: ArrayLike<number>): Line | null {
+  const line = steady(times, heard);
+  // The end of the song shows best whether the tempo is right, so it is tuned on the hits themselves.
+  const laid = (l: Line): number[] => times.map((_, i) => l.first + (i * 60) / l.bpm);
+  let best = strength(o, laid(line), heard), found = line;
+  const middle = times.length / 2;
+  for (let k = -6; k <= 6; k++) {
+    const bpm = 60 / (60 / line.bpm + (k * 0.004) / Math.max(8, middle));
+    const l = { bpm, first: line.first + middle * (60 / line.bpm - 60 / bpm) };
+    const now = strength(o, laid(l), heard);
+    if (now > best * 1.04) { best = now; found = l; }
+  }
+  const whole = Math.round(found.bpm);
+  if (Math.abs(whole - found.bpm) < BEAT.whole) {
+    for (let d = -4; d <= 4; d++) {
+      const l = { bpm: whole, first: found.first + middle * (60 / found.bpm - 60 / whole) + d / o.rate };
+      const now = strength(o, laid(l), heard);
+      if (now > best * (found.bpm === whole ? 1 : 0.95)) { best = now; found = l; }
+    }
+  }
+  return best >= strength(o, times, heard) * BEAT.steady ? found : null;
+}
+
+/** Two parts that a pause or a quiet passage has separated, although the beat goes on through it. */
+function join(o: Onsets, a: Part, b: Part): Part | null {
+  if (!a.line || !b.line) return null;
+  const beat = 60 / a.line.bpm;
+  const number = (b.times[0]! - a.line.first) / beat;
+  const from = Math.round(number);
+  if (from < a.times.length || Math.abs(a.line.bpm / b.line.bpm - 1) > 0.01) return null;
+  const count = from + b.times.length;
+  const times = Array.from({ length: count }, (_, i) => (i < a.times.length ? a.times[i]! : i >= from ? b.times[i - from]! : a.line!.first + i * beat));
+  const heard = Array.from({ length: count }, (_, i) => (i < a.times.length ? a.heard[i]! : i >= from ? b.heard[i - from]! : 0));
+  const line = straight(o, times, heard);
+  if (!line) return null;
+  const all = times.map((_, i) => line.first + (i * 60) / line.bpm);
+  return { times: all, heard, line, weight: a.weight + b.weight, bar: a.weight >= b.weight ? a.bar : b.bar + from };
+}
 
 export function findTempo(mono: Float32Array, sampleRate: number, beatsPerBar: BeatsPerBar = 4): TempoResult {
   const o = onsets(mono, sampleRate);
-  if (!o.strength.some((v) => v > 0)) return { grid: simpleGrid(120, 0, beatsPerBar), drifts: false };
-  const { bpm, phase } = fine(o, coarse(o, beatsPerBar));
-  const beat = (60 * o.rate) / bpm;
-  const offset = settleHalfBeat(o, beat, mod(phase.offset, beat));
-  const start = barStart(o, beat, offset, beatsPerBar);
-  let first = (offset + start * beat) / o.rate - ONSET_LAG;
-  const bar = (beatsPerBar * 60) / bpm;
-  while (first - bar >= -0.02) first -= bar;
-  // Sixths of a song first. A tempo that swings blurs those, so look at shorter parts as well.
-  const drifts = wanders(o, beat, offset, 6, 2) || wanders(o, beat, offset, 16, 4);
-  return { grid: simpleGrid(bpm, first, beatsPerBar), drifts };
+  const nothing = { grid: simpleGrid(120, 0, beatsPerBar), drifts: false, hold: 1 };
+  const f = flux(mono, sampleRate);
+  if (f.data.length < f.rate * 4 || !o.strength.some((v) => v > 0)) return nothing;
+  const stretches = followBeat(f, tempoPath(f, beatsPerBar)).filter((s) => s.beats.length > beatsPerBar * 2);
+  if (stretches.length === 0) return nothing;
+  const toOnset = (frame: number): number => (frame / f.rate + f.lag) * o.rate;
+  const parts: Part[] = [];
+  for (const s of stretches) {
+    const part = measure(o, f, s, toOnset, beatsPerBar);
+    const joined = parts.length > 0 ? join(o, parts[parts.length - 1]!, part) : null;
+    if (joined) parts[parts.length - 1] = { ...joined, bar: mod(joined.bar, beatsPerBar) }; else parts.push(part);
+  }
+  const main = parts.reduce((a, b) => (b.weight > a.weight ? b : a));
+  const middle = [...main.times.slice(1).map((t, i) => 60 / (t - main.times[i]!))].sort((a, b) => a - b);
+  const bpm = main.line?.bpm ?? middle[middle.length >> 1]!;
+
+  const anchors: GridAnchor[] = [];
+  parts.forEach((whole) => {
+    // Two parts may both claim the beats around a cut. The first one keeps them.
+    const end = anchors[anchors.length - 1]?.time ?? -Infinity;
+    const skip = Math.max(0, whole.times.findIndex((t) => t > end + 0.05));
+    const p = { ...whole, times: whole.times.slice(skip), heard: whole.heard.slice(skip), bar: mod(whole.bar - skip, beatsPerBar) };
+    if (p.times.length < 2) return;
+    const beat = p.line ? 60 / p.line.bpm : p.times[1]! - p.times[0]!;
+    // Count on from the part before, so that a cut in the song skips some beats and the bars still begin on 1.
+    const before = anchors[anchors.length - 1];
+    let number = -p.bar;
+    if (before) {
+      const gap = Math.max(1, before.beat + (p.times[0]! - before.time) / beat);
+      number = Math.max(before.beat + 1, Math.round((gap + p.bar) / beatsPerBar) * beatsPerBar - p.bar);
+      while (mod(number + p.bar, beatsPerBar) !== 0 || number <= before.beat) number++;
+    }
+    const last = p.times.length - 1;
+    const kept = p.line ? (parts.length === 1 && p.line.bpm === bpm ? [0] : [0, last]) : pins(p.times, p.heard);
+    for (const i of kept) anchors.push({ beat: number + i, time: p.times[i]! });
+  });
+  // Beat 0 is the first bar line of the song. Before the first pin the tempo of the first part goes on.
+  const first = anchors[0]!;
+  const early = parts[0]!.line ? 60 / parts[0]!.line.bpm : 60 / bpm;
+  let start = Math.ceil(first.beat / beatsPerBar) * beatsPerBar;
+  while (first.time + (start - beatsPerBar - first.beat) * early >= -0.02) start -= beatsPerBar;
+  const all = [...anchors];
+  const opening: GridAnchor = { beat: start, time: first.time + (start - first.beat) * early };
+  if (start <= first.beat || all.length === 1) { if (start !== first.beat) { if (all.length === 1) all.length = 0; all.unshift(opening); } }
+  else if (start < all[1]!.beat) all[0] = opening;
+  const grid: Grid = { bpm, beatsPerBar, anchors: all.map((a) => ({ beat: a.beat - start, time: a.time })) };
+  const weight = stretches.reduce((sum, s) => sum + s.weight, 0) || 1;
+  return { grid, drifts: parts.some((p) => !p.line && p.weight > main.weight * 0.2), hold: stretches.reduce((sum, s) => sum + s.hold * s.weight, 0) / weight };
 }
