@@ -33,6 +33,6 @@ export const newGear = (level: number): Gear[] => (Object.keys(GEAR) as Gear[]).
 
 /** The same in words: "the waveforms, the beat counter and the first hot cue". Names of buttons keep their capital. */
 export function gearText(level: number): string {
-  const names = newGear(level).map((gear) => GEAR_NAMES[gear].replace(/^(The|Loop|Loops|Saved|Effects|Stems|Vinyl|Tags|Lists|Track|Custom|Commands|Your|Recording)\b/, (word) => word.toLowerCase()));
+  const names = newGear(level).map((gear) => GEAR_NAMES[gear].replace(/^(A|The|Loop|Loops|Saved|Effects|Stems|Vinyl|Tags|Lists|Track|Custom|Commands|Your|Recording)\b/, (word) => word.toLowerCase()));
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }

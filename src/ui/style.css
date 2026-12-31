@@ -65,10 +65,10 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 
 .gear { display: grid; grid-template-columns: minmax(0, 1fr) clamp(226px, 16.5vw, 320px) minmax(0, 1fr); gap: 6px; height: clamp(346px, 26vh + 160px, 440px); }
 .deck, .mixer, .browser { background: var(--panel); border-radius: 8px; }
-.deck { padding: 10px 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; box-shadow: inset 0 2px 0 var(--deck); }
+.deck { padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; box-shadow: inset 0 2px 0 var(--deck); }
 .deck-head { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .cover { width: 40px; height: 40px; border-radius: 3px; object-fit: cover; }
-.deck-song { flex: 1; min-width: 0; display: grid; }
+.deck-song { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .deck-song strong { font-size: 16px; font-weight: 650; font-stretch: 108%; }
 .deck-song strong, .deck-song span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-song span { color: var(--dim); }
@@ -647,6 +647,8 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .beat-main ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: center; }
 .beat-main li { display: flex; align-items: center; gap: 10px; }
 .beat-main li span { color: var(--dim); }
+/* On a small screen the title needs the room of the picture. */
+@media (max-width: 1400px) { .deck-head { gap: 9px; } .deck-head .cover { display: none; } .deck-numbers { gap: 9px; } }
 .beat-done { padding-inline: 18px; }
 .beat-fix > header { gap: 10px; }
 .beat-fix h2 { margin-right: auto; }

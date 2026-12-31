@@ -90,6 +90,45 @@ test('D1 the drills that need a practice song say why, and the card still fits a
   await page.evaluate(() => window.app.home());
 });
 
+test('E5 a song with a cover and a long title leaves every button of the deck in sight, on every level', async () => {
+  const { page } = run;
+  await bring();
+  await page.evaluate(async (names) => {
+    const { app } = window;
+    const two = names.map((name) => [...app.library.tracks.values()].find((t) => t.title === name)!);
+    for (const t of two) { t.title = `${t.title} (Official Video) [Remastered 2024]`; t.artist = 'Somebody feat. Somebody Else'; t.hasCover = true; }
+    await app.saveSettings({ openAll: true, deckSongs: [two[0]!.id, two[1]!.id], latency: { [app.latencyKey]: 20 } });
+  }, ['Rain Dance', 'Late Train']);
+  const wrong: string[] = [];
+  for (const [width, height] of [[1280, 720], [1536, 816]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const id of ['1.1', '2.2', '3.1', '4.1', '5.1', '7.1', '9.1', '11.1']) {
+      await page.evaluate((x) => { window.app.home(); window.app.lessons.open(x, 1); }, id);
+      await page.waitForFunction(() => window.app.engine.decks.every((d) => d.track));
+      // Moved tempos are shown with two decimals, which is the widest it gets.
+      await page.evaluate(() => { window.app.engine.setPitch(0, 1.5); window.app.changed(); window.app.desk.changed(); });
+      await page.waitForTimeout(120);
+      if (id === '3.1') await shot(page, 'own-songs-long-titles');
+      wrong.push(...await page.evaluate((x) => [...document.querySelectorAll('.deck')].flatMap((deck) => {
+        const edge = deck.getBoundingClientRect();
+        const out = [...deck.querySelectorAll('.press, .deck-numbers, .counter, .overview')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.left < edge.left - 1 || b.right > edge.right + 1); }).map((el) => `${x}: "${el.textContent}" sticks out by ${Math.round(el.getBoundingClientRect().right - edge.right)} px`);
+        const title = deck.querySelector('.deck-song strong')!.getBoundingClientRect().width;
+        return title < 90 ? [...out, `${x}: only ${Math.round(title)} px for the title`] : out;
+      }), `${id} at ${width}`));
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(async (names) => {
+    const { app } = window;
+    app.home();
+    for (const t of app.library.tracks.values()) { const name = names.find((n) => t.title.startsWith(`${n} (`)); if (name) { t.title = name; t.artist = ''; t.hasCover = false; } }
+    await app.saveSettings({ deckSongs: [null, null] });
+  }, ['Rain Dance', 'Late Train']);
+  // The covers are pretended, so the app looks for pictures that are not there.
+  expect(run.errors.splice(0).filter((e) => !e.includes('404'))).toEqual([]);
+  expect(wrong).toEqual([]);
+});
+
 test('D1 one press on the card takes his songs apart, and then the practice song is no longer needed', async () => {
   const { page } = run;
   await bring();

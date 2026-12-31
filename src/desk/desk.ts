@@ -184,6 +184,14 @@ export class Desk {
     return this.load(deck, this.browser.selected);
   }
 
+  /** Takes the song off a deck, also one that is still on its way there. */
+  takeOff(deck: DeckId): void {
+    this.tokens[deck]++;
+    this.loading[deck] = null;
+    this.engine.eject(deck);
+    this.changed();
+  }
+
   /** Stop everything and clear both decks, between drills. */
   clear(): void {
     this.scripts.stopAll();

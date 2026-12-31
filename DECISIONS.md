@@ -129,3 +129,5 @@
 - 12.3 counted the beats of a blend with the tempo of the incoming song. It now uses the outgoing one, as every other drill does. The old mistake only stayed hidden while loading a song changed the speed of the other.
 - Unit, analysis and bot tests ask Windows for full speed like the app does (`tests/full-speed.ts`). Windows ran them at a fraction of the speed in the background, so some hit their time limit.
 - The project gets the PolyForm Noncommercial licence. Everybody may use, change and share it, and nobody may make money with it. Licences that count as open source in the strict sense all allow selling. `lamejs` (saving MP3) is under the LGPL, so its licence texts travel with the built app and `THIRD_PARTY.md` says how to replace it.
+- On screens up to 1400 pixels wide the decks show no cover picture. A long title, the cover and "Beat off?" together pushed Load and Sync out of the deck.
+- A song that is taken off a deck while it is still loading stays off. Before, it came back once it was loaded.

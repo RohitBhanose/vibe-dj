@@ -43,7 +43,7 @@ export class Lessons {
   choose(deck: DeckId, id: string | null): void {
     const { app } = this;
     const deckSongs: DeckSongs = [...app.settings.deckSongs];
-    if (id === null) app.engine.eject(deck);
+    if (id === null) app.desk.takeOff(deck);
     if (deckSongs[deck] === id) return;
     deckSongs[deck] = id;
     void app.saveSettings({ deckSongs });
