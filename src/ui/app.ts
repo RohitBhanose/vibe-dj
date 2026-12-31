@@ -15,10 +15,12 @@ import { MixLog } from '@/judge/mix-log';
 import { Chaos } from '@/lessons/chaos';
 import { deskLevel, gigPassed } from '@/lessons/curriculum';
 import { skillsAt, type Booth } from '@/lessons/scene';
+import type { Pair } from '@/pairs/match';
+import { Pairs } from '@/pairs/session';
 import { makeSample } from '@/pack/samples';
 import { inSeconds } from '@/shared/music';
 import { NEW_PROGRESS, type BootData, type Progress, type Recording, type Settings, type VibeBridge } from '@/shared/model';
-import { DECKS, type Waveform } from '@/shared/types';
+import { DECKS, type DeckId, type Waveform } from '@/shared/types';
 import { Outputs } from './outputs';
 import { Lessons } from './lessons';
 import { MidiLink } from './midi-link';
@@ -29,7 +31,7 @@ declare global { interface Window { vibe: VibeBridge } }
 export interface GigEnd { id: string; passed: boolean; text: string; rules: { text: string; ok: boolean; now: string }[] }
 export type View =
   | { name: 'home' } | { name: 'drill' } | { name: 'gig' } | { name: 'desk'; mode: 'free' | 'full' }
-  | { name: 'replay'; id: string; gig?: GigEnd } | { name: 'recordings' } | { name: 'settings'; at?: SettingsPage } | { name: 'help'; at?: HelpPage }
+  | { name: 'replay'; id: string; gig?: GigEnd } | { name: 'recordings' } | { name: 'pairs' } | { name: 'settings'; at?: SettingsPage } | { name: 'help'; at?: HelpPage }
   | { name: 'graduation'; gig?: GigEnd };
 export type SettingsPage = 'sound' | 'music' | 'sampler' | 'keys' | 'midi' | 'data';
 export type HelpPage = 'words' | 'desk' | 'keys' | 'commands' | 'moving';
@@ -57,6 +59,7 @@ export class App {
   readonly recorder: Recorder;
   readonly outputs: Outputs;
   readonly midi: MidiLink;
+  readonly pairs: Pairs;
   importing = false;
   /** Keyboard shortcuts only act while the desk is on screen. */
   deskOpen = false;
@@ -91,6 +94,7 @@ export class App {
     this.midi = new MidiLink(this.controls, desk);
     // A controller the player has taught before works from the first second. Nobody else is asked for anything.
     if (desk.settings.midi.length > 0) void this.midi.connect();
+    this.pairs = new Pairs(bridge, library, () => this.settings.youtubeKey !== '');
     this.judge = new Judge(engine);
     this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
     this.lessons = new Lessons(this);
@@ -292,8 +296,35 @@ export class App {
     step();
   }
 
-  /** The settings and the help are read, not played, so whatever was running stops first. */
-  open(view: Extract<View, { name: 'settings' | 'help' | 'graduation' }>): void { this.lessons.leave(); this.show(view); this.fadeOut(); }
+  /** The settings, the help and the pairs are read, not played, so whatever was running stops first. */
+  open(view: Extract<View, { name: 'settings' | 'help' | 'graduation' | 'pairs' }>): void { this.lessons.leave(); this.show(view); this.fadeOut(); }
+
+  /** Both songs of a pair on the full desk, in tempo. For a mashup, the music of one and the voice of the other. */
+  async tryPair({ a, b, kind }: Pair): Promise<void> {
+    if (a.file === null || b.file === null) return;
+    await this.openDesk('full');
+    const { desk, engine } = this;
+    const on = [a.file, b.file];
+    const loaded = await Promise.all(DECKS.map((d) => desk.load(d, on[d]!, { force: true })));
+    if (loaded.includes(false)) return;
+    engine.setSync(1, true);
+    const here = (d: DeckId): boolean => this.view.name === 'desk' && engine.decks[d].track?.id === on[d];
+    if (kind === 'mix') { desk.tell(`Press Play on deck 1. When ${b.title} should come in, press Play on deck 2 and slide the crossfader over. Sync is on.`); return; }
+    const split = (d: DeckId): void => { if (d === 0) engine.instrumental(0); else engine.onlyStem(1, 'vocal'); };
+    const ready = (): boolean => DECKS.every((d) => engine.decks[d].hasStems);
+    const go = (): void => { DECKS.forEach(split); desk.tell(`The music of ${a.title} is on deck 1, the voice of ${b.title} on deck 2, with Sync on. Press Play on both.`, 'good'); };
+    if (ready()) { go(); return; }
+    this.stems.add(DECKS.filter((d) => !engine.decks[d].hasStems).map((d) => on[d]!));
+    desk.tell(`Taking the songs apart first, so that only the music of ${a.title} and the voice of ${b.title} are left. You will be told when they are ready.`);
+    const look = (): void => {
+      const failed = this.stems.jobs.find((j) => on.includes(j.id) && j.state === 'failed');
+      if (DECKS.every(here) && !failed && !ready()) return;
+      for (const stop of stops) stop();
+      if (!DECKS.every(here)) return;
+      if (failed) desk.tell(`${failed.title} could not be taken apart: ${failed.note}`, 'warn'); else go();
+    };
+    const stops = [desk.subscribe(look), this.stems.subscribe(look)];
+  }
 
   get chaosOpen(): boolean { return this.settings.openAll || gigPassed(this.progress, 2); }
 

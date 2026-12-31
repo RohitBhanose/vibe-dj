@@ -12,6 +12,7 @@ import { Home } from './home';
 import { ImportPanel } from './import-panel';
 import { listen } from './keyboard';
 import { GhostHand, LessonCard } from './lesson-card';
+import { PairsPage } from './pairs';
 import { Recordings, Replay } from './replay';
 import { Settings } from './settings';
 
@@ -43,6 +44,7 @@ function Screen(): ReactNode {
     );
     case 'replay': return <Replay key={view.id} id={view.id} gig={view.gig} />;
     case 'recordings': return <Recordings />;
+    case 'pairs': return <PairsPage />;
     case 'settings': return <Settings key={view.at} at={view.at} />;
     case 'help': return <Help key={view.at} at={view.at} />;
     case 'graduation': return <Graduation gig={view.gig} />;

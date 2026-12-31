@@ -35,7 +35,7 @@ test('the button in the top right corner fills the screen, and the button, F11 a
 
 test('on every page the button is in the corner and covers nothing else that can be pressed', async () => {
   const { page } = run;
-  for (const view of ['home', 'desk', 'help', 'settings', 'recordings', 'graduation'] as const) {
+  for (const view of ['home', 'desk', 'help', 'settings', 'recordings', 'graduation', 'pairs'] as const) {
     await page.evaluate(async (name) => {
       const { app } = window;
       app.home();

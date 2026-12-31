@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { DEFAULT_SETTINGS, NEW_PROGRESS, type Progress, type Recording, type Settings, type TrackList } from '@/shared/model';
+import type { Facts } from '@/pairs/types';
 import type { Track, Waveform } from '@/shared/types';
 
 /** Each step takes the database from version n to n + 1. Never edit a step that has shipped, add a new one. */
@@ -12,6 +13,7 @@ export const MIGRATIONS: string[] = [
    CREATE TABLE lists (id TEXT PRIMARY KEY, position INTEGER NOT NULL, data TEXT NOT NULL);
    CREATE TABLE state (key TEXT PRIMARY KEY, data TEXT NOT NULL);`,
   `CREATE TABLE recordings (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, data TEXT NOT NULL);`,
+  `CREATE TABLE facts (key TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL);`,
 ];
 
 type Db = Database.Database;
@@ -145,6 +147,18 @@ export class Store {
   cover(id: string): { mime: string; data: Buffer } | null {
     return (this.db.prepare('SELECT mime, data FROM covers WHERE track_id = ?').get(id) as { mime: string; data: Buffer } | undefined) ?? null;
   }
+
+  /** What a song service said about a song, so that nobody has to ask twice. */
+  fact(key: string): { facts: Facts; at: number } | null {
+    const row = this.db.prepare('SELECT at, data FROM facts WHERE key = ?').get(key) as { at: number; data: string } | undefined;
+    return row ? { at: row.at, facts: JSON.parse(row.data) as Facts } : null;
+  }
+
+  saveFact(key: string, facts: Facts): void {
+    this.db.prepare('INSERT OR REPLACE INTO facts (key, at, data) VALUES (?, ?, ?)').run(key, Date.now(), JSON.stringify(facts));
+  }
+
+  clearFacts(): void { this.db.prepare('DELETE FROM facts').run(); }
 
   lists(): TrackList[] {
     return (this.db.prepare('SELECT data FROM lists ORDER BY position').all() as { data: string }[]).map((r) => JSON.parse(r.data) as TrackList);

@@ -1,4 +1,5 @@
 import { EMPTY_PLAN, type Plan } from '@/desk/plan';
+import type { FactsAnswer, Playlist, Step, Wanted } from '@/pairs/types';
 import type { CrossfaderCurve, OutputMode, Skill, Stars, StemName, StemQuality, Technique, Track, Waveform } from './types';
 
 /** A list the player fills by hand, or a filter folder that fills itself from a rule. */
@@ -33,12 +34,14 @@ export interface Settings {
   /** What the player put on the decks for the drills, and the list the drills take songs from. */
   deckSongs: DeckSongs;
   songsFrom: string | null;
+  /** The player's own key for reading YouTube playlists. It is only ever sent to Google. */
+  youtubeKey: string;
 }
 export type DeckSongs = [string | null, string | null];
 
 export const DEFAULT_SETTINGS: Settings = {
   output: 'split', mainDevice: '', previewDevice: '', curve: 'smooth', limiter: false, openAll: false, masterLevel: 0.5, previewLevel: 0.8,
-  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN, ownSongs: true, deckSongs: [null, null], songsFrom: null,
+  stemCacheGb: 20, keys: {}, customPads: [], midi: [], latency: {}, samples: Array.from({ length: 8 }, () => null), plan: EMPTY_PLAN, ownSongs: true, deckSongs: [null, null], songsFrom: null, youtubeKey: '',
 };
 
 export interface DrillRecord { stars: Stars; tries: number; lastPlayed: number }
@@ -135,12 +138,19 @@ export interface VibeApi {
   restoreBackup(): Promise<boolean | null>;
   resetProgress(): Promise<void>;
   showDataFolder(): Promise<void>;
+  /** The songs of a playlist behind a link. Goes online. */
+  readPlaylist(link: string): Promise<Playlist>;
+  /** What is known about songs. Goes online with their names, unless it was asked before. `first` starts a new search. */
+  songFacts(songs: Wanted[], step: Step, first: boolean): Promise<FactsAnswer>;
+  /** Opens the page of Google where a key is made, in the player's browser. */
+  openKeyPage(): Promise<void>;
 }
 
 export const API_NAMES = [
   'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'musicFolder', 'unfold', 'gone', 'findMoved',
   'importFiles', 'relocate', 'startRecording', 'appendRecording', 'finishRecording', 'deleteRecording', 'exportRecording', 'pickSample',
   'stemStatus', 'separate', 'cancelSeparation', 'pauseSeparation', 'storeRoughStems', 'clearStems', 'saveBackup', 'restoreBackup', 'resetProgress', 'showDataFolder',
+  'readPlaylist', 'songFacts', 'openKeyPage',
 ] as const satisfies readonly (keyof VibeApi)[];
 
 export interface VibeBridge {

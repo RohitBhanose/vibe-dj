@@ -76,7 +76,10 @@ function serve(store: Store, stems: Stems, folder: string): void {
   });
 }
 
-/** The app works offline and sends nothing anywhere: every request that is not local is refused. */
+/**
+ * What the player has here stays here: the window itself reaches nothing but local files. Only `lookup.ts` goes online, to five fixed addresses,
+ * when the player asks which songs go together, and only with the link or the names of those songs.
+ */
 function lockDown(): void {
   const s = session.defaultSession;
   s.webRequest.onBeforeRequest((details, done) => { done({ cancel: !/^(app|blob|data|devtools):/.test(details.url) }); });

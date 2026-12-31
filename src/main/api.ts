@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { app, dialog, shell, type BrowserWindow } from 'electron';
 import { NEW_PROGRESS, type Recording, type VibeApi } from '@/shared/model';
 import { AUDIO_TYPES, audioFilesIn, findMoved, importFile, isAudio } from './importer';
+import { Lookup } from './lookup';
 import mp3Worker from './mp3-worker?nodeWorker';
 import type { Stems } from './stems';
 import type { Store } from './store';
@@ -15,6 +16,15 @@ export const recordingPath = (folder: string, id: string): string => join(folder
 
 /** In tests the file dialogs answer from this variable, because nobody is there to click them. */
 const scripted = (): string | null => (process.env.VIBE_DJ_TEST ? process.env.VIBE_DJ_DIALOG ?? null : null);
+
+/** Tests put a file with ready answers here: parts of addresses, and what comes back from there. Without one, nothing answers. */
+async function answerInTests(url: string): Promise<Response> {
+  const file = process.env.VIBE_DJ_ANSWERS;
+  const answers = file ? JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown> : {};
+  const hit = Object.entries(answers).find(([part]) => decodeURIComponent(url.replaceAll('+', ' ')).includes(part));
+  if (!hit) throw new Error('offline');
+  return new Response(typeof hit[1] === 'string' ? hit[1] : JSON.stringify(hit[1]));
+}
 
 /** A set that was cut off by a crash is kept if it is worth keeping. */
 function rescueRecordings(store: Store, folder: string): void {
@@ -31,6 +41,8 @@ function rescueRecordings(store: Store, folder: string): void {
 export function createApi(store: Store, stems: Stems, folder: string, window: () => BrowserWindow | null): VibeApi {
   mkdirSync(join(folder, 'recordings'), { recursive: true });
   rescueRecordings(store, folder);
+  // Tests never go online by themselves. They answer in place of the services.
+  const lookup = new Lookup(store, () => app.getLocaleCountryCode(), process.env.VIBE_DJ_TEST ? answerInTests : undefined);
   const active = new Map<string, { writer: WavWriter; recording: Recording }>();
   const filters = [{ name: 'Music', extensions: AUDIO_TYPES }];
 
@@ -162,5 +174,8 @@ export function createApi(store: Store, stems: Stems, folder: string, window: ()
       store.saveProgress(NEW_PROGRESS);
     },
     async showDataFolder() { await shell.openPath(folder); },
+    async readPlaylist(link) { return lookup.playlist(link, store.settings().youtubeKey.trim()); },
+    async songFacts(songs, step, first) { if (first) lookup.restart(); return lookup.facts(songs, step); },
+    async openKeyPage() { if (!process.env.VIBE_DJ_TEST) await shell.openExternal('https://console.cloud.google.com/apis/library/youtube.googleapis.com'); },
   };
 }

@@ -11,11 +11,12 @@ VIBE DJ is a free Windows app with a full two-deck DJ desk inside. You start wit
 ![The full desk with two songs playing in time](docs/desk.webp)
 
 - **It listens to what you do.** After each try it tells you what went wrong: a beat late, both basses open, a gap.
-- **Your songs, your choice.** The app teaches the handling and never tells you what to play. 12 practice songs are included.
+- **Your songs, your choice.** The lessons teach the handling and never judge what you play. 12 practice songs are included.
+- **Ideas when you want them.** Paste a playlist and see which of its songs go together, for a mix or a mashup.
 - **What you learn moves with you.** The desk works like the ones in VirtualDJ and other programs, and a page in the app shows where everything is there.
-- **Nothing leaves your computer.** No account, no internet, no tracking.
+- **Your data stays yours.** No account, no tracking, nothing collected and nothing sold. [What goes online, and when](#your-data).
 
-[Install](#install) · [What you learn](#what-you-learn) · [Your own songs](#use-your-own-songs) · [Stems](#acapella-instrumental-and-the-other-parts-stems) · [Problems](#when-something-is-wrong) · [Development](#development)
+[Install](#install) · [What you learn](#what-you-learn) · [Your own songs](#use-your-own-songs) · [Pairs](#find-songs-that-go-together) · [Stems](#acapella-instrumental-and-the-other-parts-stems) · [Your data](#your-data) · [Problems](#when-something-is-wrong) · [Development](#development)
 
 ## Install
 
@@ -87,6 +88,22 @@ Press **Beat off?** next to the artist on the deck. The song plays alone with a 
 
 Songs whose beat was hard to hear are marked "Beat unsure" in the list. For songs with a tempo that keeps moving, the full desk also has **Edit beatgrid**, and level 10 teaches it.
 
+## Find songs that go together
+
+Press **Pairs** on the map, put in a playlist and press **Find pairs**. The app compares tempo, key, genre and mood, and shows which songs go together **to mix** or **for a mashup** (the voice of one over the music of the other), with the reasons. Two songs of the same tempo are not enough: a raga is never put beside a hip-hop song.
+
+| From | What to put in |
+| --- | --- |
+| **Apple Music** | The link of a shared playlist |
+| **YouTube, YouTube Music** | The link of a public or unlisted playlist. YouTube wants a free key the first time, and the page shows how to get it |
+| **Spotify** | The songs, not the link: open the playlist in Spotify for Windows, click a song, press Ctrl+A and Ctrl+C, and paste. Files from playlist exporters work too |
+| **Anything else** | The songs, one to a line, such as `Kesariya - Arijit Singh`, or a CSV file |
+| **VIBE DJ** | All your songs, or one of your lists |
+
+**Try it** puts a pair on the full desk with Sync on. That needs both songs as files, because no DJ program can play from a playlist link.
+
+**These are suggestions.** Rare and less popular songs, and remixes, live or other versions of a song, may be matched wrongly or left out, because little is known about them. "About 94 BPM" is what a song service says. Without "about", the app has measured your own file. A long playlist of rare songs takes some minutes, and the first pairs are there long before.
+
 ## Acapella, Instrumental and the other parts (stems)
 
 On the full desk, and in the drills from level 8, each deck has two buttons: **Acapella** leaves only the singer, and **Instrumental** takes only the singer out. Press again to bring the whole song back. The **Stems** pads take out single parts: vocal, drums, bass, instruments (Instru), the kick or the hi-hat.
@@ -112,6 +129,12 @@ The separator lives in this project folder, so keep the folder where it is. Afte
 Songs and recordings are files of their own and are not in the backup. Copy them like any other file. **Open the folder** shows where the recordings are.
 
 **Reset progress** on the same page takes stars, gigs and skill bars back to the first evening. Songs, lists, cues, recordings and settings stay, and a full copy goes into the backup folder first.
+
+## Your data
+
+Your songs, lists, recordings, progress and settings are on your computer and are never sent anywhere. There is no account, nobody counts what you do, and nothing is collected or sold. The lessons and the desk work without the internet.
+
+One thing goes online, and only when you press **Find pairs**: the link of the playlist, or the titles and artists of the songs you want compared. They go to Apple (playlists, genres), [MusicBrainz](https://musicbrainz.org) (the codes of recordings), [ReccoBeats](https://reccobeats.com) (tempo, key and mood) and, for YouTube links, to Google with your own key. As with every website, these services see your internet address. What they answer is kept on your computer, so the same song is not asked for twice.
 
 ## When something is wrong
 
@@ -152,6 +175,7 @@ VIBE DJ is written in TypeScript with Electron and React. Each deck runs in its 
 | `src/desk`, `src/ui` | the desk; the map, results, settings and help |
 | `src/lessons`, `src/judge` | the drills and gigs; scoring and the coach |
 | `src/pack` | the practice songs, composed in code |
+| `src/pairs` | which songs of a playlist go together |
 | `src/script` | commands, keys and pads |
 | `src/main`, `src/preload` | the window, files, database, stems and recording |
 | `python` | the stem separator |

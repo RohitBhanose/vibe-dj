@@ -52,6 +52,7 @@
 - 31 December: Acapella and Instrumental on each deck, Kick and Hi-hat on the Stems pads. Pressing one on a song in one piece takes it apart while it plays, and the parts join without a stop (`parts`, `15-parts`, tried on the RTX 4050 with a song of the player's)
 - 31 December: the freeze is fixed. Load pressed ten times stopped the picture for up to 2.9 s, now for about 0.1 s (`15-parts`)
 - 31 December: a full screen button in the top right corner of every page, also with F11 (`17-full-screen`)
+- 31 December: Pairs on the map. A playlist (link of Apple Music or YouTube, songs copied in Spotify, a list, a CSV file, own songs) becomes pairs to mix or for a mashup, by tempo, key, genre and mood. Try it puts a pair on the desk. Tried with the real services: 100 songs of an Apple Music playlist, four songs from Spotify, six pasted names (`pairs`, `pairs-session`, `lookup`, `16-pairs`)
 
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code
@@ -69,6 +70,8 @@
 10. Texts that left the player guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
+- Pairs: reading a YouTube playlist is only tested with answers written after Google's documentation. Nobody has tried it with a real key yet
+- Pairs: ReccoBeats is slow and does not know many new songs. Of 100 songs in an Indian chart it knew 28 after about two and a half minutes
 - 31 December: a 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms, while Windows Update was installing packages. The cause is not proven. E6 is still open: the run on the fixed code was stopped before its end
 
 ## Notes

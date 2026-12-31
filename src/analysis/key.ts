@@ -44,6 +44,9 @@ export function findKey(mono: Float32Array, sampleRate: number): string {
   return key;
 }
 
+/** The Camelot number of a key given as a note, 0 for C, and major or minor. */
+export const camelotOf = (note: number, major: boolean): string => `${CAMELOT[major ? note : (note + 3) % 12]}${major ? 'B' : 'A'}`;
+
 /** 8A becomes "A minor". */
 export function keyName(camelot: string): string {
   const major = CAMELOT.indexOf(Number.parseInt(camelot, 10));

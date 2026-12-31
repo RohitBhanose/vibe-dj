@@ -15,6 +15,8 @@ VIBE DJ itself is under the [GNU AGPL 3.0](LICENSE). The built app also contains
 
 lamejs is used unchanged. To use another version of it, change it in `package.json` and run `npm install` and `npm run dist`.
 
+The page Pairs asks these services, and only when the player presses the button: the iTunes Search API and public playlist pages of Apple, [MusicBrainz](https://musicbrainz.org) (its core data is in the public domain, CC0), [ReccoBeats](https://reccobeats.com) and the YouTube Data API. VIBE DJ has no connection with any of them.
+
 Not part of the app, and only downloaded by `npm run stems:setup`: [Demucs](https://github.com/adefossez/demucs) with its models, and [PyTorch](https://pytorch.org).
 
 The 12 practice songs are composed by the app itself (`src/pack`). There is no recorded music in this repository.

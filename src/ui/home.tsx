@@ -155,6 +155,7 @@ export function Home(): ReactNode {
         {library.busy && <span className="busy" role="status">{library.busy.label}, {library.busy.done} of {library.busy.total}</span>}
         <nav>
           <button type="button" className="soft" title="Bring your own music. The drills use it from then on" onClick={() => app.openImport()}>Add songs</button>
+          <button type="button" className="soft" title="Paste a playlist and see which of its songs go together" onClick={() => app.open({ name: 'pairs' })}>Pairs</button>
           <button type="button" className="soft" title="The desk with everything you have unlocked" onClick={() => { void app.openDesk('free'); }}>Free play</button>
           <button type="button" className="soft" title="Every control at once, for exploring" onClick={() => { void app.openDesk('full'); }}>Full desk</button>
           {app.recordings.length > 0 && <button type="button" className="soft" onClick={() => app.show({ name: 'recordings' })}>Recordings</button>}

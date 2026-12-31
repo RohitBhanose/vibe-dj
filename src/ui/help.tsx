@@ -36,7 +36,7 @@ const WORDS: { title: string; words: Entry[] }[] = [
     ['Cut', 'From one song to the next in an instant, on the one.'],
     ['Echo out', 'Stop a song and let its last beat ring away under the next one.'],
     ['Tempo ride', 'Move the tempo slowly while a song plays, so that nobody notices.'],
-    ['Mashup', 'The voice of one song over the music of another.'],
+    ['Mashup', 'The voice of one song over the music of another. Pairs on the map finds songs in a playlist whose tempo, key and feel suit each other.'],
   ] },
   { title: 'The sound', words: [
     ['Gain', 'How loud a song goes into the mixer. Set it before the room hears it, so the fader stays free.'],

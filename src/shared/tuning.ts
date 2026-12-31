@@ -173,3 +173,45 @@ export const OWN = {
   /** How many songs the card of a drill takes apart at once. Not every song has a voice, and two of them have to suit each other. */
   split: 4,
 } as const;
+
+/** Which songs of a playlist go together. */
+export const PAIR = {
+  /** The most two tempos may lie apart, as a share: for a mix, and for a voice over another song. */
+  mix: 0.08, mashup: 0.06,
+  /** How well two keys have to suit each other for a mashup, 0 to 1. */
+  key: 0.8,
+  /** From here on two songs feel alike, 0 to 1. */
+  vibe: 0.6,
+  /** Two songs that sound less alike than this are kept apart, also when they are of one genre: a love song and a party song. */
+  alike: 0.6,
+  /** Two genres this far apart are never put together, whatever tempo and key say. */
+  never: 0.15,
+  /** Two sounds this far apart, on the scale of the four numbers in `vibe.ts`, have nothing in common. */
+  spread: 0.5,
+  /** How much each thing counts. The vibe counts most, because a wrong one cannot be repaired with a slider. */
+  mixWeights: { vibe: 0.55, tempo: 0.3, key: 0.15 },
+  mashupWeights: { vibe: 0.4, tempo: 0.25, key: 0.35 },
+  /** From here on a pair is called great. */
+  great: 0.82,
+  /** The most pairs shown at once, and the most with the same song among them. */
+  shown: 60, each: 4,
+  /** Seconds two lengths may lie apart when they are the same recording. */
+  length: 8,
+} as const;
+
+/** Asking the song services. */
+export const LOOKUP = {
+  /** The most songs read from one playlist. */
+  songs: 500,
+  /** Songs asked for in one go, for each step. The page shows what is known after each. */
+  chunk: { names: 40, genres: 5, numbered: 100, sound: 20, search: 4 },
+  /** Apple allows about 20 searches a minute. The first ones go at once. */
+  searches: 18, searchEveryMs: 3100,
+  /** MusicBrainz answers ten songs at once and wants a second between two questions. It is often busy for a moment. */
+  codes: 10, codesEveryMs: 1200, tries: 5,
+  timeoutMs: 25_000,
+  /** After this many unanswered questions in a row a service counts as down until the next press. */
+  giveUp: 4,
+  /** A song nobody knew is asked for again after this many days. */
+  retryDays: 30,
+} as const;
