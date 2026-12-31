@@ -1,5 +1,6 @@
 import { AUDIO } from '@/shared/tuning';
 import { DeckCore, type DeckCommand } from './deck-core';
+import { buffersOf } from './song-memory';
 import { Stretcher } from './stretch';
 import createStretch from './vendor/signalsmith-core';
 
@@ -14,6 +15,7 @@ class DeckProcessor extends AudioWorkletProcessor {
       this.core.setStretcher(new Stretcher(module, sampleRate));
       this.port.postMessage({ ready: true });
     });
+    this.core.onDone = (parts) => { const done = buffersOf(parts); this.port.postMessage({ done }, done); };
     this.port.onmessage = (event: MessageEvent<DeckCommand | { ping: number }>) => {
       if ('ping' in event.data) this.port.postMessage({ pong: event.data.ping });
       else this.core.post(event.data);

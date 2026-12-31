@@ -203,4 +203,20 @@ test('E6 a song is handed to the audio thread, which never has to copy it while 
   expect(sent.large).toHaveLength(2);
   for (const { bytes, left } of sent.large) { expect(bytes).toBeGreaterThan(50e6); expect(left).toBe(0); }
   expect(sent).toMatchObject({ sandboxAudio: true, track: 'practice-lift-the-lights' });
+  // The audio thread must not throw a song away either, because it stands still for up to 30 ms while it frees the memory.
+  const memory = await page.evaluate(async () => {
+    const { app } = window;
+    const { memory: kept } = app.engine.backend as unknown as { memory: { kept: number } };
+    await app.desk.load(1, 'practice-glass-garden', { force: true });
+    await new Promise((r) => setTimeout(r, 200));
+    const back = kept.kept;
+    const real = window.ArrayBuffer;
+    let made = 0;
+    window.ArrayBuffer = new Proxy(real, { construct(target, [size]) { if (size > 1e6) made++; return new target(size as number); } });
+    app.engine.upgrade(1, (app.engine as unknown as { audio: Parameters<typeof app.engine.upgrade>[1][] }).audio[1]!);
+    window.ArrayBuffer = real;
+    return { back, made };
+  });
+  // Two channels of four stems came back, and the next song went into them.
+  expect(memory).toEqual({ back: 8, made: 0 });
 });

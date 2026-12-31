@@ -2,6 +2,7 @@ import { dbToGain } from '@/shared/curves';
 import type { OutputMode } from '@/shared/types';
 import { FLAT_STRIP, type Backend, type MeterReading, type Player, type StripSettings } from './backend';
 import type { DeckAction, DeckReport } from './deck-core';
+import { buffersOf, SongMemory } from './song-memory';
 import workletUrl from './worklets.ts?worker&url';
 
 const SMOOTH = 0.006;
@@ -269,13 +270,17 @@ export class AudioGraph implements Backend {
     this.routes = { split: [mono(this.limiterNode, 0, 1), mono(this.previewGain, 1, 1)], stereo: [stereo], second: [second] };
 
     this.ready = Promise.all(this.strips.map((strip, i) => new Promise<void>((done) => {
-      strip.player.port.onmessage = (event: MessageEvent<DeckReport | { ready: true } | { pong: number }>) => {
+      strip.player.port.onmessage = (event: MessageEvent<DeckReport | { ready: true } | { pong: number } | { done: ArrayBuffer[] }>) => {
         if ('ready' in event.data) done();
         else if ('pong' in event.data) this.pong(event.data.pong);
+        else if ('done' in event.data) this.memory.give(event.data.done);
         else this.reportListener(i as Player, event.data);
       };
     }))).then(() => undefined);
   }
+
+  /** What the decks give back when a song leaves them. */
+  readonly memory = new SongMemory();
 
   private pong(id: number): void {
     this.pongs.get(id)?.();
@@ -298,8 +303,8 @@ export class AudioGraph implements Backend {
     if (command.type !== 'load') { port.postMessage(command); return; }
     // A song is about 90 MB. Sent as it is, the audio thread would have to copy it, which takes longer than one buffer of
     // sound and can leave a hole when both decks load at once. So the copy is made here and only changes hands there.
-    const parts = command.parts.map((part) => ({ ...part, channels: part.channels.map((c) => c.slice()) }));
-    port.postMessage({ ...command, parts }, parts.flatMap((part) => part.channels.map((c) => c.buffer as ArrayBuffer)));
+    const parts = this.memory.copy(command.parts);
+    port.postMessage({ ...command, parts }, buffersOf(parts));
   }
 
   onReport(listener: (player: Player, report: DeckReport) => void): void { this.reportListener = listener; }

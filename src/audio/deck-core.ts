@@ -68,6 +68,8 @@ export class DeckCore {
   private modeSeconds = 1;
 
   private parts: AudioPart[] = [];
+  /** Gets the sound of a song that has left the deck. It is not read any more after that. */
+  onDone: ((parts: AudioPart[]) => void) | null = null;
   private channelMap: { samples: AudioPart['channels'][number]; scale: number; part: number; side: 0 | 1 | 2 }[] = [];
   private readonly stemTarget: Record<StemName, number> = { vocal: 1, drums: 1, bass: 1, melody: 1 };
   private stemGain: number[] = [];
@@ -154,12 +156,20 @@ export class DeckCore {
     }
   }
 
+  private giveBack(): void {
+    const { parts } = this;
+    this.parts = [];
+    this.channelMap = [];
+    if (parts.length > 0) this.onDone?.(parts);
+  }
+
   private run(command: DeckCommand, late: number): void {
     this.seq = Math.max(this.seq, command.seq);
     switch (command.type) {
       case 'load':
         this.cut();
         this.stopMotion();
+        this.giveBack();
         this.parts = command.parts;
         this.length = command.length;
         this.position = 0;
@@ -181,8 +191,7 @@ export class DeckCore {
         this.cut();
         this.stopMotion();
         this.playing = false;
-        this.parts = [];
-        this.channelMap = [];
+        this.giveBack();
         this.length = 0;
         this.position = 0;
         this.loop = null;

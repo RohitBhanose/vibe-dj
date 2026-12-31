@@ -1,5 +1,8 @@
 /** Every threshold in one place. A changed number is logged in DECISIONS.md. */
 
+/** Memory of songs that left the decks and wait for the next ones: two channels of four stems, and how much too large a piece may be. */
+export const SONG_MEMORY = { pieces: 8, waste: 2 } as const;
+
 export const AUDIO = {
   sampleRate: 44100,
   /** Fade for the material that is leaving on any jump, stop or loop wrap. */
