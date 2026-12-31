@@ -51,6 +51,7 @@
 
 - 31 December: Acapella and Instrumental on each deck, Kick and Hi-hat on the Stems pads. Pressing one on a song in one piece takes it apart while it plays, and the parts join without a stop (`parts`, `15-parts`, tried on the RTX 4050 with a song of the player's)
 - 31 December: the freeze is fixed. Load pressed ten times stopped the picture for up to 2.9 s, now for about 0.1 s (`15-parts`)
+- 31 December: a full screen button in the top right corner of every page, also with F11 (`17-full-screen`)
 
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code

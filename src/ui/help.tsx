@@ -157,6 +157,7 @@ function Keys(): ReactNode {
             <tr><td>Clear a pad</td><td><kbd>Shift+Alt+pad key</kbd></td></tr>
             <tr><td>Move a knob or fader you have reached with Tab</td><td><kbd>Arrows</kbd></td></tr>
             <tr><td>Put it back</td><td><kbd>Delete</kbd></td></tr>
+            <tr><td>Full screen on and off</td><td><kbd>F11</kbd></td></tr>
             <tr><td>Tap along in a tap drill</td><td><kbd>Space</kbd></td></tr>
           </tbody>
         </table>

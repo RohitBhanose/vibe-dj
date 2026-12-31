@@ -136,3 +136,4 @@
 - Acapella or Instrumental on a song in one piece starts the separator. Finished stems now join while the song plays. Before, they waited until the deck stopped.
 - The app froze when Load was pressed several times: each press decoded a whole song, on the thread that draws the desk. Ten presses stopped the picture for up to 2.9 seconds at a time. Now each deck loads one song at a time and skips the ones that were replaced, and workers do the converting. The longest standstill in the same test is about 0.1 seconds. `DESK.standstillMs` (250) is the limit in the test `15-parts`.
 - Entering the sandbox sent the room the whole song, also the parts that were taken out. Now the room keeps hearing the same parts.
+- The full screen button is one button in the corner of every page, not one for each header, so a new page has it without doing anything. F11 does the same and can no longer be given to a command.

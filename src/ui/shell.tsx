@@ -4,6 +4,7 @@ import { formatTime } from '@/shared/music';
 import { Live } from '@/desk/widgets';
 import { useApp } from './app';
 import { CoachLine } from './coach-line';
+import { FullScreenButton } from './full-screen';
 import { GigCard } from './gig-card';
 import { Graduation } from './graduation';
 import { Help } from './help';
@@ -18,7 +19,7 @@ export function Shell(): ReactNode {
   const app = useApp();
   useEffect(() => { void app.library.preparePractice().then(() => app.library.findMoved()).then(() => app.library.renew()); }, [app]);
   useEffect(() => listen(app), [app]);
-  return <><Screen />{app.importing && <ImportPanel />}</>;
+  return <><Screen /><FullScreenButton />{app.importing && <ImportPanel />}</>;
 }
 
 function Screen(): ReactNode {

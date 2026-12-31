@@ -44,7 +44,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--text); }
 /* ---- the desk */
 .desk { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px auto minmax(0, 1fr); gap: 6px; padding: 0 8px 8px; font-size: 13px; line-height: 1.25; }
 .desk.with-waves { grid-template-rows: 46px clamp(104px, 15.5vh, 190px) auto minmax(0, 1fr); }
-.strip { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 0 4px; }
+.strip { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 0 42px 0 4px; }
 .strip h1 { font-size: 16px; white-space: nowrap; }
 .strip-middle { min-width: 0; display: flex; justify-content: center; }
 .strip-tools { display: flex; align-items: center; gap: 8px; }
@@ -461,7 +461,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 
 /* ---- the map */
 .home { height: 100%; display: grid; grid-template-rows: 58px auto minmax(0, 1fr); overflow: auto; }
-.home-bar { display: flex; align-items: center; gap: 26px; padding: 0 28px; }
+.home-bar { display: flex; align-items: center; gap: 26px; padding: 0 62px 0 28px; }
 .wordmark { font-size: 23px; font-stretch: 125%; font-weight: 800; letter-spacing: -0.01em; }
 .home-bar nav { margin-left: auto; display: flex; gap: 8px; }
 .home-bar .busy { color: var(--game); }
@@ -655,3 +655,6 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .beat-done { padding-inline: 18px; }
 .beat-fix > header { gap: 10px; }
 .beat-fix h2 { margin-right: auto; }
+.full-screen { position: fixed; top: 7px; right: 8px; z-index: 10; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 5px; color: var(--dim); }
+.full-screen:hover { color: var(--text); background: var(--raised); }
+.full-screen svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }

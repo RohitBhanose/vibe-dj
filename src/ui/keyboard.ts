@@ -1,6 +1,7 @@
 import { comboOf, keyMap } from '@/script/keys';
 import { repeats } from '@/script/scripts';
 import type { App } from './app';
+import { toggleFullScreen } from './full-screen';
 
 const typing = (target: EventTarget | null): boolean => target instanceof HTMLInputElement ? !['checkbox', 'radio', 'range', 'button'].includes(target.type) : target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 
@@ -23,6 +24,7 @@ export function listen(app: App): () => void {
     if (desk.learning !== null && desk.takeKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     // Alt alone would move the focus to a menu, and Alt with an arrow would leave the page.
     if (e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'F10') { e.preventDefault(); return; }
+    if (e.code === 'F11') { e.preventDefault(); if (!e.repeat) toggleFullScreen(); return; }
     if (!app.deskOpen) { if (e.altKey) e.preventDefault(); return; }
     const plain = !e.altKey && !e.ctrlKey && !e.metaKey;
     const inText = typing(e.target);

@@ -52,6 +52,7 @@ export function keyProblem(e: KeyLike): string | null {
   const plain = !e.altKey && !e.ctrlKey;
   if (plain && ['Escape', 'Tab', 'Space', 'Enter', 'NumpadEnter', 'Backspace', 'Delete', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.code)) return 'That key already moves you around the screen. Add Alt or Ctrl to it.';
   if ((e.altKey && e.code === 'F4') || (e.altKey && ['Tab', 'Escape', 'Space'].includes(e.code)) || e.code === 'F10') return 'Windows keeps that one for itself. Choose another one.';
+  if (e.code === 'F11') return 'That key switches the full screen on and off. Choose another one.';
   if (e.ctrlKey && !e.altKey && ['KeyC', 'KeyV', 'KeyX', 'KeyA', 'KeyZ'].includes(e.code)) return 'You need that one for writing. Choose another one.';
   return null;
 }
