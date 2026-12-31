@@ -23,7 +23,7 @@ export function EditorPanel(): ReactNode {
   }
 }
 
-/** "Beat off?": the song plays alone, he taps along, and the click tells whether it fits now. */
+/** "Beat off?": the song plays alone, the player taps along, and the click tells whether it fits now. */
 function BeatPanel(): ReactNode {
   const app = useApp();
   const desk = useDesk();
@@ -45,7 +45,12 @@ function BeatPanel(): ReactNode {
           : 'You hear a click on every beat, and a higher one on beat 1. Does it fit the song?';
   return (
     <section className="editor beat-fix" aria-label="Put the beat right">
-      <header><h2>{fix.title}</h2><Press id="beat-play">{desk.engine.decks[fix.deck].playing ? 'Pause' : 'Play'}</Press></header>
+      <header>
+        <h2>{fix.title}</h2>
+        {fix.changed && <Press id="beat-undo">Back to how it was</Press>}
+        <Press id="beat-play" lit={false}>{desk.engine.decks[fix.deck].playing ? 'Pause' : 'Play'}</Press>
+        <Press id="beat-done" lit className="beat-done">{drill ? 'Sounds right, start the drill again' : 'Sounds right'}</Press>
+      </header>
       <div className="beat-body">
         <p className="beat-say" role="status">{say}</p>
         <div className="beat-main">
@@ -56,7 +61,6 @@ function BeatPanel(): ReactNode {
             <li><Press id="beat-slower">Half as many</Press><Press id="beat-faster">Twice as many</Press><span>Too many clicks, or too few.</span></li>
           </ul>
         </div>
-        <div className="row"><Press id="beat-done" lit className="beat-done">{drill ? 'Sounds right, start the drill again' : 'Sounds right'}</Press>{fix.changed && <Press id="beat-undo">Back to how it was</Press>}</div>
       </div>
     </section>
   );
@@ -123,7 +127,7 @@ function PadPanel(): ReactNode {
   const { draft } = desk;
   if (!draft) return null;
   const filled = Boolean(desk.settings.customPads[draft.index]?.script);
-  // While he types, only praise. Complaints wait until he saves.
+  // While the player types, only praise. Complaints wait until they save.
   const fine = draft.script.trim() !== '' && Scripts.check(draft.script) === null;
   return (
     <section className="editor pad-editor" aria-label="Custom pad">

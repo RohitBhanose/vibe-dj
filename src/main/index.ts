@@ -47,7 +47,7 @@ function sendFile(path: string, range: string | null): Response {
   });
 }
 
-/** One private address space for the page, his songs, stems, covers and recordings. Paths never come from the page, only ids. */
+/** One private address space for the page, the player's songs, stems, covers and recordings. Paths never come from the page, only ids. */
 function serve(store: Store, stems: Stems, folder: string): void {
   const root = join(import.meta.dirname, '../renderer');
   protocol.handle('app', async (request) => {

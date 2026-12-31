@@ -35,7 +35,7 @@ export const SHARED_ACTIONS: [string, string][] = [
   ['Both tempos up', 'both_pitch +0.5%'], ['Both tempos down', 'both_pitch -0.5%'], ['Cut the crossfader while held', 'crossfader_cut'],
 ];
 
-/** "deck 2 sync" in words: "Sync, deck 2". A command of his own is shown as he wrote it. */
+/** "deck 2 sync" in words: "Sync, deck 2". A command of the player's own is shown as they wrote it. */
 export function actionName(script: string): string {
   const shared = SHARED_ACTIONS.find(([, s]) => s === script);
   if (shared) return shared[0];
@@ -78,7 +78,7 @@ export function resetKey(own: Record<string, string>, script: string): Record<st
   return next;
 }
 
-/** The combination he chose himself for a command, if there is one. */
+/** The combination the player chose for a command, if there is one. */
 export const ownKeyFor = (own: Record<string, string>, script: string): string | null => Object.entries(own).find(([, s]) => s === script)?.[0] ?? null;
 
 export interface KeyLike { code: string; altKey: boolean; ctrlKey: boolean; shiftKey: boolean; metaKey?: boolean }
@@ -89,17 +89,17 @@ const NAMES: Record<string, string> = {
   Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Backquote: '`',
   ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Space: 'Space',
 };
-/** "Alt+KeyQ" as he reads it: "Alt+Q". */
+/** "Alt+KeyQ" as the player reads it: "Alt+Q". */
 export const comboName = (combo: string): string => combo.split('+').map((part) => NAMES[part] ?? part.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ')).join('+');
 
-/** His own keys on top of the defaults. An empty command switches a default off. */
+/** The player's own keys on top of the defaults. An empty command switches a default off. */
 export function keyMap(own: Record<string, string>): Map<string, string> {
   const map = new Map(Object.entries(DEFAULT_KEYS));
   for (const [combo, script] of Object.entries(own)) { if (script) map.set(combo, script); else map.delete(combo); }
   return map;
 }
 
-/** The key he can press for a command, for tooltips. */
+/** The key the player can press for a command, for tooltips. */
 export function keyFor(map: Map<string, string>, script: string): string | null {
   for (const [combo, s] of map) if (s === script && !combo.startsWith('Shift+')) return comboName(combo);
   return null;

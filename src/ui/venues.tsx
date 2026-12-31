@@ -27,7 +27,7 @@ function Heads({ y, r, step, from = 0, fill }: { y: number; r: number; step: num
   );
 }
 
-/** Two platters and a mixer, seen from the front. The left one glows blue and the right one coral, as on his desk. */
+/** Two platters and a mixer, seen from the front. The left one glows blue and the right one coral, as on the player's desk. */
 const Decks = ({ x, y, s = 1 }: { x: number; y: number; s?: number }): ReactNode => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <rect x="-46" y="-7" width="92" height="9" rx="2" fill="#0f0c0a" />
@@ -153,7 +153,7 @@ function Festival(): ReactNode {
 
 const SCENES = { bedroom: Bedroom, party: Party, club: Club, festival: Festival } as const;
 
-/** One place on his way. Dark until he may play there. */
+/** One place on the player's way. Dark until they may play there. */
 export function Venue({ venue, lit, waking = false, title }: { venue: StageInfo['venue']; lit: boolean; waking?: boolean; title: string }): ReactNode {
   const Scene = SCENES[venue];
   return (

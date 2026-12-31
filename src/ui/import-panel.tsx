@@ -3,7 +3,7 @@ import { unfit, type Library } from '@/desk/library';
 import { OWN } from '@/shared/tuning';
 import { useApp, useLibrary } from './app';
 
-/** How many of his songs the drills can use, and what keeps the others out. */
+/** How many of the player's songs the drills can use, and what keeps the others out. */
 export function InDrills({ library }: { library: Library }): ReactNode {
   const own = [...library.tracks.values()].filter((t) => !t.source.startsWith('practice:'));
   const out = own.flatMap((t) => { const reason = unfit(t); return reason ? [`${t.title}: ${reason}`] : []; });
@@ -19,7 +19,7 @@ export function InDrills({ library }: { library: Library }): ReactNode {
   );
 }
 
-/** Brings his own files in, from the desk or from the settings. */
+/** Brings the player's own files in, from the desk or from the settings. */
 export function ImportPanel(): ReactNode {
   const app = useApp();
   const library = useLibrary();

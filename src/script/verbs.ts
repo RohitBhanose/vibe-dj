@@ -324,7 +324,7 @@ const distance = (a: string, b: string): number => {
   return row[b.length]!;
 };
 
-/** The verb of a call, or a sentence that says what he may have meant. */
+/** The verb of a call, or a sentence that says what the player may have meant. */
 export function verbOf(call: Call): Verb {
   const known = VERBS[ALIASES[call.verb] ?? call.verb];
   if (known) { if (!VERBS[call.verb]) call.verb = ALIASES[call.verb]!; return known; }

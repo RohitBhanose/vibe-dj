@@ -228,7 +228,7 @@ const tempoRide: Drill = {
     let trail: { time: number; bpm: number }[] = [];
     let began: number | null = null;
     let arrived: number | null = null;
-    /** After a slip the slider stays where it starts for a moment, even if his hand is still on it. */
+    /** After a slip the slider stays where it starts for a moment, even if the player's hand is still on it. */
     let rest = 0;
     const beatsSince = (time: number): number => ((engine.now() - time) * (from + to)) / 2 / 60;
     const start = (): number => (from / own - 1) * 100;

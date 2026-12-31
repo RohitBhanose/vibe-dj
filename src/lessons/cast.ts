@@ -25,10 +25,10 @@ export const barred = (track: Track): string | null => (track.source.startsWith(
 
 /** Stems made by the separator. In a rough split the band leaks into the voice, so nobody can tell where the voice is. */
 export const stemmed = (library: Library, id: string): boolean => (library.stems.ready[id] ?? 'rough') !== 'rough';
-/** His own songs that can play a part which needs stems. */
+/** The player's own songs that can play a part which needs stems. */
 export const withStems = (library: Library): Track[] => library.usable.filter((t) => stemmed(library, t.id));
 
-/** Why the drill plays practice songs beside his own, and the way out. Nothing once it no longer does. */
+/** Why the drill plays practice songs beside the player's own, and the way out. Nothing once it no longer does. */
 export function practiceNote(drill: Drill, library: Library): string | undefined {
   const { practice } = drill;
   if (!practice?.stems) return practice?.why;
@@ -37,8 +37,8 @@ export function practiceNote(drill: Drill, library: Library): string | undefined
 }
 
 /**
- * The songs to take apart so that this drill can play his own: the ones he put on its decks, or else a few from his list or
- * his collection that are close in tempo, because two of them may have to run together and not every song has a voice.
+ * The songs to take apart so that this drill can play the player's own: the ones they put on its decks, or else a few from their list or
+ * their collection that are close in tempo, because two of them may have to run together and not every song has a voice.
  */
 export function toSplit(drill: Drill, library: Library, { deckSongs, songsFrom }: { deckSongs: DeckSongs; songsFrom: string | null }): string[] {
   const parts = drill.practice?.stems;
@@ -54,8 +54,8 @@ export function toSplit(drill: Drill, library: Library, { deckSongs, songsFrom }
 }
 
 /**
- * The drills are written for the practice songs. His own take their places, each as loud as the song it stands in for.
- * What he put on the decks himself comes first, then the list he chose, in its order. Only what he leaves open is
+ * The drills are written for the practice songs. The player's own take their places, each as loud as the song it stands in for.
+ * What the player put on the decks comes first, then the list they chose, in its order. Only what they leave open is
  * filled by the app, with songs that are close enough in tempo.
  */
 export class Cast {
@@ -90,7 +90,7 @@ export class Cast {
     return id;
   }
 
-  /** What he put on this deck before the drill, when the drill can be played with it. */
+  /** What the player put on this deck before the drill, when the drill can be played with it. */
   private wished(deck: DeckId): Track | null {
     const id = this.wish.decks[deck];
     const track = id === null ? undefined : this.library.get(id);
@@ -100,8 +100,8 @@ export class Cast {
   private can(track: Track): boolean { return !this.lost.has(track.id) && barred(track) === null; }
 
   /**
-   * His songs for a part that needs stems, best first: the one that played it before, what he put on this deck, his list,
-   * then the rest. Beside a song of his, the app only adds ones close to it in tempo. `beside` is the song on the other deck.
+   * The player's songs for a part that needs stems, best first: the one that played it before, what they put on this deck, their list,
+   * then the rest. Beside a song of theirs, the app only adds ones close to it in tempo. `beside` is the song on the other deck.
    */
   stemmedFor(slug: string, deck: DeckId, beside: string | null): Track[] {
     const role = this.library.get(this.roles.get(slug) ?? '');
@@ -135,14 +135,14 @@ export class Cast {
     return song?.analysis ? this.partner(song)?.id ?? null : null;
   }
 
-  /** The songs of the list he chose, in his order. */
+  /** The songs of the list the player chose, in their order. */
   private list(): Track[] {
     const { from } = this.wish;
     if (from === null || !this.library.lists.some((l) => l.id === from)) return [];
     return this.library.view(from, '', 'order', false).filter((t) => t.analysis && this.can(t));
   }
 
-  /** The Gain that makes a song of his as loud as the practice song would be here. */
+  /** The Gain that makes a song of the player's as loud as the practice song would be here. */
   gain(slug: string, id: string, knob: number | undefined): number | undefined {
     const loudness = this.library.get(id)?.analysis?.loudness;
     if (id === practiceId(slug) || loudness === undefined) return knob;
@@ -176,7 +176,7 @@ export class Cast {
 
   private get songs(): Track[] { return this.library.preferOwn ? this.library.usable.filter((t) => this.can(t)) : []; }
 
-  /** One of his slowest songs and one of his fastest. When he put one there himself, the other is far from it. */
+  /** One of the player's slowest songs and one of their fastest. When they put one there, the other is far from it. */
   private spread([slow, fast]: [string, string], asked: string): Track[] {
     const chosen = this.list();
     const songs = [...chosen.length > 1 ? chosen : this.songs].sort((a, b) => a.analysis!.grid.bpm - b.analysis!.grid.bpm);
@@ -205,7 +205,7 @@ export class Cast {
     return pair;
   }
 
-  /** For a song that only keeps the beat: his slow ones, or the slowest he has when none is. */
+  /** For a song that only keeps the beat: the player's slow ones, or the slowest they have when none is. */
   private slow(songs: Track[], ordered: boolean, most: number): Track[] {
     const taken = new Set(this.roles.values());
     const free = songs.filter((t) => !taken.has(t.id));
@@ -219,7 +219,7 @@ export class Cast {
     const { calm } = this.rules;
     if (calm !== undefined) return this.slow(chosen.length > 0 ? chosen : this.songs, chosen.length > 0, calm);
     if (chosen.length > 1) {
-      // Each drill goes on where the last one stopped. Songs of the list that suit the tempo of the first come next, still in his order.
+      // Each drill goes on where the last one stopped. Songs of the list that suit the tempo of the first come next, still in the player's order.
       const from = this.library.turn++ % chosen.length;
       const order = [...chosen.slice(from), ...chosen.slice(0, from)];
       const lead = DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? order[0]!;
@@ -229,7 +229,7 @@ export class Cast {
     const songs = [...new Set([...chosen, ...this.songs])];
     if (songs.length === 0) return [];
     const bpm = (t: Track): number => t.analysis!.grid.bpm;
-    // What he put on a deck, or the only song of his list, leads. Otherwise any song that has enough company may lead, so that the drills do not always play the same ones.
+    // What the player put on a deck, or the only song of their list, leads. Otherwise any song that has enough company may lead, so that the drills do not always play the same ones.
     const own = this.leader ?? chosen[0] ?? DECKS.map((d) => this.wished(d)).find((t) => t?.analysis) ?? null;
     if (own) {
       const others = songs.filter((t) => t !== own);

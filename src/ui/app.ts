@@ -45,7 +45,7 @@ export function folderOf(paths: string[]): string | null {
   return first[same - 1]?.replace(/:$/, '') || null;
 }
 
-/** Everything that lives as long as the window: sound, desk, collection and his progress. */
+/** Everything that lives as long as the window: sound, desk, collection and the player's progress. */
 export class App {
   readonly controls: Controls;
   readonly waves: [Waveform | null, Waveform | null] = [null, null];
@@ -74,7 +74,7 @@ export class App {
   lastMix: string | null = null;
   /** Audio time at which free play in a session ends. */
   freeUntil: number | null = null;
-  /** Random faults while he mixes for himself, once Gig 2 is behind him. */
+  /** Random faults while the player mixes on their own, once Gig 2 is behind them. */
   chaos: Chaos | null = null;
   private keepMix = false;
   private readonly coach = new Coach((gear) => this.desk.can(gear));
@@ -89,7 +89,7 @@ export class App {
     this.recorder = new Recorder(bridge, graph);
     this.outputs = new Outputs(ctx, graph);
     this.midi = new MidiLink(this.controls, desk);
-    // A controller he has taught before works from the first second. Nobody else is asked for anything.
+    // A controller the player has taught before works from the first second. Nobody else is asked for anything.
     if (desk.settings.midi.length > 0) void this.midi.connect();
     this.judge = new Judge(engine);
     this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
@@ -173,7 +173,7 @@ export class App {
     void this.outputs.apply(settings).then((problem) => { if (problem) this.desk.tell(problem, 'warn'); this.changed(); });
   }
 
-  /** Master and Preview stand where he left them, also tomorrow. Written once they have been still for a second. */
+  /** Master and Preview stand where the player left them, also tomorrow. Written once they have been still for a second. */
   private keepLevels(): void {
     const { engine, settings } = this;
     const [masterLevel, previewLevel] = [engine.master, engine.previewLevel];
@@ -199,13 +199,13 @@ export class App {
     this.saving ??= setTimeout(() => { this.saving = null; void this.bridge.call('saveProgress', this.progress); }, 150);
   }
 
-  /** What he heard when he pressed a key: the audio clock then, minus the way to his ears. */
+  /** What the player heard when they pressed a key: the audio clock then, minus the way to their ears. */
   heardAt(timeStamp: number): number { return this.engine.now() - (performance.now() - timeStamp) / 1000 - this.latency; }
   get latencyKey(): string { return this.outputs.onDefault ? 'default' : this.settings.mainDevice; }
-  /** Seconds between the audio clock and his ear, measured by tapping or else as Windows reports it. */
+  /** Seconds between the audio clock and the player's ear, measured by tapping or else as Windows reports it. */
   get latency(): number { const ms = this.settings.latency[this.latencyKey]; return ms !== undefined ? ms / 1000 : Math.max(this.ctx.outputLatency || 0, this.ctx.baseLatency || 0); }
 
-  /** The eight sampler sounds: ours, or his own files where he chose one. */
+  /** The eight sampler sounds: ours, or the player's own files where they chose one. */
   async loadSamples(): Promise<void> {
     for (let slot = 0; slot < 8; slot++) {
       const path = this.settings.samples[slot] ?? null;
@@ -228,7 +228,7 @@ export class App {
     this.desk.changed();
   }
 
-  // ---- where he is
+  // ---- where the player is
 
   show(view: View): void {
     this.view = view;
@@ -238,7 +238,7 @@ export class App {
     this.changed();
   }
 
-  /** Free play shows what he has unlocked, the full desk shows everything. Both leave his progress alone. */
+  /** Free play shows what the player has unlocked, the full desk shows everything. Both leave their progress alone. */
   async openDesk(mode: 'free' | 'full', minutes?: number): Promise<void> {
     this.lessons.stop();
     if (this.mix) await this.endMix();
@@ -320,7 +320,7 @@ export class App {
     try { await this.recorder.start(name ?? `Free play, ${today()}`, gig); } catch (error) { this.desk.tell(`This mix cannot be recorded: ${error instanceof Error ? error.message : String(error)}`, 'warn'); }
   }
 
-  /** Close the recording. Without `keep` it stays only when he mixed something, and only the last few of those. */
+  /** Close the recording. Without `keep` it stays only when the player mixed something, and only the last few of those. */
   async endMix(keep = this.keepMix): Promise<Recording | null> {
     const { mix, recorder } = this;
     this.mix = null;
@@ -348,7 +348,7 @@ export class App {
 
   openImport(open = true): void { this.importing = open; this.changed(); }
 
-  /** Files or folders he picked or dropped. */
+  /** Files or folders the player picked or dropped. */
   async importSongs(paths: string[], asList = false): Promise<{ added: number; problems: string[]; list: string | null }> {
     const result = await this.library.import(paths);
     const list = asList ? this.listOf(paths) : null;
@@ -356,7 +356,7 @@ export class App {
     return { ...result, list };
   }
 
-  /** A folder of songs is a playlist he has already made, so it becomes a list under its own name. */
+  /** A folder of songs is a playlist the player has already made, so it becomes a list under its own name. */
   private listOf(paths: string[]): string | null {
     const { library } = this;
     const ids = new Map([...library.tracks.values()].map((t) => [t.source, t.id]));

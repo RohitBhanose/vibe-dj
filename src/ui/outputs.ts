@@ -18,7 +18,7 @@ const LOOK_MS = 500;
 /** So many looks in a row without a move of the sound clock, and it has stopped. */
 const STOPPED = 3;
 
-/** Sends the room and the preview to the devices he picked. */
+/** Sends the room and the preview to the devices the player picked. */
 export class Outputs {
   private readonly preview = new Audio();
   private readonly sink: Sink;
@@ -55,7 +55,7 @@ export class Outputs {
 
   /**
    * Devices come and go while the app is open. All music runs on the clock of the main device, so when that one is pulled
-   * out the clock stops and Play does nothing. The sound then moves to the default device, and back when his own returns.
+   * out the clock stops and Play does nothing. The sound then moves to the default device, and back when the chosen one returns.
    */
   watch(settings: () => Settings, tell: (text: string, tone: 'warn' | 'good') => void): void {
     const { sink } = this;

@@ -26,7 +26,7 @@ function Tape({ recording, playing, onPlay }: { recording: Recording; playing: b
     if (clock.current) clock.current.textContent = `${formatTime(at)} of ${formatTime(duration)}`;
   });
   const go = (time: number): void => { if (audio.current) audio.current.currentTime = Math.max(0, Math.min(duration - 0.05, time)); onPlay(true); };
-  /** Two bars earlier, so that he hears what led to it. */
+  /** Two bars earlier, so that the player hears what led to it. */
   const visit = (m: Moment): void => { setFocus(m); go(m.time - 2 * timeline.barSeconds); };
   return (
     <section className="tape" aria-label={recording.name}>
@@ -51,7 +51,7 @@ function Tape({ recording, playing, onPlay }: { recording: Recording; playing: b
   );
 }
 
-/** His best and his weakest transition, in words. */
+/** The player's best and weakest transition, in words. */
 function Verdict({ recording }: { recording: Recording }): ReactNode {
   const { transitions } = recording.timeline;
   if (transitions.length === 0) return null;
@@ -69,7 +69,7 @@ export function Replay({ id, gig }: { id: string; gig?: GigEnd }): ReactNode {
   const app = useApp();
   const [active, setActive] = useState<string | null>(null);
   const recording = app.recordings.find((r) => r.id === id);
-  // Then and now: the first gig he ever played, beside the newest one.
+  // Then and now: the first gig the player ever played, beside the newest one.
   const first = app.recordings.find((r) => r.gig === 'gig-1');
   const [beside, setBeside] = useState(false);
   const canCompare = recording?.gig && recording.gig !== 'free' && recording.gig !== 'gig-1' && first;

@@ -117,7 +117,7 @@ interface Running {
 
 /** Watches both decks 40 times a second and turns what happens into transitions. It never looks at which songs they are. */
 export class Judge {
-  /** Skills he has the controls for. The others are not measured against him. */
+  /** Skills the player has the controls for. The others are not measured against the player. */
   skills = new Set<Skill>(SKILLS);
   current: DeckId | null = null;
   running: Running | null = null;
@@ -171,7 +171,7 @@ export class Judge {
   tick(): void {
     const { engine } = this;
     if (engine.clips > this.clips) { this.clips = engine.clips; this.emit('clip', { time: engine.now() }); }
-    // In the sandbox the room only hears the song that was playing, so nothing he tries counts.
+    // In the sandbox the room only hears the song that was playing, so nothing the player tries counts.
     if (engine.sandbox) { this.last = null; return; }
     const now = this.look();
     const before = this.last;
@@ -418,7 +418,7 @@ export class Judge {
     return shut.beat - moving[0]!.beat >= minBeats * 0.5 && last.beat - moving[0]!.beat >= minBeats;
   }
 
-  /** Parts of the songs trade places while both play: his beat under her voice. */
+  /** Parts of the songs trade places while both play: one song's beat under the other's voice. */
   private stemSwap(h: Running['history'], t: Running): boolean {
     const out = h.filter((x) => x.looks[t.from].stemsOut !== '' || x.looks[t.to].stemsOut !== '');
     if (out.length < 2) return false;
@@ -431,7 +431,7 @@ export class Judge {
 /** Exponential average, so that a good evening counts and an old one fades. */
 export const blendSkill = (old: number | null, score: number): number => (old === null ? score : old + JUDGE.skillWeight * (score - old));
 
-/** What a mix says about his hands. What Sync did is not his, and a drill only moves the bars that it trains. */
+/** What a mix says about the player's hands. What Sync did is not theirs, and a drill only moves the bars that it trains. */
 export function scoresToLearn(t: Transition, trained: Skill[] | null): Record<Skill, number | null> {
   return Object.fromEntries(SKILLS.map((s) => [s, (t.sync && (s === 'beatmatch' || s === 'tempo')) || (trained && !trained.includes(s)) ? null : t.scores[s]])) as Record<Skill, number | null>;
 }

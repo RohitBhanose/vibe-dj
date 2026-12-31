@@ -9,7 +9,7 @@ export class MidiLink {
   readonly devices = new Map<string, Midi>();
   state: 'off' | 'asking' | 'ready' | 'refused' = 'off';
   onChange: () => void = () => undefined;
-  /** The last thing that came in, so that he can see that the cable works. */
+  /** The last thing that came in, so that the player can see that the cable works. */
   last: { device: string; text: string } | null = null;
   private access: MIDIAccess | null = null;
 

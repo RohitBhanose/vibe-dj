@@ -264,7 +264,7 @@ const noIntro: Drill = {
       // With help, cue 1 already stands where nobody sings.
       if (s.stars === 1) engine.setHotCue(1, 0, timeAt(engine.grid(1)!, gap));
     };
-    // His song with a voice goes on first, so that the song under it is chosen to suit its tempo.
+    // The player's song with a voice goes on first, so that the song under it is chosen to suit its tempo.
     const voiceFirst = s.hasStems;
     if (voiceFirst) await hand();
     await s.put(0, 'front-row-baraat', { beat: 128, play: true });
@@ -302,7 +302,7 @@ const noIntro: Drill = {
         if (t.to !== 1 || busy) return;
         if (looped < need - 0.5) { s.miss('no intro', `The loop was heard for ${beatsText(looped)}, and the intro needs ${need}. Let it turn while both songs play.`); again(); } else if (engine.decks[1].loop) { s.miss('stuck', 'The old song has left, and the new one still goes round in its loop. Let go of the loop before you slide across.'); again(); } else s.good(`${beatsText(looped)} of intro that nobody ever recorded. You made it.`);
       },
-      // His hand may still be on the crossfader when the decks go back to the start. That silence is not his fault.
+      // The player's hand may still be on the crossfader when the decks go back to the start. That silence is not their fault.
       gap() { if (busy || engine.now() - fresh < 6) return; s.miss('gap', 'The room went quiet. Keep the old song running until the new one is in.'); again(); },
     };
   },

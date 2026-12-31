@@ -20,7 +20,7 @@ export const SHOWING: Manner = { reach: 0.45, error: () => 0 };
 
 /**
  * Hands that work the real controls in time with the music. A script is a generator that yields what it waits for.
- * The same script is the demo he watches and the good bot of the tests.
+ * The same script is the demo the player watches and the good bot of the tests.
  */
 export class Hands {
   /** The control under the hand, for the ghost on the screen. */
@@ -194,7 +194,7 @@ export class Hands {
     yield* this.pressOnLine(`${deck + 1}.play`, other(deck), size, ahead, AUDIO.startLead);
   }
 
-  /** Close what is left of a beat error with small turns of the jog wheel, as he does with the mouse wheel. */
+  /** Close what is left of a beat error with small turns of the jog wheel, as the player does with the mouse wheel. */
   *tighten(deck: DeckId, withinMs: number, forSeconds: number): Script { yield* this.keep(deck, withinMs, (calm) => calm >= forSeconds); }
 
   /** The same for as long as it takes. `done` hears for how many seconds the beats have been together. */

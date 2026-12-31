@@ -22,7 +22,7 @@ export interface Rule {
 export interface Gig {
   id: string;
   stage: number;
-  /** The desk he plays it on. */
+  /** The desk the player plays it on. */
   level: number;
   title: string;
   minutes: number;
@@ -117,7 +117,7 @@ export const GIGS: Gig[] = [
 ];
 export const gigRules = { songs, gaps, average, skill, techniques, mashups, clips, byHand, faults };
 
-/** A night in front of people: he plays what he likes for a fixed time, then the rules are read. */
+/** A night in front of people: the player plays what they like for a fixed time, then the rules are read. */
 export class GigRun extends Scene {
   readonly log: MixLog;
   readonly minutes: number;

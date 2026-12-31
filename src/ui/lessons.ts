@@ -14,7 +14,7 @@ const LAST_GIG = GIGS[GIGS.length - 1]!.id;
 export type Phase = 'brief' | 'running' | 'demo' | 'done';
 export interface Session { steps: SessionStep[]; at: number }
 
-/** Runs drills, demos, gigs and sessions in the real app, and writes down what he reached. */
+/** Runs drills, demos, gigs and sessions in the real app, and writes down what the player reached. */
 export class Lessons {
   drill: Drill | null = null;
   stars: StarLevel = 1;
@@ -36,10 +36,10 @@ export class Lessons {
     app.engine.on('load', ({ deck, track }) => { if (this.choosing) this.choose(deck, track.id); });
   }
 
-  /** Before the start, a song he puts on a deck is his choice for the drills. */
+  /** Before the start, a song the player puts on a deck is their choice for the drills. */
   get choosing(): boolean { return this.phase === 'brief' && this.app.view.name === 'drill' && this.drill !== null && !this.drill.library && !this.drill.practice?.all; }
 
-  /** This song plays the first part of its deck from now on, until he puts another one there or takes it off with null. */
+  /** This song plays the first part of its deck from now on, until the player puts another one there or takes it off with null. */
   choose(deck: DeckId, id: string | null): void {
     const { app } = this;
     const deckSongs: DeckSongs = [...app.settings.deckSongs];
@@ -51,7 +51,7 @@ export class Lessons {
 
   get scene(): Scene | null { return this.gig ?? this.stage; }
 
-  /** The skill bars follow every mix he plays himself. */
+  /** The skill bars follow every mix the player plays themselves. */
   private learn(t: Transition): void {
     if (this.stage && (this.phase === 'demo' || !this.stage.mixes)) return;
     const scores = scoresToLearn(t, this.stage ? this.stage.drill.skills : null);
@@ -114,14 +114,14 @@ export class Lessons {
     const { hands } = this;
     if (!hands || this.app.desk.fix) return;
     try { hands.tick(); } catch (error) { console.error(error); this.endDemo(); return; }
-    // A demo that got nowhere must never leave him watching a still hand.
+    // A demo that got nowhere must never leave the player watching a still hand.
     const now = this.app.engine.now();
     const sign = `${hands.at} ${hands.pressed} ${hands.caption} ${hands.done}`;
     if (sign !== this.handsSign) { this.handsSign = sign; this.handsSince = now; }
     if (!this.stage?.result && now - this.handsSince > (hands.done ? DEMO.settle : DEMO.stuck)) this.endDemo();
   }
 
-  /** Back to the start of the drill, now for him. */
+  /** Back to the start of the drill, now for the player. */
   endDemo(): void {
     this.stop();
     this.phase = 'brief';
@@ -142,7 +142,7 @@ export class Lessons {
     const result = this.stage?.result;
     if (!result || !this.drill) return;
     if (this.phase === 'demo') {
-      // Let the last move ring out before the desk is cleared for him.
+      // Let the last move ring out before the desk is cleared for the player.
       if (this.hands && !this.hands.done) return;
       this.phase = 'done';
       setTimeout(() => { if (this.stage?.result === result) this.endDemo(); }, 1200);
@@ -211,7 +211,7 @@ export class Lessons {
     }
   }
 
-  /** Go on after a step is done. After a gig its replay is on screen, and he goes on from there. */
+  /** Go on after a step is done. After a gig its replay is on screen, and the player goes on from there. */
   nextStep(stay = false): void {
     if (!this.session) return;
     this.session.at++;

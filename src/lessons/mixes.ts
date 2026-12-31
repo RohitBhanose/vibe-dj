@@ -8,7 +8,7 @@ import type { Gauge, Play } from './types';
 export interface Fault { code: string; text: string }
 
 export interface MixPlan {
-  /** Practice songs in the order they are handed to him. They start over when there are not enough. */
+  /** Practice songs in the order they are handed to the player. They start over when there are not enough. */
   songs: string[];
   goal: number;
   allowed: number;
@@ -33,7 +33,7 @@ export const beatsText = (n: number): string => { const r = Math.round(n); retur
 
 /**
  * Song after song: one plays, the next lies ready, and every finished transition is checked.
- * The drill loads the songs so that his hands stay on the move he is learning.
+ * The drill loads the songs so that the player's hands stay on the move they are learning.
  */
 export async function mixes(s: Stage, plan: MixPlan): Promise<Play> {
   const { engine, judge } = s;

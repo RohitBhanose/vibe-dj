@@ -1,4 +1,4 @@
-/** His set list. The four parts are folders he may use; their songs are played from the first part to the last. */
+/** The player's set list. The four parts are optional folders; their songs are played from the first part to the last. */
 export const PARTS = ['opening', 'rise', 'peak', 'close'] as const;
 export type Part = (typeof PARTS)[number];
 export type Plan = Record<Part, string[]>;

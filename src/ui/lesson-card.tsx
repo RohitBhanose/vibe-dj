@@ -26,7 +26,7 @@ const spot = (id: string): string => {
 
 export function Glow({ ids }: { ids: string[] }): ReactNode {
   const all = ids.join(' ');
-  // In a long editor the control he needs may be below the edge.
+  // In a long editor the control the player needs may be below the edge.
   useEffect(() => { document.querySelector(ids.map((id) => `.editor [data-control="${CSS.escape(id)}"]`).join(',') || '.nothing')?.scrollIntoView({ block: 'nearest' }); },
     // The list is made anew at every look, so its text stands for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +86,7 @@ function StarPicker(): ReactNode {
 /** Titles of downloads can be long, and the card is small. */
 const brief = (title: string, most = 34): string => (title.length > most ? `${title.slice(0, most - 2).trimEnd()}…` : title);
 
-/** Which songs the drill will play: his choice for each deck, and the list the rest comes from. One line says what stands in the way. */
+/** Which songs the drill will play: the player's choice for each deck, and the list the rest comes from. One line says what stands in the way. */
 function Songs({ note }: { note: string | undefined }): ReactNode {
   const app = useApp();
   const library = useLibrary();
@@ -133,7 +133,7 @@ function Songs({ note }: { note: string | undefined }): ReactNode {
 export function LessonCard(): ReactNode {
   const app = useApp();
   useDesk();
-  // Stems that finish while he reads the card change what it says.
+  // Stems that finish while the player reads the card change what it says.
   useStems();
   const { lessons } = app;
   const { drill, stage, phase, stars } = lessons;
@@ -141,7 +141,7 @@ export function LessonCard(): ReactNode {
   if (!drill) return null;
   const taps = drill.steps.some((s) => Array.isArray(s.on) && s.on.includes('tap'));
   const needsEar = taps && app.settings.latency[app.latencyKey] === undefined;
-  // The first time he sees the bigger desk.
+  // The first time the player sees the bigger desk.
   const fresh = drill.level > 1 && !lessons.shown && drillsOf(drill.level).every((d) => !app.progress.drills[d.id]);
 
   if (calibrating) return <section className="card"><Calibration onDone={() => setCalibrating(false)} /></section>;
@@ -151,7 +151,7 @@ export function LessonCard(): ReactNode {
     );
   }
   if (phase === 'brief') {
-    // He expects to hear his own songs, so a drill that cannot use them tells him why.
+    // The player expects to hear their own songs, so a drill that cannot use them says why.
     const note = app.library.ownOnly ? practiceNote(drill, app.library) : undefined;
     return (
       <section className="card brief" aria-label="Drill">

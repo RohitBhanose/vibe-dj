@@ -424,7 +424,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .strip .free-clock { margin-left: 12px; font-weight: 500; font-size: 14px; color: var(--game); }
 /* A full desk leaves little height for the card, so only the step at hand is shown. */
 @media (max-height: 860px) { .size-large .steps li:not(.now), .size-medium .steps li:not(.now) { display: none; } .size-large .card, .size-medium .card { padding: 10px 14px; gap: 7px; } .desk .card.brief { width: clamp(430px, 56vw, 860px); } .desk .card.brief p { max-width: none; } .desk .brief-foot { flex-flow: row wrap; align-items: center; gap: 8px 14px; } .desk .brief .star-picker button { flex: none; white-space: nowrap; flex-direction: row; align-items: center; } }
-/* While he reads the wide card, the songs come before their details. */
+/* While the player reads the wide card, the songs come before their details. */
 @media (max-height: 860px) { .desk .card.brief ~ .browser .details { display: none; } }
 @media (max-width: 1400px) { .details.none { display: none; } }
 @media (max-height: 760px) { .details { padding-block: 7px; gap: 5px; } .details-actions { gap: 5px; } }
@@ -483,7 +483,7 @@ code, [data-control='pad-script'], [data-control='key-script'] { font-family: 'C
 .place ul { list-style: none; padding: 0 16px 0 16px; display: grid; gap: 2px; }
 .level { width: 100%; display: flex; align-items: center; gap: 11px; padding: 6px 12px; border-radius: 6px; text-align: left; min-height: 46px; }
 .level:not(:disabled):hover { background: var(--panel); }
-/* Clearly not his yet, and still easy to read (4.9 to 1). */
+/* Clearly not the player's yet, and still easy to read (4.9 to 1). */
 .level:disabled { opacity: 0.75; }
 .level:disabled strong { color: var(--dim); }
 .level b { width: 24px; font-size: 21px; font-weight: 700; font-stretch: 90%; color: var(--dim); text-align: center; flex: none; }
@@ -648,3 +648,5 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .beat-main li { display: flex; align-items: center; gap: 10px; }
 .beat-main li span { color: var(--dim); }
 .beat-done { padding-inline: 18px; }
+.beat-fix > header { gap: 10px; }
+.beat-fix h2 { margin-right: auto; }

@@ -13,7 +13,7 @@ import { at, onNew, onOld } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
-/** Level 12, "Set and saves". Playing from his own set list, and rescuing a night. */
+/** Level 12, "Set and saves". Playing from the player's own set list, and rescuing a night. */
 
 /** The last beat of a song that is worth playing. */
 const lastBeat = (s: Stage, deck: DeckId): number => { const grid = s.engine.grid(deck)!; return Math.floor(((s.engine.decks[deck].track!.duration - timeAt(grid, 0)) * grid.bpm) / 60); };
@@ -141,7 +141,7 @@ const lightsOut: Drill = {
   },
 };
 
-/** His set list, once it is long enough. It does not matter in which of the parts the songs stand. */
+/** The player's set list, once it is long enough. It does not matter in which of the parts the songs stand. */
 const planned = (s: Stage): string[] => { const order = orderOf(s.desk.settings.plan); return order.length >= SAVES.planSongs ? order : []; };
 
 const setList: Drill = {
@@ -158,7 +158,7 @@ const setList: Drill = {
     const pace = s.by(16, 32, 32);
     s.aimFor(SAVES.planSongs, s.by(2, 1, 0));
     s.endless = true;
-    // The demo writes a list of its own and then gives his back.
+    // The demo writes a list of its own and then gives the player's back.
     if (s.showing) { const { plan } = desk.settings; desk.setPlan(EMPTY_PLAN); s.atEnd(() => { desk.setPlan(plan); desk.planOpen = false; }); }
     if (s.library.filledUp) s.say(s.library.filledUp);
     let order: string[] = [];
@@ -166,12 +166,12 @@ const setList: Drill = {
     let since = 0;
     let warned = 0;
     const idOn = (deck: DeckId): string => engine.decks[deck].track?.id ?? '';
-    /** The next song is heard. Was it the one next on his list? */
+    /** The next song is heard. Was it the one next on the player's list? */
     const arrive = (id: string): void => {
       since = engine.now();
       const right = order[place + 1] === id;
       const found = order.indexOf(id);
-      // A detour does not break the plan. It goes on from wherever he is now.
+      // A detour does not break the plan. It goes on from wherever the player is now.
       if (found > place) { place = found; s.count = Math.min(s.goal, s.count + 1); }
       if (!right) { s.miss('off plan', `${found < 0 ? 'That song is not in your plan.' : 'Your plan has another song in this place.'} Click the next title in the panel to select it, then load it.`); if (s.result) return; }
       if (place === order.length - 1 && s.count < s.goal - s.allowed) { s.fail('off plan', `That was the last song of the plan, and only ${s.count} of its songs were heard. Go down the list, one by one.`); return; }
@@ -294,7 +294,7 @@ const fiveFaults: Drill = {
       tick() {
         chaos.tick();
         if (s.result || chaos.current || done === null || desk.busy || s.changing || engine.now() < engine.decks[done].tailUntil) return;
-        // He mixed. The next song lies ready again.
+        // The player mixed. The next song lies ready again.
         const deck = done;
         done = null;
         s.changing = true;

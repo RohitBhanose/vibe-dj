@@ -22,7 +22,7 @@ export interface PutOptions {
   known?: boolean;
 }
 
-/** He is only judged on what his desk already lets him control. */
+/** The player is only judged on what their desk already lets them control. */
 export const skillsAt = (level: number): Set<Skill> => new Set(level >= 4 ? SKILLS : (['beatmatch', 'tempo', 'phrasing', 'flow'] as Skill[]));
 
 /** What a drill and a gig have in common: the booth, something to say, and an end. */
@@ -56,7 +56,7 @@ export abstract class Scene {
   /** Stop listening. The desk keeps whatever is playing until the next scene clears it. */
   end(): void { this.over = true; for (const off of this.offs.splice(0)) off(); }
 
-  /** Practice songs join the list for as long as his own are too few for this. */
+  /** Practice songs join the list for as long as the player's own are too few for this. */
   protected needSongs(count: number): void { this.library.ask(count); this.offs.push(() => this.library.ask(0)); }
 
   /** Put something back when this is over, however it ends. */
@@ -99,7 +99,7 @@ export abstract class Scene {
     this.engine.setCue(deck, time);
   }
 
-  /** Two songs of his own choice may lie far apart. The tempo slider of this deck has to reach that far as well. */
+  /** Two songs of the player's own choice may lie far apart. The tempo slider of this deck has to reach that far as well. */
   reach(deck: DeckId): void {
     const { engine } = this;
     const [mine, next] = [engine.decks[deck].track, engine.decks[other(deck)].track];

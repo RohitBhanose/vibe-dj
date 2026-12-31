@@ -39,7 +39,7 @@ export function unfit(track: Track): string | null {
   return timeAt(grid, OWN.beats) > track.duration ? 'it is too short' : null;
 }
 
-/** His collection, held in memory and written through to the database. */
+/** The player's collection, held in memory and written through to the database. */
 export class Library {
   readonly tracks = new Map<string, Track>();
   lists: TrackList[] = [];
@@ -71,10 +71,10 @@ export class Library {
   get stems(): StemStatus { return this.loader.stems; }
   voice(id: string): Voice | undefined { return this.loader.voices.get(id); }
 
-  /** What he chose in the settings. */
+  /** What the player chose in the settings. */
   preferOwn = true;
   private usableSongs: { version: number; songs: Track[] } | null = null;
-  /** His own songs that a drill can be played with. */
+  /** The player's own songs that a drill can be played with. */
   get usable(): Track[] {
     if (this.usableSongs?.version !== this.version) this.usableSongs = { version: this.version, songs: [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:') && unfit(t) === null) };
     return this.usableSongs.songs;
@@ -86,12 +86,12 @@ export class Library {
   ask(songs: number): void { if (songs !== this.need) { this.need = songs; this.emit(); } }
   /** From here on the practice songs stay out of sight. */
   get ownOnly(): boolean { return this.preferOwn && this.usable.length >= Math.max(OWN.enough, this.need); }
-  /** Why practice songs stand beside his own just now, or null when they do not. */
+  /** Why practice songs stand beside the player's own just now, or null when they do not. */
   get filledUp(): string | null {
     const own = this.usable.length;
     return this.preferOwn && own >= OWN.enough && own < this.need ? `This one needs ${this.need} different songs, and ${own} of yours fit. Practice songs fill the rest of the list.` : null;
   }
-  /** Everything he can see and pick. */
+  /** Everything the player can see and pick. */
   shown(): Track[] { const all = [...this.tracks.values()]; return this.ownOnly ? all.filter((t) => !t.source.startsWith('practice:')) : all; }
 
   /** Change a track and save it shortly after, together with other changes. */
@@ -126,7 +126,7 @@ export class Library {
     return found.length;
   }
 
-  /** Songs measured by an older version of the beat finder are listened to once more. What he has checked himself stays. */
+  /** Songs measured by an older version of the beat finder are listened to once more. What the player has checked stays. */
   async renew(): Promise<void> {
     const old = [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:') && !t.missing && !t.gridChecked && t.analysis && (t.analysis.version ?? 1) < BEAT.version);
     if (old.length === 0) return;
@@ -143,7 +143,7 @@ export class Library {
     await this.ready(id);
   }
 
-  /** Look for the beat of a song near what he tapped. Null when the file cannot be read. */
+  /** Look for the beat of a song near what the player tapped. Null when the file cannot be read. */
   async listen(id: string, near: Near): Promise<Analysis | null> {
     const track = this.tracks.get(id);
     if (!track?.analysis) return null;
@@ -206,7 +206,7 @@ export class Library {
 
   /** First start: compose and analyse the practice tracks. */
   async preparePractice(): Promise<void> {
-    // The songs of the very first drills come first, so that he can start while the rest is being made.
+    // The songs of the very first drills come first, so that the player can start while the rest is being made.
     const order = ['chai-and-chrome', 'front-row-baraat', 'glass-garden'];
     const rank = (slug: string): number => { const at = order.indexOf(slug); return at < 0 ? order.length : at; };
     const missing = SONGS.filter((s) => !this.tracks.get(`practice-${s.slug}`)?.analysis).sort((a, b) => rank(a.slug) - rank(b.slug));

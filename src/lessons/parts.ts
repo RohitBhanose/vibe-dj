@@ -25,12 +25,12 @@ const ofBeat = (limit: number): string => (limit === 1 ? '1 beat' : `${limit} of
 const ONE = 'It plays a practice song because none of your own has stems yet.';
 const TWO = 'It plays practice songs because fewer than two of your own have stems.';
 
-/** A band on deck 1 and a singer on deck 2, his own when both can be. Returns the beats on which they stand. */
+/** A band on deck 1 and a singer on deck 2, the player's own when both can be. Returns the beats on which they stand. */
 async function duet(s: Stage, band: string, singer: string, beat: number): Promise<[number, number]> {
   const voice = s.hasStems ? await s.putOwn(1, singer, sungStretch) : null;
   if (voice !== null) {
     let from = await s.putOwn(0, band, (v) => sungStretch(v) ?? beat);
-    // No second song of his is near in tempo, so a practice song is the band for his singer.
+    // None of the player's other songs is near in tempo, so a practice song is the band for their singer.
     const near = from === null ? s.nearest(0) : null;
     if (near) { await s.putTrack(0, near); from = beat; }
     if (from !== null) {

@@ -7,7 +7,7 @@ import { Strokes, type Stroke } from './strokes';
 import type { Drill, Play } from './types';
 import { voiceEntry } from './voice';
 
-/** Level 9, "Scratch". Deck 1 keeps the beat, deck 2 is the record under his hand. */
+/** Level 9, "Scratch". Deck 1 keeps the beat, deck 2 is the record under the player's hand. */
 
 const VOICE_AT = 1;
 /** A fast beat is hard to scratch to with a mouse, so the app picks a calm one for deck 1. */

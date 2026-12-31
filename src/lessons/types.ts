@@ -14,7 +14,7 @@ export interface Step {
 /** What a drill listens to while it runs. Everything is optional. */
 export interface Play {
   tick?(): void;
-  /** Space, with the time at which he heard what he tapped to. */
+  /** Space, with the time at which the player heard what they tapped to. */
   tap?(time: number): void;
   transition?(t: Transition): void;
   gap?(g: JudgeEvents['gap']): void;
@@ -46,11 +46,11 @@ export interface Drill {
   /** It is about the songs: lists and details stand beside the track list. */
   library?: boolean;
   /**
-   * Why it plays practice songs even when he has his own. `all` when none of its songs can be his.
-   * `stems` names the decks whose songs can be his once as many of his songs have stems.
+   * Why it plays practice songs even when the player has their own. `all` when none of its songs can be theirs.
+   * `stems` names the decks whose songs can be the player's once as many of their songs have stems.
    */
   practice?: { why: string; all: boolean; stems?: DeckId[] };
-  /** The most beats a minute a song should have, when the app picks it for him. */
+  /** The most beats a minute a song should have, when the app picks it for the player. */
   calm?: number;
   /** The parts of a slow and a fast song, when it needs two that no blend could join. */
   far?: [slow: string, fast: string];
@@ -62,7 +62,7 @@ export interface Drill {
   demo?(h: Hands, s: Stage): Script;
 }
 
-/** A number he should bring into a window, shown as a needle at 1 star. */
+/** A number the player should bring into a window, shown as a needle at 1 star. */
 export interface Gauge {
   label: string;
   unit: string;

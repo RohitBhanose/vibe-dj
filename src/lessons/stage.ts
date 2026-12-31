@@ -6,7 +6,7 @@ import { Scene, skillsAt, type Booth, type PutOptions } from './scene';
 import type { Drill, Gauge, Play } from './types';
 import type { Voice } from './voice';
 
-/** One drill from the first press to the result. It runs on the audio clock, for him, for the demo and for bots. */
+/** One drill from the first press to the result. It runs on the audio clock, for the player, for the demo and for bots. */
 export class Stage extends Scene {
   step = 0;
   count = 0;
@@ -21,14 +21,14 @@ export class Stage extends Scene {
   focus: DeckId | null = null;
   /** Beats from where a deck stands to the part the demo has to jump to. */
   jump = 32;
-  /** A practice song never runs out while he is still working, unless running out is the point. */
+  /** A practice song never runs out while the player is still working, unless running out is the point. */
   endless = true;
   /** The mixes made here are meant as mixes, so they move the skill bars. */
   mixes = true;
-  /** The hands are playing it for him. What they change is put back at the end. */
+  /** The hands are playing it for the player. What the hands change is put back at the end. */
   showing = false;
   private handlers: Play = {};
-  /** A song of his was listened to and had no part for this drill. */
+  /** A song of the player's was listened to and had no part for this drill. */
   private turnedDown = false;
   private timers: { at: number; run: () => void }[] = [];
 
@@ -36,7 +36,7 @@ export class Stage extends Scene {
 
   constructor(booth: Booth, readonly drill: Drill, readonly stars: StarLevel, random?: () => number) {
     super(booth, random);
-    // Where he matches tempos by hand, the slider has to reach.
+    // Where the player matches tempos by hand, the slider has to reach.
     const limit = drill.level <= 2 ? OWN.apart : drill.level === 5 || drill.id === '12.2' ? OWN.byHand : OWN.mix;
     const { deckSongs, songsFrom } = booth.desk.settings;
     this.cast = new Cast(booth.library, this.random, { limit, alone: drill.level <= 2, far: drill.far, calm: drill.calm }, { decks: deckSongs, from: songsFrom });
@@ -130,20 +130,20 @@ export class Stage extends Scene {
     return this.drill.practice?.all ? practiceId(slug) : this.cast.id(slug, deck, this.engine.decks[other(deck)].track?.id ?? null);
   }
 
-  /** Enough of his own songs have stems for the parts of this drill that need them. */
+  /** Enough of the player's own songs have stems for the parts of this drill that need them. */
   get hasStems(): boolean {
     const parts = this.drill.practice?.stems?.length;
     return parts !== undefined && withStems(this.library).length >= parts;
   }
 
   /**
-   * Put a song of his with stems on this deck, one in whose voice `find` finds what the drill needs, and say what it found.
-   * Null when none of his will do. A song has to be on a deck before its voice is known, so only a few are tried.
+   * Put a song of the player's with stems on this deck, one in whose voice `find` finds what the drill needs, and say what it found.
+   * Null when none of theirs will do. A song has to be on a deck before its voice is known, so only a few are tried.
    */
   async putOwn<T>(deck: DeckId, slug: string, find: (voice: Voice) => T | null): Promise<T | null> {
     let tries = 0;
     for (const { id, title } of this.cast.stemmedFor(slug, deck, this.engine.decks[other(deck)].track?.id ?? null)) {
-      // What he put there himself is not swapped without a word.
+      // What the player put there is not swapped without a word.
       const no = (): void => {
         this.turnedDown = true;
         if (id === this.desk.settings.deckSongs[deck]) this.say(`${title} has no part this drill can use, so another song plays.`);
@@ -167,14 +167,14 @@ export class Stage extends Scene {
     return null;
   }
 
-  /** Say why practice songs play although his have stems. */
+  /** Say why practice songs play although the player's have stems. */
   noPart(): void {
     if (this.turnedDown) this.say('Your songs with stems hold no part this drill can use, so it takes practice songs. Make stems of more songs on the Full desk.');
     else if (this.library.preferOwn && this.hasStems) this.say('No two of your songs with stems are close enough in tempo, so it takes practice songs.');
   }
 
   /**
-   * A deck whose voice matters: his song with stems, standing on the beat that `find` gives, or else the practice song on
+   * A deck whose voice matters: the player's song with stems, standing on the beat that `find` gives, or else the practice song on
    * the beat where its voice is known to be. Returns the beat.
    */
   async putVoice(deck: DeckId, slug: string, find: (voice: Voice) => number | null, beat: number): Promise<number> {
@@ -190,7 +190,7 @@ export class Stage extends Scene {
     for (;;) {
       const id = options.known ? practiceId(slug) : this.songFor(slug, deck);
       try { await this.putTrack(deck, id, { ...options, gain: this.cast.gain(slug, id, options.gain) }); return; } catch (error) {
-        // One of his files may have moved. Another song takes its place.
+        // One of the player's files may have moved. Another song takes its place.
         if (this.over || !this.cast.drop(id)) throw error;
       }
     }

@@ -64,7 +64,7 @@ export function levelOpen(progress: Progress, settings: Open, level: number): bo
 export const gigOpen = (progress: Progress, settings: Open, stage: number): boolean =>
   settings.openAll || (stageOpen(progress, settings, stage) && stageOf(STAGES[stage - 1]!.levels[0]!).levels.every((l) => levelComplete(progress, l)));
 
-/** The controls he has in free play. */
+/** The controls the player has in free play. */
 export function deskLevel(progress: Progress, settings: Open): number {
   if (settings.openAll) return FULL_LEVEL;
   return LEVELS.reduce((top, l) => (levelOpen(progress, settings, l.n) ? l.n : top), 1);
@@ -106,7 +106,7 @@ export function recordGig(progress: Progress, id: string, passed: boolean, score
 export const dayOf = (time: number): string => { const d = new Date(time); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const WEEK_GOAL = 4;
 
-/** A day counts for the week once he has passed a drill, played a gig or finished a session. */
+/** A day counts for the week once the player has passed a drill, played a gig or finished a session. */
 export function practised(progress: Progress, at: number): Progress {
   const day = dayOf(at);
   return progress.sessions.includes(day) ? progress : { ...progress, sessions: [...progress.sessions, day] };
@@ -124,7 +124,7 @@ export type SessionStep = { kind: 'drill'; id: string; stars: StarLevel; role: '
 /** About 25 minutes: two warm-ups on what is weakest, the next new thing, free play, and a look back. */
 export function planSession(progress: Progress): SessionStep[] {
   const played = DRILLS.filter((d) => starsOf(progress, d.id) > 0);
-  // Weak skills first, unmeasured ones in the middle. Among equals, whatever he has not touched for longest.
+  // Weak skills first, unmeasured ones in the middle. Among equals, whatever the player has not touched for longest.
   const rank = (d: Drill): number => Math.min(...d.skills.map((k) => progress.skills[k] ?? 60));
   const next = nextUp(progress);
   const warm = played.filter((d) => next.kind !== 'drill' || d.id !== next.drill.id)

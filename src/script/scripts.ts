@@ -34,7 +34,7 @@ export class Scripts {
     }
   }
 
-  /** The first control in a command that he does not have yet. */
+  /** The first control in a command that the player does not have yet. */
   locked(script: Script): Gear | null {
     for (const call of callsOf(script)) {
       const gear = verbOf(call).gear;
@@ -45,7 +45,7 @@ export class Scripts {
 
   /**
    * Run a command on press. Releasing the returned handle lets go of everything that is held.
-   * With `polite`, controls that are not on his desk yet stay untouched.
+   * With `polite`, controls that are not on the player's desk yet stay untouched.
    */
   run(source: string, options: { deck?: DeckId; polite?: boolean } = {}): Held {
     const nothing: Held = { release: () => undefined };

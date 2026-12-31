@@ -16,7 +16,7 @@ export const GEAR = {
 export type Gear = keyof typeof GEAR;
 export const FULL_LEVEL = 12;
 
-/** What he reads when he reaches for something that he does not have yet. */
+/** What the player reads when they reach for something that they do not have yet. */
 export const GEAR_NAMES: Record<Gear, string> = {
   load: 'Load', play: 'Play', cue: 'Cue', volume: 'The channel fader', crossfader: 'The crossfader', tracks: 'The track list', overview: 'The overview',
   waves: 'The waveforms', counter: 'The beat counter', hotcue: 'The first hot cue', beat: 'A repair for the beat of your own songs', sync: 'Sync', bpm: 'BPM', key: 'The key',

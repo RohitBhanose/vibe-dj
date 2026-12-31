@@ -6,7 +6,7 @@ import type { Booth } from './scene';
 
 export type FaultName = 'tempo' | 'bass' | 'filter' | 'eject' | 'loop' | 'echo' | 'preview' | 'wrong song';
 
-/** A fault that has struck, and how to tell that he has dealt with it. */
+/** A fault that has struck, and how to tell that the player has dealt with it. */
 export interface Fault {
   name: FaultName;
   deck: DeckId;
@@ -20,7 +20,7 @@ export interface Fault {
   at: number;
   until: number;
   fixed(): boolean;
-  /** Put it right when he did not. */
+  /** Put it right when the player did not. */
   repair(): void;
   /** For faults that take a moment to unfold. */
   unfold?(seconds: number): void;

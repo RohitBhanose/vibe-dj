@@ -29,7 +29,7 @@ function Careful({ label, question, yes, onYes }: { label: string; question: str
   return <><span className="ask">{question}</span><button type="button" className="soft" autoFocus onClick={() => { setAsking(false); onYes(); }}>{yes}</button><button type="button" className="plain" onClick={() => setAsking(false)}>Leave it</button></>;
 }
 
-/** The devices Windows has right now. The list follows when he plugs something in. */
+/** The devices Windows has right now. The list follows when the player plugs something in. */
 function useDevices(): Device[] {
   const [devices, setDevices] = useState<Device[]>([]);
   useEffect(() => {
@@ -57,7 +57,7 @@ function Sound(): ReactNode {
   const used = devices.filter((d) => d.id === settings.mainDevice || (settings.output === 'two' && d.id === settings.previewDevice));
   const wireless = used.find((d) => d.bluetooth) ?? (settings.mainDevice === '' && measured !== undefined && measured > 150 ? { name: 'This sound device' } : undefined);
   const choose = (output: OutputMode): void => {
-    // Two outputs need two devices. The first one that is not the room will do until he picks another.
+    // Two outputs need two devices. The first one that is not the room will do until the player picks another.
     const previewDevice = output === 'two' && !settings.previewDevice ? devices.find((d) => d.id !== settings.mainDevice)?.id ?? '' : settings.previewDevice;
     void app.saveSettings({ output, previewDevice });
   };

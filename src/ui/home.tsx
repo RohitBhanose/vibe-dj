@@ -40,7 +40,7 @@ function Place({ stage, onLevel }: { stage: StageInfo; onLevel: (level: LevelInf
   const fresh = open && stage.n > 1 && !settings.openAll && !progress.lit.includes(stage.n);
   useEffect(() => {
     if (!fresh) return undefined;
-    // The lights go on once, in front of him.
+    // The lights go on once, in front of the player.
     const on = setTimeout(() => setWaking(true), 500);
     const done = setTimeout(() => app.saveProgress({ ...app.progress, lit: [...app.progress.lit, stage.n] }), 2300);
     return () => { clearTimeout(on); clearTimeout(done); };

@@ -24,7 +24,7 @@ function useTitle(id: string): string {
   return key ? `${label} (${key})` : label;
 }
 
-/** Children appear only once their gear is on his desk. */
+/** Children appear only once their gear is on the player's desk. */
 export function On({ gear, children }: { gear: Gear; children: ReactNode }): ReactNode {
   return useDesk().can(gear) ? children : null;
 }

@@ -29,7 +29,7 @@ export function listen(app: App): () => void {
     if (app.onTap && plain && e.code === 'Space' && !inText) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) app.onTap(e.timeStamp); return; }
     if (e.code === 'Tab' && plain && moveThroughBrowser(e)) { e.preventDefault(); return; }
     const script = keyMap(desk.settings.keys).get(comboOf(e));
-    // The one plain letter with a job is N, and only once he scratches. In the search box it is just a letter.
+    // The one plain letter with a job is N, and only once the player scratches. In the search box it is just a letter.
     const letter = plain && !e.shiftKey && /^Key[A-Z]$/.test(e.code);
     if (script && !(inText && plain) && !(letter && e.code === 'KeyN' && script === 'crossfader_cut' && !desk.can('vinyl'))) {
       e.preventDefault();

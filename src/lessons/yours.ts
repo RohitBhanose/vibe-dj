@@ -9,18 +9,18 @@ import { at, DROP, joinIn, pads } from './pair';
 import type { Stage } from './stage';
 import type { Drill } from './types';
 
-/** Level 11, "Make it yours". Pads and keys that do what he thinks of. */
+/** Level 11, "Make it yours". Pads and keys that do what the player thinks of. */
 
 const EXAMPLE = "loop 4 & effect_active 'echo' on";
 
-/** Pads and keys as he left them, once the demo is over. */
+/** Pads and keys as the player left them, once the demo is over. */
 function putBack(s: Stage): void {
   if (!s.showing) return;
   const { customPads, keys } = s.desk.settings;
   s.atEnd(() => s.desk.change({ customPads, keys }));
 }
 
-/** A command of his own: a custom pad, or a key he chose himself. */
+/** A command of the player's own: a custom pad, or a key they chose. */
 export function isOwn(s: { desk: Stage['desk'] }, source: string, script: string): boolean {
   const { desk } = s;
   const [kind, name] = source.split(' ');
@@ -28,7 +28,7 @@ export function isOwn(s: { desk: Stage['desk'] }, source: string, script: string
   return kind === 'key' && Object.entries(desk.settings.keys).some(([combo, command]) => command === script && combo.split('+').pop() === name);
 }
 
-/** How many commands he has written or moved. */
+/** How many commands the player has written or moved. */
 export const ownCount = (s: { desk: Stage['desk'] }): number => {
   const { customPads, keys } = s.desk.settings;
   return new Set([...customPads.map((p) => p.script), ...Object.values(keys)].filter((x) => x && x !== 'nothing')).size;

@@ -20,7 +20,7 @@ export interface Host {
   microphone(on: boolean): void;
   /** Keep the settings for the next time. */
   save(settings: Settings): void;
-  /** Seconds between the audio clock and his ears. */
+  /** Seconds between the audio clock and the player's ears. */
   lag(): number;
 }
 const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, save: () => undefined, lag: () => 0 };
@@ -29,7 +29,7 @@ const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, sa
 export type Panel = 'beat' | 'grid' | 'pad' | 'keys' | 'midi';
 export interface Draft extends PadSetup { index: number; problem: string | null }
 
-/** A name for a pad he did not name himself. */
+/** A name for a pad the player did not name. */
 const shortName = (script: string): string => { const words = script.replace(/[%'"&]/g, ' ').replace(/_/g, ' ').split(/\s+/).filter(Boolean).slice(0, 3).join(' '); return words[0]!.toUpperCase() + words.slice(1); };
 
 export interface Source { load(track: Track): Promise<{ audio: TrackAudio }> }
@@ -37,7 +37,7 @@ export interface Source { load(track: Track): Promise<{ audio: TrackAudio }> }
 export interface LoadOptions {
   /** Load even when the room is listening to this deck. */
   force?: boolean;
-  /** A copy without his cues and loops, and without saving new ones. For drills. */
+  /** A copy without the player's cues and loops, and without saving new ones. For drills. */
   fresh?: boolean;
 }
 
@@ -66,7 +66,7 @@ export class Desk {
 
   panel: Panel | null = null;
   grid: GridEditor | null = null;
-  /** The custom pad he is writing. */
+  /** The custom pad the player is writing. */
   draft: Draft | null = null;
   /** The command that waits for its new key. */
   learning: string | null = null;
@@ -98,7 +98,7 @@ export class Desk {
   /** Say something short on the desk. */
   tell(text: string, tone: Tone = 'info'): void { this.notice = { text, tone, at: this.engine.now() }; this.changed(); }
 
-  // ---- which controls he has
+  // ---- which controls the player has
 
   can(gear: Gear): boolean { return GEAR[gear] <= this.level && !this.hidden.has(gear); }
 
@@ -139,7 +139,7 @@ export class Desk {
       this.ownMarks[deck] = '';
       this.stale[deck] = false;
       this.engine.load(deck, track, audio);
-      // Until he has a Gain knob, songs of every loudness come in equally strong.
+      // Until the player has a Gain knob, songs of every loudness come in equally strong.
       if (!this.can('gain') && !found.source.startsWith('practice:') && found.analysis) this.engine.setKnob(deck, 'gain', trimKnob(OWN.loudness - found.analysis.loudness));
       this.ownMarks[deck] = this.marks(deck);
       if (this.unsure(found) && this.can('beat')) this.tell(`The beat of ${found.title} was hard to hear. Press "Beat off?" on deck ${deck + 1} and tap along, so that Sync gets it right.`);
@@ -205,7 +205,7 @@ export class Desk {
     this.changed();
   }
 
-  // ---- cues and loops he sets are kept with the song
+  // ---- cues and loops the player sets are kept with the song
 
   private marks(deck: DeckId): string {
     const { cue, hotCues, savedLoops } = this.engine.decks[deck];
@@ -282,7 +282,7 @@ export class Desk {
     this.engine.seek(deck, this.engine.decks[deck].cue);
   }
 
-  /** He has listened to the beatgrid of this song and says it is right. */
+  /** The player has listened to the beatgrid of this song and says it is right. */
   checkGrid(deck: DeckId, on?: boolean): void {
     const { track } = this.engine.decks[deck];
     if (!track) return;
@@ -315,7 +315,7 @@ export class Desk {
   setPad(index: number, pad: PadSetup): void { this.change({ customPads: Array.from({ length: 8 }, (_, i) => (i === index ? pad : this.settings.customPads[i] ?? { label: '', script: '' })) }); }
   emptyPad(): void { if (this.draft) { this.setPad(this.draft.index, { label: '', script: '' }); this.closePanel(); } }
 
-  /** The next key he presses belongs to this command. Null stops waiting. */
+  /** The next key the player presses belongs to this command. Null stops waiting. */
   learn(script: string | null): void { this.learning = script; this.changed(); }
   /** Takes a key press while a command waits for one. True when the press was used up here. */
   takeKey(e: KeyLike): boolean {
@@ -375,7 +375,7 @@ export class Desk {
   }
 
   browse(change: Partial<Browser>): void {
-    // A list opens in the order he gave it. Everything else is sorted by a column.
+    // A list opens in the order the player gave it. Everything else is sorted by a column.
     if (change.list !== undefined && change.list !== this.browser.list && !change.sort) {
       const ordered = this.library.lists.find((l) => l.id === change.list)?.kind === 'list';
       if (ordered || this.browser.sort === 'order') Object.assign(this.browser, { sort: ordered ? 'order' : 'title', down: false });

@@ -6,7 +6,7 @@ import { useApp, type HelpPage } from './app';
 const PAGES: [HelpPage, string][] = [['words', 'Words'], ['desk', 'With the mouse'], ['keys', 'Keys'], ['commands', 'Commands'], ['moving', 'Where to go from here']];
 
 type Entry = [term: string, meaning: string, own?: string];
-/** The DJ word first, because that is what he will meet everywhere else. His own word stands beside it. */
+/** The DJ word first, because that is what the player will meet everywhere else. Their own word stands beside it. */
 const WORDS: { title: string; words: Entry[] }[] = [
   { title: 'Time', words: [
     ['Beat', 'One count. What your foot does.', 'matra'],

@@ -18,7 +18,7 @@ export function setOf({ timeline }: Pick<Recording, 'timeline'>): { title: strin
   return [...seen].map(([title, at]) => ({ title, at }));
 }
 
-/** The last page of the path: the night he just played, everything that led to it, and where to go from here. */
+/** The last page of the path: the night the player just played, everything that led to it, and where to go from here. */
 export function Graduation({ gig }: { gig?: GigEnd }): ReactNode {
   const app = useApp();
   const { progress } = app;

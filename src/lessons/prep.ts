@@ -107,7 +107,7 @@ const fixGrid: Drill = {
   },
 };
 
-/** What 10.2 asks him to find: always one certain thing, never a matter of liking. */
+/** What 10.2 asks the player to find: always one certain thing, never a matter of liking. */
 type Kind = 'title' | 'artist' | 'lowest' | 'highest' | 'range';
 interface Wanted {
   kind: Kind;
@@ -152,7 +152,7 @@ function wishFor(target: Track, kind: Kind, songs: Track[]): Wanted {
   };
 }
 
-/** The next request. It falls back to a title when his songs cannot answer this kind: no artist written down, or all at one tempo. */
+/** The next request. It falls back to a title when the player's songs cannot answer this kind: no artist written down, or all at one tempo. */
 function ask(s: Stage, kind: Kind, not: string | null): Wanted {
   const songs = loadable(s);
   const onDecks = s.engine.decks.map((d) => d.track?.id);
@@ -229,7 +229,7 @@ const findFast: Drill = {
   },
 };
 
-/** A rule that fits a few of the songs in the list, whatever he collects. */
+/** A rule that fits a few of the songs in the list, whatever the player collects. */
 const aRule = (songs: Track[], around: number): string => {
   const bpms = songs.flatMap((t) => t.analysis?.grid.bpm ?? []).sort((a, b) => a - b);
   const middle = Math.round(bpms[Math.floor(bpms.length / 2)] ?? 120);
@@ -254,7 +254,7 @@ const crate: Drill = {
     desk.browse({ list: null, search: '', sort: 'title', down: false, selected: null });
     const before = new Set(library.lists.map((l) => l.id));
     if (s.showing) {
-      // The demo leaves his collection as it was.
+      // The demo leaves the player's collection as it was.
       const lists = [...library.lists];
       const energies = [...library.tracks.values()].map((t) => [t.id, t.energy] as const);
       s.atEnd(() => { void library.saveLists(lists); for (const [id, energy] of energies) if (library.get(id)?.energy !== energy) library.update(id, { energy }); desk.browse({ list: null }); });
@@ -308,7 +308,7 @@ const crate: Drill = {
   },
 };
 
-/** His own songs that are ready for a night: he has checked the grid and set two cues or more. */
+/** The player's own songs that are ready for a night: the grid is checked and two cues or more are set. */
 export const prepped = (t: Track): boolean => t.gridChecked && t.hotCues.filter(Boolean).length >= 2;
 
 const prepOwn: Drill = {

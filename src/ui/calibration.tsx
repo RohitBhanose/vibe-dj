@@ -7,7 +7,7 @@ const BEAT = 0.6;
 
 type Run = { clicks: number[]; taps: number[] };
 
-/** Measures how long the sound takes to reach his ear and his finger, so that tap drills are fair on every device. */
+/** Measures how long the sound takes to reach the player's ear and finger, so that tap drills are fair on every device. */
 export function Calibration({ onDone }: { onDone: () => void }): ReactNode {
   const app = useApp();
   const [run, setRun] = useState<Run | null>(null);

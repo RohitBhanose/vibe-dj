@@ -42,7 +42,7 @@ export const PROBLEMS: Record<string, Say[]> = {
     ({ n }) => `The new song was ${n} too slow, so the kicks drifted apart. Match the tempo first and the nudges get easy.`,
     ({ n }) => `At ${n} slower, the new song kept slipping back. When you nudge the same way twice, it is the tempo that is wrong.`,
   ],
-  /** Before he has a tempo slider and nudge buttons, Sync is the way. */
+  /** Before the player has a tempo slider and nudge buttons, Sync is the way. */
   'beatmatch by sync': [
     ({ n }) => `The kicks were ${n} apart, so every beat hit twice. Switch Sync on before you press Play, and they fall together.`,
     ({ n }) => `The two beats missed each other by ${n}. Sync lines them up when it is on before the new song starts.`,
@@ -190,7 +190,7 @@ export class Coach {
     const m = t.measures;
     if (t.technique === 'bass swap' && m.swapBeats !== null) return this.say('praise', 'bass swap', { n: beatsText(Math.max(0.5, m.swapBeats)).replace('half a beat', 'less than half a beat') });
     if (t.technique !== 'blend') return this.say('praise', 'technique', { name: TECHNIQUE_NAMES[t.technique], n: m.overlapBeats < 1 ? 'less than a beat' : beatsText(m.overlapBeats) });
-    // With Sync on, the beatmatching was not his. Praise what was.
+    // With Sync on, the beatmatching was not the player's. Praise what was.
     const options: [Skill, string][] = [];
     if (t.scores.beatmatch !== null && !t.sync) options.push(['beatmatch', ms(m.offsetMs!)]);
     if (t.scores.phrasing !== null) options.push(['phrasing', Math.abs(m.phraseBeats!) < 0.06 ? 'less than a tenth of a beat' : `${Math.abs(m.phraseBeats!).toFixed(1)} of a beat`]);

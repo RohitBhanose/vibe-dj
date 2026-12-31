@@ -149,15 +149,15 @@ export const OWN = {
   beats: 256,
   slowest: 60,
   fastest: 180,
-  /** How far two tempos may lie apart: when his hand has to match them, in a mix, and when they only follow each other. */
+  /** How far two tempos may lie apart: when the player's hand has to match them, in a mix, and when they only follow each other. */
   byHand: 0.04, mix: 0.06, apart: 0.12,
   /** A song with this many others near its tempo can lead a drill. */
   company: 3,
-  /** RMS of a practice song. While the desk has no Gain yet, his songs are brought to it. */
+  /** RMS of a practice song. While the desk has no Gain yet, the player's songs are brought to it. */
   loudness: -14,
   /** Its highest peak. */
   peak: 0.62,
-  /** The most, in dB, that a drill turns everything down so that a quiet song of his can be brought up to the others. */
+  /** The most, in dB, that a drill turns everything down so that a quiet song of the player's can be brought up to the others. */
   headroom: 8,
   /** How many songs the card of a drill takes apart at once. Not every song has a voice, and two of them have to suit each other. */
   split: 4,

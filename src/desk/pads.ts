@@ -44,7 +44,7 @@ const STEM_FX_PADS: Pad[] = [
   { label: 'Melody + flanger', script: "only_stem 'melody' while_pressed & effect_active 'flanger' on while_pressed" },
 ];
 
-/** What the eight pads do on a page. Everything is a command he could have written himself. */
+/** What the eight pads do on a page. Everything is a command the player could have written themselves. */
 export function padsOf(desk: Desk, page: PadPage): Pad[] {
   const eight = (make: (n: number) => Pad): Pad[] => Array.from({ length: 8 }, (_, i) => make(i));
   switch (page) {
@@ -84,5 +84,5 @@ export function padViews(desk: Desk, deck: DeckId): PadView[] {
   });
 }
 
-/** The pages he can flip through at his level. */
+/** The pages the player can flip through at their level. */
 export const openPages = (desk: Desk): typeof PAD_PAGES => PAD_PAGES.filter((p) => desk.can(p.gear));

@@ -9,7 +9,7 @@ import { offsetGauge } from './mixes';
 import { at, DROP, either, misplace, pitchAt, together } from './pair';
 import type { Drill } from './types';
 
-/** Level 5, "Ears only". Sync is put away, so his ears do what it did. */
+/** Level 5, "Ears only". Sync is put away, so the player's ears do what it did. */
 
 const NO_SYNC = ['sync'] as const;
 
@@ -172,7 +172,7 @@ const nudgeHome: Drill = {
         }
         since = null;
         s.at(0);
-        // Far beyond where it started, on the same side: he is pushing away from the beat.
+        // Far beyond where it started, on the same side: the player is pushing away from the beat.
         if (Math.sign(x) === Math.sign(off) && Math.abs(x) > Math.abs(off) + 45) { s.miss('wrong way', `Deck 2 was ${off > 0 ? 'ahead' : 'behind'}, and that push took it further away. Turn the wheel ${off > 0 ? 'back' : 'forward'} when it is ${off > 0 ? 'ahead' : 'behind'}.`); later(); } else if (now - begun > time) { s.miss('time', `Out of time, still ${Math.round(Math.abs(x))} ms ${x > 0 ? 'ahead' : 'behind'}. Small pushes, then listen for two beats.`); later(); }
       },
     };
@@ -316,7 +316,7 @@ const holdIt: Drill = {
 /** How much faster deck 2 runs than deck 1, as a share. Half and double the tempo keep the same beat. */
 const ahead = (engine: Engine): number => 1 / matchRate(engine.bpm(1)!, engine.bpm(0)!) - 1;
 
-/** The tempo of the other deck, set with the slider as he would. */
+/** The tempo of the other deck, set with the slider as the player would. */
 export function* setTempo(h: Hands, deck: DeckId, seconds = 0.8): Script {
   const rate = matchRate(h.engine.grid(deck)!.bpm, h.engine.bpm(other(deck))!);
   yield* h.move(at(deck, 'pitch'), pitchAt(h, deck, (rate - 1) * 100), seconds);

@@ -14,7 +14,7 @@ export class GridEditor {
   constructor(protected readonly desk: Desk, readonly deck: DeckId) {}
 
   get grid(): Grid | null { return this.desk.engine.grid(this.deck); }
-  /** Where the needle is. While the song plays, he answers to what he heard, and that left the desk a moment ago. */
+  /** Where the needle is. While the song plays, the player answers to what they heard, and that left the desk a moment ago. */
   protected here(): number {
     const { engine } = this.desk;
     return engine.position(this.deck) - (engine.decks[this.deck].playing ? this.desk.host.lag() * engine.rate(this.deck) : 0);
@@ -40,7 +40,7 @@ export class GridEditor {
 
   clearAnchors(): void { if (this.grid) this.set({ ...this.grid, anchors: this.grid.anchors.slice(0, 1) }); }
 
-  /** Tap along while the song plays. From the fourth tap on, the grid follows him. */
+  /** Tap along while the song plays. From the fourth tap on, the grid follows the player. */
   tap(): number {
     const time = this.here();
     const last = this.taps[this.taps.length - 1];
@@ -68,7 +68,7 @@ export class GridEditor {
     this.set({ ...this.grid, bpm, anchors: [{ beat: 0, time: first }] });
   }
 
-  /** Clicks over the song in the preview ear, so he can hear whether the grid is right. */
+  /** Clicks over the song in the preview ear, so the player can hear whether the grid is right. */
   tick(): void {
     const { engine } = this.desk;
     const { grid } = this;
@@ -88,14 +88,14 @@ export class GridEditor {
 export type FixState = 'ready' | 'tapping' | 'looking' | 'found' | 'by taps';
 
 /**
- * "Beat off?": the short way for a song whose lamps, waveform or Sync do not match what he hears. The song plays alone with
- * a click on every beat. He taps along, and the app looks for the exact beat of the whole song near his taps.
+ * "Beat off?": the short way for a song whose lamps, waveform or Sync do not match what the player hears. The song plays alone with
+ * a click on every beat. They tap along, and the app looks for the exact beat of the whole song near their taps.
  */
 export class BeatFix extends GridEditor {
   state: FixState = 'ready';
   private readonly before: { grid: Grid; checked: boolean } | null;
   private readonly mix: { crossfader: number; volume: number; position: number; playing: boolean };
-  /** He changed something, so a drill that runs has to begin again. */
+  /** The player changed something, so a drill that runs has to begin again. */
   changed = false;
   private closed = false;
 
@@ -145,7 +145,7 @@ export class BeatFix extends GridEditor {
     this.desk.changed();
   }
 
-  /** The beat he hears right now is the first of the bar. The beats themselves stay where they are. */
+  /** The beat the player hears right now is the first of the bar. The beats themselves stay where they are. */
   one(): void { if (this.grid) this.set(countFrom(this.grid, this.here())); }
   /** The click falls between the beats. */
   halfBeat(): void { if (this.grid) this.set(shiftGrid(this.grid, 30 / this.grid.bpm)); }

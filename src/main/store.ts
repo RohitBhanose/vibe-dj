@@ -84,7 +84,7 @@ export class Store {
     renameSync(next, to);
   }
 
-  /** Replace everything with a backup he picked. Returns false, and changes nothing, when the file is not a good one. */
+  /** Replace everything with a backup the player picked. Returns false, and changes nothing, when the file is not a good one. */
   restore(from: string): boolean {
     const trial = join(this.folder, 'backup', 'trial.db');
     removeWithLogs(trial);

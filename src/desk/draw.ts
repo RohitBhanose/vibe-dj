@@ -139,7 +139,7 @@ export class RhythmPainter {
   }
 }
 
-/** The whole song in one strip: where he is, what comes, and his marks. */
+/** The whole song in one strip: where the player is, what comes, and their marks. */
 export class OverviewPainter {
   private cache: OffscreenCanvas | null = null;
   private key: unknown[] = [];
@@ -213,7 +213,7 @@ export class JogPainter {
     ctx.lineTo(size * 0.375, 0);
     ctx.stroke();
     ctx.restore();
-    // The ring around the rim is the part he may lean on. It lights up while he does.
+    // The ring around the rim is the part the player may lean on. It lights up while they do.
     if (state.bend !== 0 || state.mode === 'scratch') {
       ctx.strokeStyle = color;
       ctx.lineWidth = size * 0.03;

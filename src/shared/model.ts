@@ -1,7 +1,7 @@
 import { EMPTY_PLAN, type Plan } from '@/desk/plan';
 import type { CrossfaderCurve, OutputMode, Skill, Stars, StemName, StemQuality, Technique, Track, Waveform } from './types';
 
-/** A list he fills by hand, or a filter folder that fills itself from a rule. */
+/** A list the player fills by hand, or a filter folder that fills itself from a rule. */
 export interface TrackList { id: string; name: string; kind: 'list' | 'filter'; trackIds: string[]; rule: string }
 
 export interface PadSetup { label: string; script: string }
@@ -26,11 +26,11 @@ export interface Settings {
   /** Median tap offset in ms per output device. */
   latency: Record<string, number>;
   samples: (string | null)[];
-  /** The songs of his next night, in order. */
+  /** The songs of the player's next night, in order. */
   plan: Plan;
-  /** Drills and lists use his own songs as soon as there are enough of them. */
+  /** Drills and lists use the player's own songs as soon as there are enough of them. */
   ownSongs: boolean;
-  /** What he put on the decks for the drills, and the list they take their songs from. */
+  /** What the player put on the decks for the drills, and the list the drills take songs from. */
   deckSongs: DeckSongs;
   songsFrom: string | null;
 }
@@ -50,7 +50,7 @@ export interface Progress {
   skills: Record<Skill, number | null>;
   /** Days with a finished session, as 2026-01-31. */
   sessions: string[];
-  /** Venues whose lights have already been switched on in front of him. */
+  /** Venues whose lights have already been switched on in front of the player. */
   lit: number[];
   graduated: boolean;
 }
@@ -89,7 +89,7 @@ export interface BootData {
   settings: Settings;
   progress: Progress;
   recordings: Recording[];
-  /** A sentence for him when the database was damaged and had to be restored. */
+  /** A sentence for the player when the database was damaged and had to be restored. */
   recovered: string | null;
   version: string;
   testing: boolean;
@@ -109,7 +109,7 @@ export interface VibeApi {
   pickFolder(): Promise<string[]>;
   /** The songs in the Music folder of Windows. */
   musicFolder(): Promise<string[]>;
-  /** The songs inside folders he dropped. Files stay as they are. */
+  /** The songs inside folders the player dropped. Files stay as they are. */
   unfold(paths: string[]): Promise<string[]>;
   /** Which of these files are not there any more. */
   gone(paths: string[]): Promise<string[]>;
@@ -124,14 +124,14 @@ export interface VibeApi {
   exportRecording(id: string, format: 'wav' | 'mp3'): Promise<string | null>;
   pickSample(): Promise<string | null>;
   stemStatus(): Promise<StemStatus>;
-  /** Separate decoded 16-bit stereo audio. Resolves when the parts are on disk, rejects with a sentence for him. */
+  /** Separate decoded 16-bit stereo audio. Resolves when the parts are on disk, rejects with a sentence for the player. */
   separate(id: string, pcm: Uint8Array): Promise<void>;
   cancelSeparation(): Promise<void>;
   pauseSeparation(paused: boolean): Promise<void>;
   storeRoughStems(id: string, stems: Record<StemName, Uint8Array>): Promise<void>;
   clearStems(): Promise<void>;
   saveBackup(): Promise<string | null>;
-  /** Null when he picked nothing, false when the file is not a backup. */
+  /** Null when the player picked nothing, false when the file is not a backup. */
   restoreBackup(): Promise<boolean | null>;
   resetProgress(): Promise<void>;
   showDataFolder(): Promise<void>;

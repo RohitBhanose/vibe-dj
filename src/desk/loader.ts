@@ -93,7 +93,7 @@ export class Loader {
     return this.decoder.decodeAudioData(await response.arrayBuffer());
   }
 
-  /** The song itself, as two channels. Throws with a sentence for him. */
+  /** The song itself, as two channels. Throws with a sentence for the player. */
   async song(track: Track): Promise<{ left: Float32Array; right: Float32Array }> {
     let buffer: AudioBuffer;
     try {

@@ -94,7 +94,7 @@ export class Engine {
   output: OutputMode = 'split';
   quantize = true;
   crossfaderCut = false;
-  /** The deck that goes silent while the crossfader is cut: the one under his hand. */
+  /** The deck that goes silent while the crossfader is cut: the one under the player's hand. */
   private cutDeck: DeckId = 0;
   sandbox: { house: DeckId } | null = null;
   clips = 0;
@@ -195,7 +195,7 @@ export class Engine {
 
   grid(deck: DeckId): Grid | null { return this.decks[deck].track?.analysis?.grid ?? null; }
 
-  /** Tempo he hears from a deck, without nudges. */
+  /** Tempo the player hears from a deck, without nudges. */
   bpm(deck: DeckId, time = this.now()): number | null {
     const grid = this.grid(deck);
     return grid ? bpmAt(grid, this.position(deck, time)) * this.rate(deck) : null;
@@ -685,7 +685,7 @@ export class Engine {
 
   backspin(id: DeckId): void {
     if (!this.decks[id].playing) return;
-    // It lasts until the next bar begins when he throws it on beat 3, also in a slow song.
+    // It lasts until the next bar begins when the player throws it on beat 3, also in a slow song.
     const seconds = clamp(120 / (this.bpm(id) ?? 120), AUDIO.backspinSeconds, AUDIO.backspinLongest);
     this.send(id, { type: 'spin', seconds });
     this.decks[id].loop = null;

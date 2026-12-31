@@ -9,7 +9,7 @@ import { PART_NAMES, PARTS } from './plan';
 import { PAD_PAGES } from './pads';
 
 /**
- * One entry for everything he can touch on the desk. The screen, MIDI hardware, ghost hands and bots
+ * One entry for everything the player can touch on the desk. The screen, MIDI hardware, ghost hands and bots
  * all move these, so a control that works for one works for all.
  */
 export interface Control {
@@ -113,7 +113,7 @@ export class Controls {
     shared('master', 'master', 'Master', () => engine.master, (v) => engine.setMaster(v), 0.5);
     shared('preview', 'preview', 'Preview', () => engine.previewLevel, (v) => engine.setPreviewLevel(v), 0.8);
     press('curve', 'curve', 'Crossfader curve', () => desk.setCurve(engine.curve === 'smooth' ? 'scratch' : 'smooth'), () => engine.curve === 'scratch');
-    // Two outputs only makes sense once he has chosen a second device in the settings.
+    // Two outputs only makes sense once the player has chosen a second device in the settings.
     press('output', 'output', 'Output', () => desk.setOutput(engine.output === 'split' ? 'speakers' : engine.output === 'speakers' && desk.settings.previewDevice ? 'two' : 'split'), () => engine.output !== 'speakers');
     press('quantize', 'quantize', 'Quantize', () => engine.setQuantize(!engine.quantize), () => engine.quantize);
     press('record', 'record', 'Record', () => desk.toggleRecording(), () => desk.recording);
@@ -165,13 +165,13 @@ export class Controls {
     return control;
   }
 
-  /** Everything he can reach for the first time at a level, for the glow around new gear. */
+  /** Everything the player can reach for the first time at a level, for the glow around new gear. */
   joining(level: number): string[] {
     const more = [...level === GEAR.waves ? ['waves', '1.counter', '2.counter'] : [], ...PAD_PAGES.filter((p) => GEAR[p.gear] === level).flatMap((p) => DECKS.map((d) => `${d + 1}.page-${p.id}`)), ...level === GEAR.lists ? ['list-add', 'filter-add', 'energy'] : []];
     return [...[...this.map.values()].filter((c) => GEAR[c.gear] === level).map((c) => c.id), ...more];
   }
 
-  /** On his desk right now, at his level and in this drill. */
+  /** On the desk right now, at the player's level and in this drill. */
   visible(id: string): boolean {
     const control = this.map.get(id);
     return control !== undefined && this.desk.can(control.gear);
