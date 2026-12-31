@@ -19,7 +19,7 @@ export const FULL_LEVEL = 12;
 /** What he reads when he reaches for something that he does not have yet. */
 export const GEAR_NAMES: Record<Gear, string> = {
   load: 'Load', play: 'Play', cue: 'Cue', volume: 'The channel fader', crossfader: 'The crossfader', tracks: 'The track list', overview: 'The overview',
-  waves: 'The waveforms', counter: 'The beat counter', hotcue: 'The first hot cue', beat: 'The beat repair', sync: 'Sync', bpm: 'BPM', key: 'The key',
+  waves: 'The waveforms', counter: 'The beat counter', hotcue: 'The first hot cue', beat: 'A repair for the beat of your own songs', sync: 'Sync', bpm: 'BPM', key: 'The key',
   gain: 'Gain', high: 'The high knob', mid: 'The mid knob', low: 'The low knob', filter: 'The filter', meters: 'The level meters', master: 'The master volume',
   pfl: 'PFL', output: 'The output switch', preview: 'The preview volume', pitch: 'The tempo slider', range: 'The tempo range', nudge: 'Nudge', jog: 'The jog wheel', keylock: 'Key lock',
   loop: 'Loops', hotcues: 'The full set of hot cues', beatjump: 'Beatjump', looproll: 'Loop roll', savedloops: 'Saved loops', quantize: 'Quantize', stop: 'Stop',

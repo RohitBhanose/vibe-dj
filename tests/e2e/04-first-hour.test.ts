@@ -67,7 +67,7 @@ test('E1 first launch to the end of level 1, with mouse and keyboard only', asyn
   await startPoint(p, 2); await p.won();
   await p.button('Next: The handover'); await p.button('Start');
   await handover(p, true); await p.won();
-  await expect(page.locator('.opened')).toHaveText('Level 2 is open. New on your desk: the waveforms, the beat counter and the first hot cue.');
+  await expect(page.locator('.opened')).toHaveText('Level 2 is open. New on your desk: the waveforms, the beat counter, the first hot cue and a repair for the beat of your own songs.');
   await expect(page.getByRole('button', { name: 'Next: Find the one' })).toBeVisible();
 
   // The new things glow once, until he has tried a drill of this level.

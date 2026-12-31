@@ -1,6 +1,6 @@
 appId: local.vibedj.app
 productName: VIBE DJ
-copyright: Made for one player
+copyright: Copyright (c) 2026 Rohit Bhanose
 directories:
   output: release
   buildResources: build
@@ -16,6 +16,16 @@ files:
   - '!node_modules/better-sqlite3/{deps,src,binding.gyp}'
   - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
   - '!node_modules/koffi/{doc,vendor,lib}'
+extraFiles:
+  - { from: LICENSE, to: licences/VIBE DJ.txt }
+  - { from: build/licences, to: licences }
+  - { from: THIRD_PARTY.md, to: licences/THIRD_PARTY.md }
+  - { from: node_modules/react/LICENSE, to: licences/react.txt }
+  - { from: node_modules/better-sqlite3/LICENSE, to: licences/better-sqlite3.txt }
+  - { from: node_modules/koffi/LICENSE.txt, to: licences/koffi.txt }
+  - { from: node_modules/music-metadata/LICENSE.txt, to: licences/music-metadata.txt }
+  - { from: node_modules/@breezystack/lamejs/LICENSE, to: licences/lamejs.txt }
+  - { from: node_modules/@fontsource-variable/archivo/LICENSE, to: licences/archivo.txt }
 electronLanguages: [en-US, en-GB]
 win:
   icon: build/icon.ico
