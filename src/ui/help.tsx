@@ -14,7 +14,7 @@ const WORDS: { title: string; words: Entry[] }[] = [
     ['Bar', 'Four beats in most songs. Dadra songs count six, rupak songs seven.', 'one round of the theka'],
     ['Phrase', 'Eight bars. Voices, drums and drops change where a phrase begins, so that is where you change songs.', 'the cycle coming home'],
     ['BPM', 'Beats per minute, the tempo as a number.', 'laya'],
-    ['Beatgrid', 'The lines the app draws on every beat. Sync, loops and Quantize trust it, so it has to be right.'],
+    ['Beatgrid', 'The lines the app draws on every beat. Sync, loops and Quantize trust it. When two synced songs do not sound together, press Beat off? on the deck and tap along.'],
     ['Drift', 'The tempo moves because people played it. Common in older songs. Sync can slip there, so listen and nudge.'],
   ] },
   { title: 'The song', words: [
@@ -74,7 +74,7 @@ const MOUSE: { title: string; rows: Entry[] }[] = [
   { title: 'Your own songs', rows: [
     ['Add songs', 'On the map. At the start it also says Use my own songs. MP3, WAV, FLAC, M4A, AAC and OGG work. Your files stay where they are. Downloads from streaming apps are locked.'],
     ['Add a folder', 'You also get a list with the name of the folder.'],
-    ['In the drills', 'The drills play your songs. With 4 or more, the practice songs stay out. A drill needs a steady beat and about three minutes of music, or two when the song is fast. A song that does not fit is listed with the reason.'],
+    ['In the drills', 'The drills play your songs. With 2 or more, the practice songs stay out. A drill needs a steady beat and about three minutes of music, or two when the song is fast. A song that does not fit is listed with the reason.'],
     ['Choose what a drill plays', 'Before you press Start, load any song from the list with its 1 or 2 button, or pick one of your lists under Songs from on the drill card.'],
     ['Learn with', 'In Settings, under Songs and stems. It switches between your songs and the practice songs.'],
   ] },

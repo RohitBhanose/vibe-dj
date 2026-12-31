@@ -1,34 +1,10 @@
-import { cpSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { DRILLS } from '@/lessons/curriculum';
 import { launch, ROOT, shot, type Running } from './harness';
 import { Player } from './player';
-
-const RATE = 22050;
-/** A plain song as a WAV file: kick on every beat, snare on 2 and 4, an open hat between them, and a new chord every bar. */
-function song(path: string, bpm: number, strength: number, beats = 300): void {
-  const total = Math.round((beats * 60 * RATE) / bpm + 0.2 * RATE);
-  const pcm = Buffer.alloc(44 + total * 2);
-  pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + total * 2, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
-  pcm.writeUInt32LE(RATE, 24); pcm.writeUInt32LE(RATE * 2, 28); pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36); pcm.writeUInt32LE(total * 2, 40);
-  const roots = [55, 43.65, 65.41, 49];
-  let noise = 1;
-  for (let i = 0; i < total; i++) {
-    const beat = ((i / RATE - 0.1) * bpm) / 60;
-    const n = Math.floor(beat), t = ((beat - n) * 60) / bpm;
-    noise = (noise * 16807) % 2147483647;
-    const hiss = noise / 1073741824 - 1;
-    const root = roots[Math.floor(Math.max(0, n) / 4) % 4]!;
-    const half = Math.max(0, t - 30 / bpm);
-    let x = n < 0 ? 0 : 0.6 * Math.exp(-t * 14) * Math.sin(2 * Math.PI * (50 * t + 6 * (1 - Math.exp(-t * 30))));
-    if (n >= 0 && n % 2 === 1) x += 0.3 * hiss * Math.exp(-t * 22);
-    if (half > 0) x += 0.12 * hiss * Math.exp(-half * 40);
-    if (n >= 0) x += 0.12 * Math.sin((2 * Math.PI * root * 2 * i) / RATE) + 0.07 * Math.sin((2 * Math.PI * root * 5 * i) / RATE) + 0.07 * Math.sin((2 * Math.PI * root * 6 * i) / RATE);
-    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x * strength)) * 32000), 44 + i * 2);
-  }
-  writeFileSync(path, pcm);
-}
+import { song } from './song-file';
 
 let run: Running;
 let files: string[] = [];
@@ -55,7 +31,7 @@ test('B2 D1 he adds his own songs on the map, and the very first drill plays the
   await shot(page, 'map-add-songs');
   await p.button('Use my own songs');
   await page.getByRole('button', { name: 'Choose files' }).click();
-  await expect(page.locator('.result')).toHaveText('5 songs added.', { timeout: 60_000 });
+  await expect(page.locator('.sheet-card .result')).toHaveText('5 songs added.', { timeout: 60_000 });
   await expect(page.getByRole('dialog')).toContainText('The drills now play your own songs. 4 of 5 fit.');
   await page.getByText('One song stays out of the drills').click();
   await expect(page.getByText('Jingle: it is too short')).toBeVisible();
@@ -233,7 +209,7 @@ test('B2 D1 a folder he drops becomes a list, and a drill takes its songs from t
   const folder = dirname(files[0]!);
   await page.evaluate((path) => { const { app } = window; app.openImport(); const real = app.bridge; Object.defineProperty(app, 'bridge', { value: { ...real, call: real.call.bind(real), pathOf: () => path }, configurable: true }); }, folder);
   await page.locator('.sheet-card').evaluate((el) => { const data = new DataTransfer(); data.items.add(new File([''], 'folder')); el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); });
-  await expect(page.locator('.result')).toContainText(`The list “${basename(folder)}” holds this folder.`, { timeout: 30_000 });
+  await expect(page.locator('.sheet-card .result')).toContainText(`The list “${basename(folder)}” holds this folder.`, { timeout: 30_000 });
   await page.getByRole('button', { name: 'Close' }).click();
   await page.evaluate(() => window.app.lessons.open('3.2', 1));
   await page.getByLabel('Songs from').selectOption({ label: basename(folder) });
@@ -284,6 +260,35 @@ test('B2 D1 his folder moves while the app is open: the drill starts with practi
   await expect(page.locator('.song.missing')).toHaveCount(0);
   expect(OWN).toContain(await begin());
   await page.evaluate(() => window.app.home());
+});
+
+test('B2 a song that was tidied away into another folder is found again by itself', async () => {
+  const { page } = run;
+  await bring();
+  // The song of the drill before fades out for half a second.
+  await page.waitForFunction(() => !window.app.playing());
+  const from = files[2]!;
+  const to = join(mkdtempSync(join(ROOT, '.tmp/data/songs-')), basename(from));
+  await run.app.evaluate((_, folder) => { process.env.VIBE_DJ_FOLDERS = folder; }, dirname(to));
+  renameSync(from, to);
+  try {
+    const source = (): Promise<string> => page.evaluate(() => [...window.app.library.tracks.values()].find((t) => t.title === 'Rain Dance')!.source);
+    await page.evaluate(() => window.app.library.recheck());
+    expect(await source()).toBe(to);
+    expect(await page.evaluate(() => { const { desk, library } = window.app; return desk.load(0, [...library.tracks.values()].find((t) => t.title === 'Rain Dance')!.id); })).toBe(true);
+    // The Music folder of Windows is offered with one button, once it holds something new.
+    song(join(dirname(to), 'Night Shift.wav'), 121, 0.7);
+    await page.evaluate(() => window.app.openImport());
+    await page.getByRole('button', { name: 'Add the new song in my Music folder' }).click();
+    await expect(page.locator('.sheet-card .result')).toHaveText('One song added.', { timeout: 30_000 });
+    await expect(page.getByRole('button', { name: /in my Music folder/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close' }).click();
+  } finally {
+    renameSync(to, from);
+    await run.app.evaluate(() => { delete process.env.VIBE_DJ_FOLDERS; });
+    await page.evaluate(async () => { const { library } = window.app; await library.remove([...library.tracks.values()].filter((t) => t.title === 'Night Shift').map((t) => t.id)); await library.recheck(); });
+  }
+  expect(await page.evaluate(() => [...window.app.library.tracks.values()].some((t) => t.missing))).toBe(false);
 });
 
 test('D1 "Learn with" in the settings brings the practice songs back, and his own again', async () => {

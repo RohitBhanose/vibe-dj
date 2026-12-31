@@ -95,6 +95,9 @@ export class App {
     this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
     this.lessons = new Lessons(this);
     desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, save: (settings) => this.keep(settings), lag: () => this.latency };
+    // The hands of a demo know the time of the desk. A person knows what arrives at the ear.
+    engine.lag = () => (this.lessons.phase === 'demo' ? 0 : this.latency);
+    engine.on('letgo', ({ deck }) => desk.tell(`The beat changes here, so Sync let go of deck ${deck + 1}. Press it again once both songs have settled.`, 'warn'));
     engine.on('meter', (reading) => { this.meter = reading; });
     engine.on('load', ({ deck, track }) => {
       this.waves[deck] = null;
@@ -127,9 +130,15 @@ export class App {
     return app;
   }
 
+  private repairing = false;
   private tick(): void {
     this.desk.tick();
-    this.judge.tick();
+    // Nobody judges what is played while a beat is being put right.
+    if (this.desk.fix) this.repairing = true;
+    else {
+      if (this.repairing) { this.repairing = false; this.judge.reset(); }
+      this.judge.tick();
+    }
     this.lessons.tick();
     if (this.view.name === 'desk') { this.mix?.tick(); this.chaos?.tick(); }
     this.desk.grid?.tick();
@@ -192,7 +201,7 @@ export class App {
 
   /** What he heard when he pressed a key: the audio clock then, minus the way to his ears. */
   heardAt(timeStamp: number): number { return this.engine.now() - (performance.now() - timeStamp) / 1000 - this.latency; }
-  get latencyKey(): string { return this.settings.mainDevice || 'default'; }
+  get latencyKey(): string { return this.outputs.onDefault ? 'default' : this.settings.mainDevice; }
   /** Seconds between the audio clock and his ear, measured by tapping or else as Windows reports it. */
   get latency(): number { const ms = this.settings.latency[this.latencyKey]; return ms !== undefined ? ms / 1000 : Math.max(this.ctx.outputLatency || 0, this.ctx.baseLatency || 0); }
 

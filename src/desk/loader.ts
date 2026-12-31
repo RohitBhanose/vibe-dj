@@ -1,3 +1,4 @@
+import type { Near } from '@/analysis/tempo';
 import type { WorkerAnswer, WorkerRequest } from '@/analysis/worker';
 import { hearVoice, type Voice } from '@/lessons/voice';
 import type { StemStatus, VibeBridge } from '@/shared/model';
@@ -134,7 +135,7 @@ export class Loader {
     }));
   }
 
-  async analyse(track: Track, beatsPerBar: BeatsPerBar = 4): Promise<{ analysis: Analysis; waveform: Waveform; duration: number }> {
+  async analyse(track: Track, beatsPerBar: BeatsPerBar = 4, near?: Near): Promise<{ analysis: Analysis; waveform: Waveform; duration: number }> {
     if (track.source.startsWith('practice:')) {
       const { audio, analysis, waveform } = await this.practice(track.source.slice(9), true);
       return { analysis: analysis!, waveform: waveform!, duration: audio.length / SAMPLE_RATE };
@@ -143,7 +144,7 @@ export class Loader {
     const duration = left.length / SAMPLE_RATE;
     if (duration < 1) throw new Error(`${track.title} is shorter than a second, so there is nothing to mix.`);
     const [a, b] = [left.slice(), right.slice()];
-    const { analysis, waveform } = await this.pool.run({ type: 'analyse', left: a, right: b, sampleRate: SAMPLE_RATE, beatsPerBar }, [a.buffer, b.buffer]);
+    const { analysis, waveform } = await this.pool.run({ type: 'analyse', left: a, right: b, sampleRate: SAMPLE_RATE, beatsPerBar, near }, [a.buffer, b.buffer]);
     return { analysis, waveform, duration };
   }
 

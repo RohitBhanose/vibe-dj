@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { app, dialog, shell, type BrowserWindow } from 'electron';
 import { NEW_PROGRESS, type Recording, type VibeApi } from '@/shared/model';
-import { AUDIO_TYPES, audioFilesIn, importFile, isAudio } from './importer';
+import { AUDIO_TYPES, audioFilesIn, findMoved, importFile, isAudio } from './importer';
 import mp3Worker from './mp3-worker?nodeWorker';
 import type { Stems } from './stems';
 import type { Store } from './store';
@@ -70,11 +70,25 @@ export function createApi(store: Store, stems: Stems, folder: string, window: ()
       const [picked] = await pickOpen({ title: 'Add a folder of songs', properties: ['openDirectory'] });
       return picked ? audioFilesIn(picked) : [];
     },
+    async musicFolder() {
+      const folder = process.env.VIBE_DJ_TEST ? process.env.VIBE_DJ_FOLDERS?.split('|')[0] : app.getPath('music');
+      return folder ? audioFilesIn(folder).catch(() => []) : [];
+    },
     async unfold(paths) {
       const all = await Promise.all(paths.map(async (path) => (statSync(path, { throwIfNoEntry: false })?.isDirectory() ? audioFilesIn(path) : [path])));
       return all.flat();
     },
     async gone(paths) { return paths.filter((path) => !existsSync(path)); },
+    async findMoved(ids) {
+      const all = store.tracks().filter((t) => !t.source.startsWith('practice:'));
+      const lost = all.filter((t) => ids.includes(t.id) && !existsSync(t.source));
+      const beside = all.flatMap((t) => (existsSync(t.source) ? [dirname(t.source)] : []));
+      // Tests stay out of the real music folder.
+      const usual = process.env.VIBE_DJ_TEST ? (process.env.VIBE_DJ_FOLDERS ?? '').split('|').filter(Boolean) : (['music', 'downloads', 'desktop'] as const).map((name) => app.getPath(name));
+      const found = (await findMoved(lost, [...beside, ...usual])).filter((f) => !store.trackBySource(f.source));
+      store.saveTracks(found.map((f) => ({ ...lost.find((t) => t.id === f.id)!, source: f.source, missing: false })));
+      return found;
+    },
     async importFiles(paths) {
       const results = [];
       for (const path of paths) results.push(await importFile(store, path));

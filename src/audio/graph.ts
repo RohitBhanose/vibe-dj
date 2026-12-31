@@ -341,13 +341,13 @@ export class AudioGraph implements Backend {
     this.playing.delete(slot);
   }
 
-  click(at: number, accent: boolean): void {
+  click(at: number, accent: boolean, loud = false): void {
     const tone = new OscillatorNode(this.ctx, { frequency: accent ? 1760 : 1175 });
     const shape = new GainNode(this.ctx, { gain: 0 });
     shape.gain.setValueAtTime(0, at);
     shape.gain.linearRampToValueAtTime(accent ? 0.9 : 0.55, at + 0.001);
     shape.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
-    tone.connect(shape).connect(this.clickBus);
+    tone.connect(shape).connect(loud ? this.ctx.destination : this.clickBus);
     tone.start(at);
     tone.stop(at + 0.06);
   }

@@ -12,7 +12,7 @@ import { STEMS, type Track, type TrackAudio } from '@/shared/types';
 /** A database that remembers what it was told and answers with nothing. It does know which files are `gone`. */
 export function fakeBridge(calls: [string, unknown[]][] = [], gone: ReadonlySet<string> = new Set()): VibeBridge {
   return {
-    call: ((name: keyof VibeApi, ...args: unknown[]) => { calls.push([name, args]); return Promise.resolve(name === 'gone' ? (args[0] as string[]).filter((path) => gone.has(path)) : null); }) as VibeBridge['call'],
+    call: ((name: keyof VibeApi, ...args: unknown[]) => { calls.push([name, args]); return Promise.resolve(name === 'gone' ? (args[0] as string[]).filter((path) => gone.has(path)) : name === 'findMoved' || name === 'musicFolder' ? [] : null); }) as VibeBridge['call'],
     onStems: () => () => undefined,
     pathOf: () => '',
   };

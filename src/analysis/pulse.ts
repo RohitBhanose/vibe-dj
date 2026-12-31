@@ -5,6 +5,8 @@ const HOP = 256;
 const SIZE = 1024;
 /** Faster music is counted in half time, as DJs do. */
 const SLOWEST = 65, FASTEST = 165;
+/** Where somebody tapped along, the tempo lies within this share of the taps, also beyond the usual limits. */
+const TAPPED = 0.04;
 
 /** How much new sound begins at each moment, over all pitches alike. A hi-hat, a voice and a kick each leave a mark. */
 export interface Flux { rate: number; /** Seconds from the start of the file to frame 0. */ lag: number; data: Float32Array; /** Jumps in loudness between 1.5 and 5 kHz, where a snare or a clap stands out from everything else. */ snare: Float32Array }
@@ -51,7 +53,6 @@ const at = (data: ArrayLike<number>, position: number): number => {
 /** Steps of a quarter of a percent from the slowest to the fastest tempo. */
 const STEP = 0.0025;
 const STATES = Math.ceil(Math.log(FASTEST / SLOWEST) / STEP) + 1;
-const tempoOf = (state: number): number => SLOWEST * Math.exp(state * STEP);
 const WINDOW = 4096;
 const WINDOW_HOP = 1378;
 const FOLD = 48;
@@ -79,7 +80,7 @@ function contrast(data: Float32Array, from: number, to: number, beat: number): n
 /** One stretch of the song and how well each tempo explains it, 0 to 1. */
 interface Look { at: number; score: Float32Array; bpm: Float32Array; weight: number }
 
-function looks(f: Flux, beatsPerBar: number): Look[] {
+function looks(f: Flux, beatsPerBar: number, tempoOf: (state: number) => number, tapped?: number): Look[] {
   const { data, rate } = f;
   const fft = new Fft(WINDOW * 2), piece = new Float32Array(WINDOW * 2);
   // Repeats after one beat, half a bar and one, two and four bars. At a wrong tempo, such as 4/3 of the right one, the bars do not come round.
@@ -112,7 +113,7 @@ function looks(f: Flux, beatsPerBar: number): Look[] {
         spans.forEach((beats, i) => { sum += worth[i]! * echo(beat * beats); });
         if (sum > score[s]!) { score[s] = sum; bpm[s] = tempo; }
       }
-      const usual = Math.exp(-0.5 * (Math.log2(tempoOf(s) / USUAL) / SPREAD) ** 2);
+      const usual = tapped ? (Math.abs(tempoOf(s) / tapped - 1) < TAPPED ? 1 : 0.02) : Math.exp(-0.5 * (Math.log2(tempoOf(s) / USUAL) / SPREAD) ** 2);
       score[s]! *= usual * (contrast(data, from, to, (60 * rate) / (bpm[s] || tempoOf(s))) - 0.8);
       if (score[s]! > best) best = score[s]!;
     }
@@ -129,8 +130,10 @@ const BREATHE = 0.12, SWITCH = 3.2, ODD = 1.3, FIT = 2;
 const SIMPLE = [2, 1 / 2, 3 / 2, 2 / 3, 4 / 3, 3 / 4];
 
 /** The tempo along the song. One path through all looks, so a single passage that can be read in two ways does not turn it. */
-export function tempoPath(f: Flux, beatsPerBar: number): { at: number; bpm: number; weight: number }[] {
-  const seen = looks(f, beatsPerBar);
+export function tempoPath(f: Flux, beatsPerBar: number, tapped?: number): { at: number; bpm: number; weight: number }[] {
+  const slowest = tapped ? Math.min(SLOWEST, tapped * 0.9) * Math.max(1, (tapped * 1.1) / FASTEST) : SLOWEST;
+  const tempoOf = (state: number): number => slowest * Math.exp(state * STEP);
+  const seen = looks(f, beatsPerBar, tempoOf, tapped);
   const cost = (l: Look, s: number): number => -FIT * l.weight * Math.log(Math.max(0.02, l.score[s]!));
   let total = Float64Array.from({ length: STATES }, (_, s) => cost(seen[0]!, s));
   const from: Int32Array[] = [];

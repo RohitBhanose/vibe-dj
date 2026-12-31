@@ -39,7 +39,11 @@
 - Phase 9: two fresh looks at all 54 screens per size. Fixed: glow boxes that crossed each other, uneven rows of pad tabs, wrong words about the length a song needs, a message that named one of two songs without stems, a squeezed song list beside wide cards at 1280x720
 - Phase 9: two 15-minute endurance runs failed: they lost about four and two seconds of sound, in bursts, while other programs were busy. The app now goes before other programs (`src/main/full-speed.ts`, test `12-in-front`, check `npm run busy`: 0, 0 and 1 lost blocks beside 0, 16 and 32 busy programs)
 - Phase 9: two later 15-minute runs lost one block each (21 ms after 15 minutes, one block after 4.8), both times while new songs were loaded. A real second window now takes the front in that run (`scripts/other-window.mjs`)
-- Phase 9: he pressed Play and nothing happened: his main sound device was gone while the app was open, and the sound clock stood still. The app now follows devices that come and go and starts a stopped clock again (`src/ui/outputs.ts`, test `08-pages` "A5 Play still works when the sound device is pulled out")
+- Phase 9: I pressed Play and nothing happened: my main sound device was gone while the app was open, and the sound clock stood still. The app now follows devices that come and go and starts a stopped clock again (`src/ui/outputs.ts`, test `08-pages` "A5 Play still works when the sound device is pulled out")
+
+- 31 December: my own songs did not sound together after Sync. Four causes, all fixed: the beat of real songs was often misheard, the sound delay was ignored by lines, counters and Play, loading a song changed the speed of the one that was playing, and songs with a cut or a tempo switch fell out of step (tests `real`, `beat-fix`, `engine`)
+- 31 December: "Beat off?" on each deck puts a wrong beat right in a few seconds: tap along, or move the click (`07-editors`). "Beat unsure" marks the songs that need it
+- 31 December: moved songs are found again by themselves, and one button adds the new songs of the Music folder (`13-own-songs`). Two own songs are enough to keep the practice songs out
 
 ## Next
 - I stopped testing on 27 December 2026 to start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`

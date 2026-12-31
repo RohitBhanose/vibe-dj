@@ -23,6 +23,8 @@ export class Outputs {
   private readonly preview = new Audio();
   private readonly sink: Sink;
   problem: string | null = null;
+  /** The sound comes out of the default device, by choice or because the chosen one is not there. */
+  onDefault = true;
 
   constructor(ctx: AudioContext, private readonly graph: AudioGraph) { this.sink = ctx as Sink; }
 
@@ -35,8 +37,10 @@ export class Outputs {
     try {
       if (!there) throw new Error('Not connected');
       if (sink.sinkId !== settings.mainDevice) await sink.setSinkId(settings.mainDevice);
+      this.onDefault = settings.mainDevice === '';
     } catch {
       this.problem = 'The main output is not connected, so the sound goes to the default device.';
+      this.onDefault = true;
       if (sink.sinkId !== '') await sink.setSinkId('').catch(() => undefined);
     }
     const stream = this.graph.previewStream?.stream;

@@ -132,7 +132,8 @@ function backbeat(f: Flux, times: Beats): number[] {
   const mean = h.reduce((a, b) => a + b, 0) / 4 || 1;
   const order = [0, 1, 2, 3].sort((a, b) => h[b]! - h[a]!);
   const [a, b, c] = [order[0]!, order[1]!, order[2]!];
-  if (Math.abs(a - b) === 2 && h[b]! > BEAT.snare * h[c]!) return h.map((_, i) => (i % 2 === a % 2 ? 0 : 1.5));
+  // Beside a lone snare on 3 the click of a loud kick on the one is no second snare.
+  if (Math.abs(a - b) === 2 && h[b]! > BEAT.snare * h[c]! && h[b]! > BEAT.pair * h[a]!) return h.map((_, i) => (i % 2 === a % 2 ? 0 : 1.5));
   if (h[a]! > 1.5 * mean && h[a]! > BEAT.snare * h[b]!) return h.map((_, i) => (i === (a + 2) % 4 ? 1.5 : 0));
   return [0, 0, 0, 0];
 }
@@ -183,12 +184,61 @@ export interface TempoResult { grid: Grid; /** Played by hand: the tempo moves, 
 /** One stretch of the song with its bars. `times[bar]` is the first beat of a bar. */
 interface Part { times: number[]; heard: number[]; bar: number; line: Line | null; weight: number }
 
-function measure(o: Onsets, f: Flux, s: Stretch, toOnset: (frame: number) => number, beatsPerBar: number): Part {
+/** What somebody tapped along to the song: the tempo, and the time of one of the beats. */
+export interface Near { bpm: number; time: number }
+
+/** The fewest beats on either side of a cut of half a beat, and of the check right beside it. */
+const SIDE = 48, NEAR = 24;
+
+/**
+ * A cut of about half a beat leaves the hats where they were, so the beat seems to run on while it has moved to the
+ * off-beat. The snare gives it away: it always falls on the beat. Returns the beat from which on it has changed sides, or 0.
+ */
+function turnsOver(f: Flux, times: Beats, heard: ArrayLike<number>): number {
+  const others = between(times);
+  if (others.length < SIDE * 2) return 0;
+  const reach = Math.round(0.03 * f.rate);
+  const hit = (t: number): number => top(f.snare, (t + ONSET_LAG - f.lag) * f.rate, reach);
+  const hits = others.map((t, i) => (heard[i]! > 0.3 ? [hit(times[i]!), hit(t)] as const : [0, 0] as const));
+  const [on, off] = [[0], [0]];
+  hits.forEach(([x, y], i) => { on.push(on[i]! + x); off.push(off[i]! + y); });
+  // Where no snare plays there is nothing to tell, so both sides start with a share of what is usual in this song.
+  const usual = (0.1 * (on[others.length]! + off[others.length]!)) / others.length + 1e-9;
+  const ratio = (from: number, to: number): number => Math.log((on[to]! - on[from]! + usual * (to - from)) / (off[to]! - off[from]! + usual * (to - from)));
+  let best = 0, who = 0;
+  for (let k = SIDE; k <= others.length - SIDE; k++) {
+    const sides = [ratio(0, k), ratio(k, others.length), ratio(k - NEAR, k), ratio(k, k + NEAR)] as const;
+    const sign = Math.sign(sides[0]);
+    const weakest = Math.min(sides[0] * sign, -sides[1] * sign, sides[2] * sign, -sides[3] * sign);
+    if (weakest > best) { best = weakest; who = k; }
+  }
+  if (best < Math.log(BEAT.turn)) return 0;
+  // Then to the very beat: up to here the snares were on one side, from here on they are on the other.
+  const sign = Math.sign(ratio(0, who));
+  const lead = (k: number): number => sign * (on[k]! - off[k]!);
+  let exact = who;
+  for (let k = who - NEAR / 2; k <= who + NEAR / 2; k++) if (lead(k) > lead(exact)) exact = k;
+  return exact;
+}
+
+/** Split where the beat turns over, each side with its own beats. */
+function halves(o: Onsets, f: Flux, s: Stretch, toOnset: (frame: number) => number): Stretch[] {
+  const turn = turnsOver(f, onTheHits(o.strength, [...s.beats].map(toOnset)).map((p) => p / o.rate - ONSET_LAG), s.heard);
+  if (turn === 0) return [s];
+  const side = (from: number, to: number): Stretch => ({ ...s, beats: s.beats.slice(from, to), heard: s.heard.slice(from, to), weight: (s.weight * (Math.min(to, s.beats.length) - from)) / s.beats.length });
+  return [side(0, turn), side(turn, s.beats.length)];
+}
+
+function measure(o: Onsets, f: Flux, s: Stretch, toOnset: (frame: number) => number, beatsPerBar: number, near?: Near): Part {
   let beats = onTheHits(o.strength, [...s.beats].map(toOnset));
   // Only where something plays: hats that go on alone after the song tell nothing about the beat.
   const loud = (list: Beats): number[] => list.filter((_, i) => (s.heard[i] ?? 0) > 0.3);
   const others = onTheHits(o.strength, between(beats));
-  if (beats.length > 8 && beatScore(o, loud(others)) > beatScore(o, loud(beats)) * BEAT.offBeat) beats = [...others, others[others.length - 1]! + beats[beats.length - 1]! - beats[beats.length - 2]!];
+  const tapped = near ? (near.time + ONSET_LAG) * o.rate : -1;
+  const away = (list: Beats): number => Math.min(...list.map((t) => Math.abs(t - tapped)));
+  // The ear of somebody who taps along knows the beat from the off-beat better than any measure.
+  const onOthers = near && tapped >= beats[0]! && tapped <= beats[beats.length - 1]! ? away(others) < away(beats) : beatScore(o, loud(others)) > beatScore(o, loud(beats)) * BEAT.offBeat;
+  if (beats.length > 8 && onOthers) beats = [...others, others[others.length - 1]! + beats[beats.length - 1]! - beats[beats.length - 2]!];
   const bar = barStart(o, f, beats, beatsPerBar);
   let times = beats.map((b) => b / o.rate - ONSET_LAG);
   const heard = times.map((_, i) => s.heard[Math.min(i, s.heard.length - 1)]!);
@@ -237,17 +287,17 @@ function join(o: Onsets, a: Part, b: Part): Part | null {
   return { times: all, heard, line, weight: a.weight + b.weight, bar: a.weight >= b.weight ? a.bar : b.bar + from };
 }
 
-export function findTempo(mono: Float32Array, sampleRate: number, beatsPerBar: BeatsPerBar = 4): TempoResult {
+export function findTempo(mono: Float32Array, sampleRate: number, beatsPerBar: BeatsPerBar = 4, near?: Near): TempoResult {
   const o = onsets(mono, sampleRate);
   const nothing = { grid: simpleGrid(120, 0, beatsPerBar), drifts: false, hold: 1 };
   const f = flux(mono, sampleRate);
   if (f.data.length < f.rate * 4 || !o.strength.some((v) => v > 0)) return nothing;
-  const stretches = followBeat(f, tempoPath(f, beatsPerBar)).filter((s) => s.beats.length > beatsPerBar * 2);
+  const stretches = followBeat(f, tempoPath(f, beatsPerBar, near?.bpm)).filter((s) => s.beats.length > beatsPerBar * 2);
   if (stretches.length === 0) return nothing;
   const toOnset = (frame: number): number => (frame / f.rate + f.lag) * o.rate;
   const parts: Part[] = [];
-  for (const s of stretches) {
-    const part = measure(o, f, s, toOnset, beatsPerBar);
+  for (const s of stretches.flatMap((x) => halves(o, f, x, toOnset))) {
+    const part = measure(o, f, s, toOnset, beatsPerBar, near);
     const joined = parts.length > 0 ? join(o, parts[parts.length - 1]!, part) : null;
     if (joined) parts[parts.length - 1] = { ...joined, bar: mod(joined.bar, beatsPerBar) }; else parts.push(part);
   }
@@ -273,7 +323,7 @@ export function findTempo(mono: Float32Array, sampleRate: number, beatsPerBar: B
     }
     const last = p.times.length - 1;
     const kept = p.line ? (parts.length === 1 && p.line.bpm === bpm ? [0] : [0, last]) : pins(p.times, p.heard);
-    for (const i of kept) anchors.push({ beat: number + i, time: p.times[i]! });
+    for (const i of kept) anchors.push({ beat: number + i, time: p.times[i]!, ...(before && i === kept[0] ? { cut: true as const } : {}) });
   });
   // Beat 0 is the first bar line of the song. Before the first pin the tempo of the first part goes on.
   const first = anchors[0]!;
@@ -284,7 +334,7 @@ export function findTempo(mono: Float32Array, sampleRate: number, beatsPerBar: B
   const opening: GridAnchor = { beat: start, time: first.time + (start - first.beat) * early };
   if (start <= first.beat || all.length === 1) { if (start !== first.beat) { if (all.length === 1) all.length = 0; all.unshift(opening); } }
   else if (start < all[1]!.beat) all[0] = opening;
-  const grid: Grid = { bpm, beatsPerBar, anchors: all.map((a) => ({ beat: a.beat - start, time: a.time })) };
+  const grid: Grid = { bpm, beatsPerBar, anchors: all.map((a) => ({ ...a, beat: a.beat - start })) };
   const weight = stretches.reduce((sum, s) => sum + s.weight, 0) || 1;
   return { grid, drifts: parts.some((p) => !p.line && p.weight > main.weight * 0.2), hold: stretches.reduce((sum, s) => sum + s.hold * s.weight, 0) / weight };
 }

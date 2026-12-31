@@ -29,7 +29,7 @@ export async function openDesk(page: Page): Promise<void> {
 }
 
 /** Buttons that only exist while an editor is open. `07-editors` presses each of them, and checks that it left none out. */
-export const IN_EDITORS = /^(grid|pad|plan)-(?!open$)|^(grid-open|record|mic)$/;
+export const IN_EDITORS = /^(grid|pad|plan|beat)-(?!open$)|^(grid-open|record|mic)$|^\d\.beat$/;
 
 /** Launch the built app with its data kept inside the project. With VIBE_DJ_QUIET=1 nothing is heard and no window comes to the front. The audio still runs and is measured. */
 export async function launch(options: LaunchOptions = {}): Promise<Running> {

@@ -633,3 +633,18 @@ kbd { font: inherit; font-weight: 600; font-size: 13px; padding: 2px 8px; border
 .set li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+.deck-song .deck-artist { display: flex; align-items: center; gap: 9px; overflow: visible; }
+.press.beat-off { font-size: 12px; padding: 0 7px; min-height: 20px; flex: none; color: var(--dim); }
+.press.beat-off:hover { color: var(--text); }
+.press.beat-off.lit { color: var(--back); }
+.press.beat-off.unsure { background: var(--deck); color: var(--back); }
+.beat-body { display: grid; gap: 12px; align-content: start; }
+.beat-say { font-size: 16px; font-weight: 600; }
+.beat-main { display: grid; grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); gap: 22px; }
+.beat-tap { min-height: 118px; font-size: 19px; display: grid; place-content: center; gap: 4px; text-align: center; }
+.beat-tap small { font-size: 13px; font-weight: 500; color: var(--dim); }
+.beat-main ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: center; }
+.beat-main li { display: flex; align-items: center; gap: 10px; }
+.beat-main li span { color: var(--dim); }
+.beat-done { padding-inline: 18px; }

@@ -26,13 +26,13 @@ You choose the songs. VIBE DJ teaches you what to do with them.
 
 Your files stay where they are and are never changed. If you move one later, open the **Full desk**, click the song and press **Find file**. Songs downloaded inside Spotify, Apple Music, JioSaavn or another streaming app are locked, so no DJ program can open them.
 
-**In the drills.** The drills play your songs. With 4 or more, the practice songs stay out. A drill needs a steady beat and about three minutes of music, or two when the song is fast. A song that does not fit is listed with the reason. A few drills still need a practice song and say why.
+**In the drills.** The drills play your songs. With 2 or more, the practice songs stay out. A drill needs a steady beat and about three minutes of music, or two when the song is fast. A song that does not fit is listed with the reason. A few drills still need a practice song and say why.
 
 **Choose what a drill plays.** Before you press Start, load any song from the list on deck 1 or 2 with its **1** and **2** buttons, or pick one of your lists under **Songs from** on the drill card.
 
 **Go back to the practice songs.** Settings, Songs and stems, **Learn with** switches between your songs and the practice songs.
 
-A song marked "Drifts" in the list was probably played by a live drummer. Load it on the full desk, press **Edit beatgrid** and pin a few beats. Level 10 teaches how.
+**When a synced song sounds wrong.** Press **Beat off?** next to the artist on the deck. The song plays alone with a click on every beat. Tap along eight times, or move the click with the buttons until it sits on the drums, and press **Sounds right**. The app keeps it for good. Songs whose beat was hard to hear are marked "Beat unsure" in the list. For songs with a tempo that keeps moving, the full desk also has **Edit beatgrid**, and level 10 teaches it.
 
 ## Voice, drums, bass and melody (stems)
 

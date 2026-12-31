@@ -112,7 +112,7 @@ export class Lessons {
 
   private playHands(): void {
     const { hands } = this;
-    if (!hands) return;
+    if (!hands || this.app.desk.fix) return;
     try { hands.tick(); } catch (error) { console.error(error); this.endDemo(); return; }
     // A demo that got nowhere must never leave him watching a still hand.
     const now = this.app.engine.now();
@@ -130,7 +130,11 @@ export class Lessons {
     this.app.changed();
   }
 
+  /** A drill that waits because a beat is being put right. It begins again afterwards. */
+  get standing(): boolean { return this.stage !== null && (this.phase === 'running' || this.phase === 'demo'); }
+
   tick(): void {
+    if (this.app.desk.fix) return;
     this.gig?.tick();
     this.stage?.tick();
     const { app } = this;

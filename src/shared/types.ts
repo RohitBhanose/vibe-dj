@@ -8,7 +8,7 @@ export const STEMS: readonly StemName[] = ['vocal', 'drums', 'bass', 'melody'];
 export type BeatsPerBar = 3 | 4 | 6 | 7;
 
 /** Beat `beat` of the track sounds at `time` seconds. Beat 0 is a bar start. */
-export interface GridAnchor { beat: number; time: number }
+export interface GridAnchor { beat: number; time: number; /** The song was cut here, or its beat changes: this is the first beat of something new. */ cut?: true }
 
 /**
  * Between two anchors the tempo is whatever makes the beats fit.
@@ -22,6 +22,10 @@ export interface SavedLoop { start: number; beats: number; label?: string }
 export interface Analysis {
   grid: Grid;
   drifts: boolean;
+  /** Whether the beat could be heard clearly. Songs measured by an older version of the app do not have it. */
+  sure?: boolean;
+  /** Which version of the beat finder measured it. */
+  version?: number;
   /** Camelot key such as 8A, information only. */
   key: string;
   /** RMS of the loudest half of 0.4 s blocks, in dBFS. */

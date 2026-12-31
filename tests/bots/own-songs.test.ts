@@ -196,10 +196,10 @@ describe('his own songs in the drills', () => {
     expect(Math.abs(a! / b! - 1)).toBeLessThanOrEqual(OWN.mix * 1.07);
   });
 
-  test('with four songs the practice songs leave the list, and one switch brings them back', () => {
+  test('with two songs the practice songs leave the list, and one switch brings them back', () => {
     const titles = (own: Track[], ownSongs = true): string[] => { const { library, desk } = makeBench(own); desk.change({ ownSongs }); return library.view(null, '', 'title', false).map((t) => t.id); };
-    expect(titles(COLLECTION.slice(0, 3))).toHaveLength(15);
-    expect(titles(COLLECTION.slice(0, 4)).sort()).toEqual(['own-0', 'own-1', 'own-2', 'own-3']);
+    expect(titles(COLLECTION.slice(0, 1))).toHaveLength(13);
+    expect(titles(COLLECTION.slice(0, 2)).sort()).toEqual(['own-0', 'own-1']);
     expect(titles(COLLECTION.slice(0, 4), false)).toHaveLength(16);
   });
 

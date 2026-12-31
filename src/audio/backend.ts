@@ -47,5 +47,6 @@ export interface Backend {
   limiter(on: boolean): void;
   sample(slot: number, gain: number, at?: number): void;
   stopSample(slot: number): void;
-  click(at: number, accent: boolean): void;
+  /** `loud` reaches both ears, whatever the outputs are set to. */
+  click(at: number, accent: boolean, loud?: boolean): void;
 }

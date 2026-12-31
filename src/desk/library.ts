@@ -2,9 +2,10 @@ import { outline } from '@/pack/compose';
 import { SONGS } from '@/pack/songs';
 import type { BootData, StemStatus, TrackList, VibeBridge } from '@/shared/model';
 import type { Voice } from '@/lessons/voice';
-import type { Track, Waveform } from '@/shared/types';
+import type { Analysis, Track, Waveform } from '@/shared/types';
 import { timeAt } from '@/shared/music';
-import { OWN } from '@/shared/tuning';
+import { BEAT, OWN } from '@/shared/tuning';
+import type { Near } from '@/analysis/tempo';
 import { matches, parseRule } from './rules';
 import type { Loader } from './loader';
 
@@ -32,7 +33,8 @@ export function unfit(track: Track): string | null {
   if (!analysis) return 'it has not been measured yet';
   const { grid } = analysis;
   if (grid.beatsPerBar !== 4) return `it counts ${grid.beatsPerBar} beats to the bar`;
-  if (analysis.drifts && !track.gridChecked) return 'its tempo drifts';
+  if (analysis.sure === false && !track.gridChecked) return 'its beat was hard to hear. Load it on the desk and press "Beat off?"';
+  if (analysis.drifts && !analysis.sure && !track.gridChecked) return 'its tempo drifts';
   if (grid.bpm < OWN.slowest || grid.bpm > OWN.fastest) return `${Math.round(grid.bpm)} BPM is too ${grid.bpm < OWN.slowest ? 'slow' : 'fast'}`;
   return timeAt(grid, OWN.beats) > track.duration ? 'it is too short' : null;
 }
@@ -111,6 +113,41 @@ export class Library {
     const gone = new Set(await this.bridge.call('gone', own.map((t) => t.source)));
     for (const t of own) t.missing = gone.has(t.source);
     this.emit();
+    await this.findMoved();
+  }
+
+  /** Files that were tidied away into another folder are found again by themselves. Returns how many. */
+  async findMoved(): Promise<number> {
+    const lost = [...this.tracks.values()].filter((t) => t.missing);
+    if (lost.length === 0) return 0;
+    const found = await this.bridge.call('findMoved', lost.map((t) => t.id));
+    for (const { id, source } of found) { const t = this.tracks.get(id); if (t) Object.assign(t, { source, missing: false }); }
+    if (found.length > 0) this.emit();
+    return found.length;
+  }
+
+  /** Songs measured by an older version of the beat finder are listened to once more. What he has checked himself stays. */
+  async renew(): Promise<void> {
+    const old = [...this.tracks.values()].filter((t) => !t.source.startsWith('practice:') && !t.missing && !t.gridChecked && t.analysis && (t.analysis.version ?? 1) < BEAT.version);
+    if (old.length === 0) return;
+    for (const t of old) this.outdated.add(t.id);
+    try { await this.analyse(old.map((t) => t.id), 'Listening to your songs again, with a better ear for the beat', true); } finally { this.outdated.clear(); this.emit(); }
+  }
+  private readonly outdated = new Set<string>();
+  private queue: string[] = [];
+  /** Resolves once the song has its final beatgrid. One that is about to be played goes to the front of the line. */
+  async settled(id: string): Promise<void> {
+    if (!this.outdated.has(id)) return;
+    const at = this.queue.indexOf(id);
+    if (at > 0) this.queue.unshift(...this.queue.splice(at, 1));
+    await this.ready(id);
+  }
+
+  /** Look for the beat of a song near what he tapped. Null when the file cannot be read. */
+  async listen(id: string, near: Near): Promise<Analysis | null> {
+    const track = this.tracks.get(id);
+    if (!track?.analysis) return null;
+    try { return (await this.loader.analyse(track, track.analysis.grid.beatsPerBar, near)).analysis; } catch { return null; }
   }
 
   async flush(): Promise<void> {
@@ -144,11 +181,11 @@ export class Library {
 
   /** Resolves once the song has been listened to. False when it is not in the collection. */
   async ready(id: string): Promise<boolean> {
-    if (this.tracks.get(id)?.analysis) return true;
+    if (this.tracks.get(id)?.analysis && !this.outdated.has(id)) return true;
     if (!this.busy) return false;
     return new Promise((resolve) => {
       const stop = this.subscribe(() => {
-        const done = Boolean(this.tracks.get(id)?.analysis);
+        const done = Boolean(this.tracks.get(id)?.analysis) && !(this.outdated.has(id) && this.busy);
         if (done || !this.busy) { stop(); resolve(done); }
       });
     });
@@ -199,9 +236,11 @@ export class Library {
     return { added: fresh.length - lost, problems: this.problems };
   }
 
-  async analyse(ids: string[], label: string): Promise<void> {
+  /** With `keep`, a song that cannot be read now stays as it is. Otherwise it leaves the collection. */
+  async analyse(ids: string[], label: string, keep = false): Promise<void> {
     let done = 0;
     const next = [...ids];
+    this.queue = next;
     const report = (): void => { this.busy = { done, total: ids.length, label }; this.emit(); };
     report();
     const one = async (): Promise<void> => {
@@ -212,8 +251,11 @@ export class Library {
             const { analysis, waveform, duration } = await this.loader.analyse(track, track.analysis?.grid.beatsPerBar ?? 4);
             await this.bridge.call('saveTracks', [track]);
             await this.bridge.call('saveWaveform', id, waveform);
+            this.outdated.delete(id);
             this.update(id, { analysis, duration });
           } catch (error) {
+            this.outdated.delete(id);
+            if (keep) { done++; report(); continue; }
             this.problems.push(error instanceof Error ? error.message : String(error));
             this.tracks.delete(id);
             await this.bridge.call('removeTracks', [id]);

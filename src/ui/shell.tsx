@@ -16,7 +16,7 @@ import { Settings } from './settings';
 
 export function Shell(): ReactNode {
   const app = useApp();
-  useEffect(() => { void app.library.preparePractice(); }, [app]);
+  useEffect(() => { void app.library.preparePractice().then(() => app.library.findMoved()).then(() => app.library.renew()); }, [app]);
   useEffect(() => listen(app), [app]);
   return <><Screen />{app.importing && <ImportPanel />}</>;
 }

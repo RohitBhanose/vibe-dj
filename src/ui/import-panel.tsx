@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { unfit, type Library } from '@/desk/library';
 import { OWN } from '@/shared/tuning';
 import { useApp, useLibrary } from './app';
@@ -25,6 +25,10 @@ export function ImportPanel(): ReactNode {
   const library = useLibrary();
   const [result, setResult] = useState<{ added: number; problems: string[]; list: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [music, setMusic] = useState<string[]>([]);
+  useEffect(() => { void app.bridge.call('musicFolder').then(setMusic); }, [app]);
+  const known = new Set([...library.tracks.values()].map((t) => t.source.toLowerCase()));
+  const waiting = music.filter((path) => !known.has(path.toLowerCase()));
   const bring = async (paths: string[], asList = false): Promise<void> => {
     if (paths.length === 0) return;
     setBusy(true);
@@ -49,7 +53,8 @@ export function ImportPanel(): ReactNode {
         {result && result.problems.length > 0 && <ul className="problems">{result.problems.slice(0, 40).map((p, i) => <li key={i}>{p}</li>)}</ul>}
         {result && <InDrills library={library} />}
         <div className="row">
-          <button type="button" className="main" autoFocus disabled={busy} onClick={() => { void app.bridge.call('pickFiles').then((paths) => bring(paths)); }}>Choose files</button>
+          {waiting.length > 0 && <button type="button" className="main" disabled={busy} onClick={() => { void bring(waiting); }}>{waiting.length === 1 ? 'Add the new song in my Music folder' : `Add the ${waiting.length} new songs in my Music folder`}</button>}
+          <button type="button" className={waiting.length > 0 ? 'soft' : 'main'} autoFocus disabled={busy} onClick={() => { void app.bridge.call('pickFiles').then((paths) => bring(paths)); }}>Choose files</button>
           <button type="button" className="soft" disabled={busy} onClick={() => { void app.bridge.call('pickFolder').then((paths) => bring(paths, true)); }}>Choose a folder</button>
           <button type="button" className="plain" disabled={busy} onClick={() => app.openImport(false)}>Close</button>
         </div>

@@ -1,7 +1,8 @@
 import type { Analysis, BeatsPerBar, TrackAudio, Waveform } from '@/shared/types';
 import { findKey } from './key';
 import { loudness, lufs } from './loudness';
-import { findTempo } from './tempo';
+import { BEAT } from '@/shared/tuning';
+import { findTempo, type Near } from './tempo';
 import { waveform } from './waveform';
 
 /** All parts of a track added together. */
@@ -17,16 +18,16 @@ export function mixdown(audio: TrackAudio): { left: Float32Array; right: Float32
   return { left, right };
 }
 
-export function analyse(left: Float32Array, right: Float32Array, sampleRate: number, beatsPerBar: BeatsPerBar = 4): { analysis: Analysis; waveform: Waveform } {
+export function analyse(left: Float32Array, right: Float32Array, sampleRate: number, beatsPerBar: BeatsPerBar = 4, near?: Near): { analysis: Analysis; waveform: Waveform } {
   const mono = new Float32Array(left.length);
   let peak = 0;
   for (let i = 0; i < mono.length; i++) {
     mono[i] = (left[i]! + right[i]!) / 2;
     peak = Math.max(peak, Math.abs(left[i]!), Math.abs(right[i]!));
   }
-  const { grid, drifts } = findTempo(mono, sampleRate, beatsPerBar);
+  const { grid, drifts, hold } = findTempo(mono, sampleRate, beatsPerBar, near);
   return {
-    analysis: { grid, drifts, key: findKey(mono, sampleRate), loudness: loudness(left, right, sampleRate), lufs: lufs(left, right, sampleRate), peak },
+    analysis: { grid, drifts, sure: hold >= (drifts ? BEAT.sureMoving : BEAT.sure), version: BEAT.version, key: findKey(mono, sampleRate), loudness: loudness(left, right, sampleRate), lufs: lufs(left, right, sampleRate), peak },
     waveform: waveform(mono, sampleRate),
   };
 }

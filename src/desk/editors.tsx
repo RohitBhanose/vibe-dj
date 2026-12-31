@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { actionName, comboName, DECK_ACTIONS, keyMap, ownKeyFor, SHARED_ACTIONS } from '@/script/keys';
 import { Scripts } from '@/script/scripts';
 import { VERBS } from '@/script/verbs';
 import type { BeatsPerBar } from '@/shared/types';
 import { useApp, useDesk, useLibrary } from '@/ui/app';
 import { MidiPanel } from '@/ui/midi-panel';
+import { FIX } from '@/shared/tuning';
 import { GEAR_NAMES } from './gear';
 import { orderOf, PART_NAMES, PARTS } from './plan';
 import { Press } from './widgets';
@@ -13,12 +14,52 @@ import { Press } from './widgets';
 export function EditorPanel(): ReactNode {
   const desk = useDesk();
   switch (desk.panel) {
+    case 'beat': return <BeatPanel />;
     case 'grid': return <GridPanel />;
     case 'pad': return <PadPanel />;
     case 'keys': return <section className="editor" aria-label="Your keys"><header><h2>Your keys</h2><Press id="keys-open" lit={false}>Done</Press></header><KeyEditor /></section>;
     case 'midi': return <section className="editor" aria-label="MIDI controller"><header><h2>MIDI controller</h2><Press id="midi-open" lit={false}>Done</Press></header><MidiPanel /></section>;
     default: return null;
   }
+}
+
+/** "Beat off?": the song plays alone, he taps along, and the click tells whether it fits now. */
+function BeatPanel(): ReactNode {
+  const app = useApp();
+  const desk = useDesk();
+  const { fix } = desk;
+  // Space taps along wherever the focus is. A drill that also listens for it gets it back afterwards.
+  useEffect(() => {
+    const before = app.onTap;
+    app.onTap = () => { desk.fix?.tap(); desk.changed(); };
+    // The drill stood still meanwhile, and the song it plays has another beat now.
+    return () => { app.onTap = before; if (app.lessons.standing) void app.lessons.start(); };
+  }, [app, desk]);
+  if (!fix?.grid) return null;
+  const drill = app.lessons.standing;
+  const left = FIX.taps - fix.taps.length;
+  const say = fix.state === 'tapping' ? (left > 1 ? `Keep going, ${left} more.` : 'One more.')
+    : fix.state === 'looking' ? 'Looking for the exact beat near your taps.'
+      : fix.state === 'found' ? 'Found it. Does the click fall on the beat now?'
+        : fix.state === 'by taps' ? 'The beat is hard to hear in this song, so the click now follows your taps.'
+          : 'You hear a click on every beat, and a higher one on beat 1. Does it fit the song?';
+  return (
+    <section className="editor beat-fix" aria-label="Put the beat right">
+      <header><h2>{fix.title}</h2><Press id="beat-play">{desk.engine.decks[fix.deck].playing ? 'Pause' : 'Play'}</Press></header>
+      <div className="beat-body">
+        <p className="beat-say" role="status">{say}</p>
+        <div className="beat-main">
+          <Press id="beat-tap" className="beat-tap">{fix.state === 'looking' ? 'One moment' : 'Tap on every beat'}<small>or the space bar, {FIX.taps} times</small></Press>
+          <ul>
+            <li><Press id="beat-one">This is beat 1</Press><span>The beat fits, but the high click comes at the wrong moment. Press this on the one.</span></li>
+            <li><Press id="beat-half">Move it half a beat</Press><span>The click falls between the beats.</span></li>
+            <li><Press id="beat-slower">Half as many</Press><Press id="beat-faster">Twice as many</Press><span>Too many clicks, or too few.</span></li>
+          </ul>
+        </div>
+        <div className="row"><Press id="beat-done" lit className="beat-done">{drill ? 'Sounds right, start the drill again' : 'Sounds right'}</Press>{fix.changed && <Press id="beat-undo">Back to how it was</Press>}</div>
+      </div>
+    </section>
+  );
 }
 
 function GridPanel(): ReactNode {

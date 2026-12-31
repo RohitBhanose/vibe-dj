@@ -33,9 +33,15 @@ export function timeAt(grid: Grid, beat: number): number {
   return last.time + ((beat - last.beat) * 60) / grid.bpm;
 }
 
+/** How many cuts of the song lie behind this time. The beat runs on evenly for as long as the number stays the same. */
+export const partAt = (grid: Grid, time: number): number => grid.anchors.reduce((n, a) => n + (a.cut && a.time <= time ? 1 : 0), 0);
+
 /** Tempo of the track itself at a time, before the tempo slider. */
 export function bpmAt(grid: Grid, time: number): number {
   const a = grid.anchors;
+  // Between the last beat before a cut and the first one after it no tempo can be measured, so the old one goes on.
+  const next = a.findIndex((q) => time < q.time);
+  if (next > 0 && a[next]!.cut) return next > 1 && !a[next - 1]!.cut ? bpmAt(grid, a[next - 1]!.time - 1e-6) : grid.bpm;
   for (let i = 1; i < a.length; i++) {
     const p = a[i - 1]!;
     const q = a[i]!;
@@ -72,7 +78,7 @@ export const tempoGap = (a: number, b: number): number => Math.abs(matchRate(a, 
 export const scaleGrid = (grid: Grid, factor: number): Grid => ({
   ...grid,
   bpm: grid.bpm * factor,
-  anchors: grid.anchors.map((a): GridAnchor => ({ beat: Math.round(a.beat * factor), time: a.time })),
+  anchors: grid.anchors.map((a): GridAnchor => ({ ...a, beat: Math.round(a.beat * factor) })),
 });
 
 export const shiftGrid = (grid: Grid, seconds: number): Grid => ({
@@ -85,7 +91,20 @@ export function setBarStart(grid: Grid, time: number): Grid {
   const nearestBeat = Math.round(beatAt(grid, time));
   const delta = time - timeAt(grid, nearestBeat);
   const offset = mod(nearestBeat, grid.beatsPerBar);
-  return { ...grid, anchors: grid.anchors.map((a) => ({ beat: a.beat - offset, time: a.time + delta })) };
+  return { ...grid, anchors: grid.anchors.map((a) => ({ ...a, beat: a.beat - offset, time: a.time + delta })) };
+}
+
+/** Count anew so that the beat nearest `time` is beat 1 of a bar. Every beat stays where it is, and so do the bars on the far side of a cut. */
+export function countFrom(grid: Grid, time: number): Grid {
+  const bar = grid.beatsPerBar;
+  const offset = mod(Math.round(beatAt(grid, time)), bar);
+  if (offset === 0) return grid;
+  const part = partAt(grid, time);
+  let n = 0;
+  return { ...grid, anchors: grid.anchors.map((a) => {
+    if (a.cut) n++;
+    return { ...a, beat: a.beat + (n < part ? 0 : n > part ? (part === 0 ? 0 : bar) : part === 0 ? -offset : bar - offset) };
+  }) };
 }
 
 /** Pin the beat nearest to `time` exactly there. The tempo before it bends to fit. */

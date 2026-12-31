@@ -117,3 +117,14 @@
 - In the endurance run a small window of a second program takes the front after a third of the time (`scripts/other-window.mjs`). Before, the app only gave up the front, and in one run Windows left it there.
 - I ended testing on 27 December 2026 to start playing. What was not run is listed in `PROGRESS.md`, and nothing is ticked for it.
 - When the chosen sound device disappears, the sound moves to the default device by itself and the app says so. It goes back when the device returns. His choice in the settings stays as it was.
+- The beat finder was written again for real songs on 31 December 2026. It follows tempo switches and cuts inside a song, and it hears the bar from the snare (1.5 to 5 kHz). A cut of about half a beat shows when the snare changes sides. Checked against the drums of songs separated with demucs. The thresholds are `BEAT` in `src/shared/tuning.ts`.
+- Each analysis keeps how sure it is and which version of the finder made it. Songs from an older version are listened to again at the next start, but never a song whose grid the player has corrected.
+- Sync pressed while both songs play lines up the bars and not only the nearest beats. Two songs a beat apart are in time and still sound wrong.
+- Loading a song turns Sync off on the deck that is playing. Before, the song in the room changed its speed to that of the new one.
+- Sync lets go, and says so, when following would change the tempo by more than 12% (`SYNC.follow`). That only happens where a song switches its tempo.
+- Lines, counters and the crowd show what is heard now and not what the app sends to the sound card, and Play by ear is corrected by the same delay. On this laptop it is about 170 ms, a third of a beat. During demos and tests it is zero.
+- "Beat off?" is on the deck from level 2, because Sync is, and not only in the editor of level 10. The drill stands still meanwhile and nothing is judged. It is hidden for practice songs, whose beat is known, and in gigs.
+- Two usable songs of the player's own are enough to keep the practice songs out, and not four (`OWN.enough`). Two is what a mix needs.
+- Moved songs are looked for in the Music folder at the start, and one button adds the new songs of that folder. For moved songs the app compares file names there and reads the length of a file that has the right name.
+- 12.3 counted the beats of a blend with the tempo of the incoming song. It now uses the outgoing one, as every other drill does. The old mistake only stayed hidden while loading a song changed the speed of the other.
+- Unit, analysis and bot tests ask Windows for full speed like the app does (`tests/full-speed.ts`). Windows ran them at a fraction of the speed in the background, so some hit their time limit.

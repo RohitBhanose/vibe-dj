@@ -73,7 +73,7 @@ export function tone(style: ToneStyle, midi: number, length: number, random: Ran
       right[i] = v * e * (0.8 - sway);
     }
   } else {
-    // Reeds and flute: he played harmonium for years, so the beating between two reeds matters.
+    // Reeds and flute: the beating between two reeds makes a harmonium.
     const vibrato = style === 'flute' ? 0.0045 : 0;
     const partials = style === 'harmonium' ? [1, 0.72, 0.55, 0.42, 0.3, 0.24, 0.17, 0.12, 0.09, 0.06] : [1, 0.28, 0.12, 0.05, 0.02];
     const phases = partials.map(() => random.next());

@@ -199,7 +199,7 @@ const setList: Drill = {
       },
       transition(t) {
         if (place < 0) return;
-        const beats = ((t.start - since) * engine.bpm(t.to)!) / 60;
+        const beats = ((t.start - since) * engine.bpm(t.from)!) / 60;
         if (beats < pace) { s.miss('rushed', `That song had ${Math.round(beats)} beats before the next one came. This drill asks for ${pace} of each.`); if (s.result) return; }
         arrive(t.toTrack ?? idOn(t.to));
       },

@@ -107,10 +107,14 @@ export interface VibeApi {
   saveProgress(progress: Progress): Promise<void>;
   pickFiles(): Promise<string[]>;
   pickFolder(): Promise<string[]>;
+  /** The songs in the Music folder of Windows. */
+  musicFolder(): Promise<string[]>;
   /** The songs inside folders he dropped. Files stay as they are. */
   unfold(paths: string[]): Promise<string[]>;
   /** Which of these files are not there any more. */
   gone(paths: string[]): Promise<string[]>;
+  /** Songs whose files are gone, looked for by name in the music folder, the downloads and beside the other songs. */
+  findMoved(ids: string[]): Promise<{ id: string; source: string }[]>;
   importFiles(paths: string[]): Promise<ImportResult[]>;
   relocate(id: string): Promise<Track | null>;
   startRecording(name: string, gig: string | null): Promise<string>;
@@ -134,7 +138,7 @@ export interface VibeApi {
 }
 
 export const API_NAMES = [
-  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'unfold', 'gone',
+  'boot', 'saveTracks', 'removeTracks', 'saveWaveform', 'loadWaveform', 'saveLists', 'saveSettings', 'saveProgress', 'pickFiles', 'pickFolder', 'musicFolder', 'unfold', 'gone', 'findMoved',
   'importFiles', 'relocate', 'startRecording', 'appendRecording', 'finishRecording', 'deleteRecording', 'exportRecording', 'pickSample',
   'stemStatus', 'separate', 'cancelSeparation', 'pauseSeparation', 'storeRoughStems', 'clearStems', 'saveBackup', 'restoreBackup', 'resetProgress', 'showDataFolder',
 ] as const satisfies readonly (keyof VibeApi)[];

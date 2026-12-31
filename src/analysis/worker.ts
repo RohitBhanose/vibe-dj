@@ -4,10 +4,11 @@ import { songBySlug } from '@/pack/songs-lookup';
 import type { Analysis, AudioPart, BeatsPerBar, TrackAudio, Waveform } from '@/shared/types';
 import { analyse, mixdown } from './index';
 import { roughSplit } from './rough-stems';
+import type { Near } from './tempo';
 
 export type WorkerRequest =
   | { id: number; type: 'practice'; slug: string; analyse: boolean }
-  | { id: number; type: 'analyse'; left: Float32Array; right: Float32Array; sampleRate: number; beatsPerBar: BeatsPerBar }
+  | { id: number; type: 'analyse'; left: Float32Array; right: Float32Array; sampleRate: number; beatsPerBar: BeatsPerBar; near?: Near | undefined }
   | { id: number; type: 'split'; left: Float32Array; right: Float32Array; sampleRate: number };
 
 export type WorkerAnswer =
@@ -35,7 +36,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       }
       answer({ id: request.id, type: 'practice', audio, analysis, waveform }, buffersOf(audio.parts));
     } else if (request.type === 'analyse') {
-      answer({ id: request.id, type: 'analyse', ...analyse(request.left, request.right, request.sampleRate, request.beatsPerBar) });
+      answer({ id: request.id, type: 'analyse', ...analyse(request.left, request.right, request.sampleRate, request.beatsPerBar, request.near) });
     } else {
       const parts = roughSplit(request.left, request.right, request.sampleRate, (progress) => answer({ id: request.id, type: 'progress', progress }));
       answer({ id: request.id, type: 'split', parts }, buffersOf(parts));

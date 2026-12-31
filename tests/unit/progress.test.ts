@@ -46,7 +46,7 @@ describe('unlocking', () => {
 describe('new gear', () => {
   const { controls } = makeBench();
   test('a new level says by name what joins the desk', () => {
-    expect(gearText(2)).toBe('the waveforms, the beat counter and the first hot cue');
+    expect(gearText(2)).toBe('the waveforms, the beat counter, the first hot cue and the beat repair');
     expect(gearText(5)).toBe('PFL, the output switch, the preview volume, the tempo slider, the tempo range, Nudge, the jog wheel and Key lock');
     for (const { n } of LEVELS) { const text = gearText(n); expect(text.length).toBeGreaterThan(5); expect(text).not.toMatch(/, The |undefined/); }
   });

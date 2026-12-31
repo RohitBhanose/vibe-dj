@@ -1,7 +1,7 @@
 /** The level at which each kind of control joins the desk (section 7 of the specification). */
 export const GEAR = {
   load: 1, play: 1, cue: 1, volume: 1, crossfader: 1, tracks: 1, overview: 1,
-  waves: 2, counter: 2, hotcue: 2,
+  waves: 2, counter: 2, hotcue: 2, beat: 2,
   sync: 3, bpm: 3, key: 3,
   gain: 4, high: 4, mid: 4, low: 4, filter: 4, meters: 4, master: 4,
   pfl: 5, output: 5, preview: 5, pitch: 5, range: 5, nudge: 5, jog: 5, keylock: 5,
@@ -19,7 +19,7 @@ export const FULL_LEVEL = 12;
 /** What he reads when he reaches for something that he does not have yet. */
 export const GEAR_NAMES: Record<Gear, string> = {
   load: 'Load', play: 'Play', cue: 'Cue', volume: 'The channel fader', crossfader: 'The crossfader', tracks: 'The track list', overview: 'The overview',
-  waves: 'The waveforms', counter: 'The beat counter', hotcue: 'The first hot cue', sync: 'Sync', bpm: 'BPM', key: 'The key',
+  waves: 'The waveforms', counter: 'The beat counter', hotcue: 'The first hot cue', beat: 'The beat repair', sync: 'Sync', bpm: 'BPM', key: 'The key',
   gain: 'Gain', high: 'The high knob', mid: 'The mid knob', low: 'The low knob', filter: 'The filter', meters: 'The level meters', master: 'The master volume',
   pfl: 'PFL', output: 'The output switch', preview: 'The preview volume', pitch: 'The tempo slider', range: 'The tempo range', nudge: 'Nudge', jog: 'The jog wheel', keylock: 'Key lock',
   loop: 'Loops', hotcues: 'The full set of hot cues', beatjump: 'Beatjump', looproll: 'Loop roll', savedloops: 'Saved loops', quantize: 'Quantize', stop: 'Stop',

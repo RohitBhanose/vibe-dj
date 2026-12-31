@@ -28,7 +28,7 @@ export function Crowd({ log }: { log: MixLog }): ReactNode {
     }
     const { engine, judge } = app;
     const room = judge.current;
-    const beat = room !== null && engine.decks[room].playing ? engine.beat(room) : null;
+    const beat = room !== null && engine.decks[room].playing ? engine.heardBeat(room) : null;
     const now = engine.now();
     const jumping = clamp(1 - (now - log.jumpAt) / 3, 0, 1);
     ctx.clearRect(0, 0, width, height);

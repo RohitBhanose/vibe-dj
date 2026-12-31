@@ -8,6 +8,7 @@ const project = (name: string, timeout: number) => ({
     name,
     include: [`tests/${name}/**/*.test.ts`],
     environment: 'node',
+    setupFiles: ['tests/full-speed.ts'],
     testTimeout: timeout,
     hookTimeout: timeout,
   },

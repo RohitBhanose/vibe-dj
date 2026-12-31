@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { beatAt, matchRate, timeAt } from '@/shared/music';
+import { beatAt, bpmAt, countFrom, matchRate, mod, partAt, timeAt, wrap } from '@/shared/music';
+import type { Grid } from '@/shared/types';
 import { makeDesk, makeTrack } from './sim';
 
 const beat = 0.5; // 120 BPM
@@ -102,6 +103,115 @@ describe('A4 Sync', () => {
     engine.play(0); run(0.4); engine.setSync(1, true); engine.play(1);
     for (let i = 0; i < 40; i++) { run(1); expect(Math.abs(engine.beatOffsetMs(1)!)).toBeLessThan(12); }
   });
+});
+
+/** A song of 100 BPM that somebody cut at 60 s: the beat goes on, but 0.27 s late. */
+const CUT: Grid = { bpm: 100, beatsPerBar: 4, anchors: [{ beat: 0, time: 0.2 }, { beat: 99, time: 59.6 }, { beat: 100, time: 60.47, cut: true }, { beat: 200, time: 120.47 }] };
+/** One that goes from 103 to 160 BPM. */
+const SWITCH: Grid = { bpm: 103, beatsPerBar: 4, anchors: [{ beat: 0, time: 0 }, { beat: 103, time: 60 }, { beat: 104, time: 60.5, cut: true }, { beat: 264, time: 120.5 }] };
+
+describe('Sync with real songs', () => {
+  const barsApart = (engine: ReturnType<typeof makeDesk>['engine']): number => Math.abs(wrap(engine.beat(0)! - engine.beat(1)!, 4));
+
+  test.each([0, 1] as const)('a cut in the song on deck %i is caught within a beat', (cut) => {
+    const { engine, run } = makeDesk(100, 100);
+    engine.setGrid(cut, CUT);
+    engine.seek(cut, 50); engine.play(0); run(0.8); engine.setSync(1, true); engine.play(1); run(5);
+    expect(Math.abs(engine.beatOffsetMs(1)!)).toBeLessThan(1);
+    let off = 0;
+    for (let i = 0; i < 100; i++) {
+      run(0.1);
+      const part = engine.position(cut);
+      if (part > 59.6 && part < 61) continue;
+      off = Math.max(off, Math.abs(engine.beatOffsetMs(1)!));
+      expect(engine.bpm(1)).toBeCloseTo(engine.bpm(0)!, 0);
+    }
+    expect(engine.position(cut)).toBeGreaterThan(62);
+    expect(off).toBeLessThan(1);
+    expect(engine.decks[1].sync).toBe(true);
+  });
+  test('at a cut the tempo stays what it was', () => {
+    for (let t = 1; t < 119; t += 0.13) expect(bpmAt(CUT, t)).toBeCloseTo(100, 6);
+    expect(bpmAt(SWITCH, 60.2)).toBeCloseTo(103, 6);
+    expect(bpmAt(SWITCH, 61)).toBeCloseTo(160, 6);
+    expect([partAt(CUT, 60.4), partAt(CUT, 60.5)]).toEqual([0, 1]);
+  });
+  test('a song that turns into another tempo does not drag the other one along', () => {
+    const { engine, run } = makeDesk(103, 100);
+    engine.setGrid(0, SWITCH);
+    const lost: number[] = [];
+    engine.on('letgo', ({ deck }) => lost.push(deck));
+    engine.seek(0, 55); engine.play(0); engine.setSync(1, true); engine.play(1); run(4);
+    const before = engine.decks[1].pitch;
+    run(6);
+    expect(lost).toEqual([1]);
+    expect(engine.decks[1]).toMatchObject({ sync: false, playing: true });
+    expect(engine.decks[1].pitch).toBeCloseTo(before, 3);
+  });
+  test('loading the next song never changes the speed of the one the room hears', () => {
+    const { engine, run } = makeDesk(120, 126);
+    engine.play(0); run(1); engine.setSync(1, true); engine.play(1); run(1); engine.pause(0);
+    expect(engine.bpm(1)).toBeCloseTo(120, 6);
+    const next = makeTrack('next', 93);
+    engine.load(0, next.track, next.audio); run(2);
+    expect(engine.bpm(1)).toBeCloseTo(120, 6);
+    engine.setSync(0, true); engine.play(0); run(1);
+    expect(engine.bpm(1)).toBeCloseTo(120, 6);
+    expect(engine.bpm(0)).toBeCloseTo(120, 6);
+  });
+  test('pressed while both play, Sync brings the bars together, not only the beats', () => {
+    for (const wait of [0.6, 1.13, 1.7, 2.24]) {
+      const { engine, run } = makeDesk(120, 126);
+      engine.play(0); run(wait); engine.play(1); run(3); engine.setSync(1, true); run(0.5);
+      expect(barsApart(engine), `started after ${wait}`).toBeLessThan(0.001);
+    }
+  });
+});
+
+describe('playing by ear when the sound arrives late', () => {
+  const LAG = 0.173;
+  test.each([true, false])('a press on the one that is heard starts on the one, Sync %s', (sync) => {
+    const { engine, run } = makeDesk(140, 140);
+    engine.lag = () => LAG;
+    engine.setSync(1, sync);
+    engine.play(0);
+    // The start of bar 3 leaves the desk now, and is heard and answered a moment later.
+    run(timeAt(engine.grid(0)!, 8) - 0.2 + LAG);
+    engine.playPause(1); run(1);
+    expect(Math.abs(wrap(engine.beat(0)! - engine.beat(1)!, 4))).toBeLessThan(0.06);
+  });
+  test('the first song simply starts', () => {
+    const { engine, run } = makeDesk();
+    engine.lag = () => LAG;
+    engine.playPause(0); run(1);
+    expect(engine.position(0)).toBeCloseTo(1.188, 2);
+  });
+  test('the screen shows what is heard: never before the start, never after a jump goes back', () => {
+    const { engine, run } = makeDesk();
+    engine.lag = () => LAG;
+    engine.play(0); run(0.05);
+    expect(engine.heard(0)).toBeCloseTo(0.2, 3);
+    run(2);
+    expect(engine.position(0) - engine.heard(0)).toBeCloseTo(LAG, 3);
+    engine.setQuantize(false); engine.seek(0, 40); run(0.03);
+    expect(engine.heard(0)).toBeCloseTo(40, 2);
+    engine.loop(0, 1); run(3);
+    const { start, end } = engine.decks[0].loop!;
+    for (let i = 0; i < 50; i++) { run(0.03); expect(engine.heard(0)).toBeGreaterThanOrEqual(start - 1e-6); expect(engine.heard(0)).toBeLessThan(end); }
+    engine.loopOff(0); engine.pause(0); run(0.02);
+    expect(engine.heard(0)).toBe(engine.position(0));
+  });
+});
+
+test('counting anew moves only the numbers, and only in the part that is wrong', () => {
+  for (const time of [30.05, 90.05]) {
+    const grid = countFrom(CUT, time);
+    expect(grid.anchors.map((a) => a.time)).toEqual(CUT.anchors.map((a) => a.time));
+    expect(mod(Math.round(beatAt(grid, time)), 4)).toBe(0);
+    const far = time < 60 ? 90 : 30;
+    expect(mod(Math.round(beatAt(grid, far)) - Math.round(beatAt(CUT, far)), 4)).toBe(0);
+    expect(grid.anchors.every((a, i) => i === 0 || a.beat > grid.anchors[i - 1]!.beat)).toBe(true);
+  }
 });
 
 describe('A4 hot cues, loops, slip and preview', () => {

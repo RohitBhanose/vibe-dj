@@ -118,7 +118,7 @@ function Today(): ReactNode {
       {first ? (
         <div>
           <h1>Put on your earphones</h1>
-          <p>You keep time on the harmonium, so you already know the sam. Here it is called the one. In a few minutes you will change songs in front of a room.</p>
+          <p>You need no training, only your ears. In a few minutes you will change songs in front of a room.</p>
         </div>
       ) : up.kind === 'drill' ? (
         <div><h1>{up.drill.title}</h1><p>{up.drill.why}</p></div>

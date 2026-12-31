@@ -233,7 +233,7 @@ export function TrackBrowser({ compact = false }: { compact?: boolean }): ReactN
                 {columns.map((c) => (
                   <span key={c.key} className={c.className}>
                     {c.show(t)}
-                    {c.key === 'title' && desk.can('bpm') && t.analysis?.drifts && <em title="Played by hand: the tempo moves, so Sync can slip.">Drifts</em>}
+                    {c.key === 'title' && desk.can('bpm') && desk.unsure(t) && <em title="The beat was hard to hear. Load the song and press Beat off? to put it right.">Beat unsure</em>}
                     {c.key === 'title' && desk.can('details') && !t.gridChecked && t.analysis && <em title="Nobody has checked this beatgrid yet.">Grid unchecked</em>}
                     {c.key === 'title' && !t.analysis && !t.source.startsWith('practice:') && <em>Waiting to be measured</em>}
                     {c.key === 'title' && t.missing && <em>File missing</em>}

@@ -29,6 +29,38 @@ export function namesFromFile(path: string): { title: string; artist: string } {
   return rest.length > 0 ? { artist: artist!.trim(), title: rest.join(' - ').trim() } : { artist: '', title: name };
 }
 
+const SKIP = /^(\.|\$|node_modules$|AppData$)/i;
+const DEEP = 6, MOST = 60000;
+
+/** Looks for files that were moved, by their names. The length of the song tells whether it is really the same one. */
+export async function findMoved(lost: Track[], folders: string[]): Promise<{ id: string; source: string }[]> {
+  const wanted = new Map<string, Track[]>();
+  for (const t of lost) { const name = basename(t.source).toLowerCase(); wanted.set(name, [...wanted.get(name) ?? [], t]); }
+  const found: { id: string; source: string }[] = [];
+  const queue = [...new Set(folders)].map((path) => ({ path, depth: 0 }));
+  const been = new Set<string>();
+  for (let seen = 0; queue.length > 0 && wanted.size > 0 && seen < MOST;) {
+    const { path, depth } = queue.shift()!;
+    if (been.has(path.toLowerCase())) continue;
+    been.add(path.toLowerCase());
+    for (const entry of await readdir(path, { withFileTypes: true }).catch(() => [])) {
+      seen++;
+      if (entry.isDirectory()) { if (depth < DEEP && !SKIP.test(entry.name)) queue.push({ path: join(path, entry.name), depth: depth + 1 }); continue; }
+      const name = entry.name.toLowerCase();
+      const songs = wanted.get(name);
+      if (!songs || !entry.isFile()) continue;
+      const source = join(path, entry.name);
+      const length = (await parseFile(source, { duration: true }).catch(() => null))?.format.duration;
+      const song = songs.find((t) => length === undefined || t.duration === 0 || Math.abs(length - t.duration) < 2);
+      if (!song) continue;
+      found.push({ id: song.id, source });
+      const rest = songs.filter((t) => t !== song);
+      if (rest.length > 0) wanted.set(name, rest); else wanted.delete(name);
+    }
+  }
+  return found;
+}
+
 /** The first bytes tell whether a file is what its name says. */
 async function looksEmpty(path: string): Promise<boolean> {
   const file = await open(path, 'r');

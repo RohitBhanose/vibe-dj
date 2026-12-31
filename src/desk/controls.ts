@@ -1,9 +1,10 @@
 import { KNOBS, type Knob } from '@/audio/engine';
 import { clamp } from '@/shared/music';
+import { SYNC } from '@/shared/tuning';
 import { DECKS, EFFECTS, type DeckId } from '@/shared/types';
 import type { Desk } from './desk';
 import { GEAR, type Gear } from './gear';
-import type { GridEditor } from './grid-editor';
+import type { BeatFix, GridEditor } from './grid-editor';
 import { PART_NAMES, PARTS } from './plan';
 import { PAD_PAGES } from './pads';
 
@@ -64,7 +65,12 @@ export class Controls {
       button('play', 'play', 'Play', () => engine.playPause(deck), () => state().playing);
       hold('cue', 'cue', 'Cue', () => engine.cueDown(deck), () => engine.cueUp(deck), () => state().track !== null && !state().playing);
       button('stop', 'stop', 'Stop', () => engine.stop(deck));
-      button('sync', 'sync', 'Sync', () => engine.setSync(deck, !state().sync), () => state().sync);
+      button('sync', 'sync', 'Sync', () => {
+        engine.setSync(deck, !state().sync);
+        const change = Math.round(state().pitch);
+        if (state().sync && Math.abs(change) > SYNC.strange) desk.tell(`Sync ${change < 0 ? 'slows this song down' : 'speeds this song up'} by ${Math.abs(change)}% to match the other one. That much sounds strange.`);
+      }, () => state().sync);
+      button('beat', 'beat', 'Beat off? Put it right', () => desk.openBeat(deck), () => desk.fix?.deck === deck);
       slide('volume', 'volume', 'Volume', () => state().volume, (v) => engine.setVolume(deck, v), 1);
       for (const knob of KNOBS) slide(knob, knob, KNOB_LABELS[knob], () => state().knobs[knob], (v) => engine.setKnob(deck, knob, v), 0.5);
       button('pfl', 'pfl', 'PFL', () => engine.setPfl(deck, !state().pfl), () => state().pfl);
@@ -131,6 +137,16 @@ export class Controls {
     grid('click', 'Click over the song', (g) => { g.metronome = !g.metronome; }, () => desk.grid?.metronome === true);
     grid('checked', 'Mark as checked', (g) => desk.checkGrid(g.deck), () => desk.grid !== null && engine.decks[desk.grid.deck].track?.gridChecked === true);
     grid('close', 'Close the beatgrid editor', () => desk.closePanel());
+
+    const fix = (id: string, label: string, run: (f: BeatFix) => void, lit: () => boolean = off): void => press(`beat-${id}`, 'beat', label, () => { if (desk.fix) { run(desk.fix); desk.changed(); } }, lit);
+    fix('play', 'Play or pause the song', (f) => engine.playPause(f.deck), () => desk.fix !== null && engine.decks[desk.fix.deck].playing);
+    fix('tap', 'Tap on every beat', (f) => { f.tap(); });
+    fix('one', 'This is beat 1', (f) => f.one());
+    fix('half', 'The click falls between the beats', (f) => f.halfBeat());
+    fix('slower', 'Half as many clicks', (f) => f.halve());
+    fix('faster', 'Twice as many clicks', (f) => f.double());
+    fix('undo', 'Back to how it was', (f) => f.undo());
+    fix('done', 'Sounds right', (f) => f.done());
 
     press('pad-save', 'custom', 'Save this pad', () => { desk.savePad(); }, off);
     press('pad-empty', 'custom', 'Empty this pad', () => desk.emptyPad(), off);

@@ -97,7 +97,7 @@ const variable = (c: VerbContext): string => {
 const deckOf = (c: VerbContext) => c.desk.engine.decks[c.deck];
 
 export const VERBS: Record<string, Verb> = {
-  play: press('play', 'Start the deck.', 'play', (c) => c.desk.engine.play(c.deck), (c) => deckOf(c).playing),
+  play: press('play', 'Start the deck.', 'play', (c) => c.desk.engine.play(c.deck, c.desk.engine.lag()), (c) => deckOf(c).playing),
   pause: press('play', 'Pause the deck.', 'pause', (c) => c.desk.engine.pause(c.deck), (c) => !deckOf(c).playing),
   play_pause: press('play', 'Start or pause the deck.', 'play_pause', (c) => c.desk.engine.playPause(c.deck), (c) => deckOf(c).playing),
   stop: press('stop', 'Stop and go back to the cue point.', 'stop', (c) => c.desk.engine.stop(c.deck), (c) => !deckOf(c).playing),
@@ -108,7 +108,7 @@ export const VERBS: Record<string, Verb> = {
   set_cue: press('cue', 'Put the cue point here.', 'set_cue', (c) => c.desk.engine.setCue(c.deck)),
   goto_cue: press('cue', 'Jump to the cue point without stopping.', 'goto_cue', (c) => c.desk.engine.seek(c.deck, deckOf(c).cue)),
   sync: { ...toggle('sync', 'Match tempo and beat to the other deck.', 'sync', (c) => deckOf(c).sync, (c, on) => c.desk.engine.setSync(c.deck, on)) },
-  play_sync: press('sync', 'Start in time with the other deck.', 'play_sync', (c) => { c.desk.engine.setSync(c.deck, true); c.desk.engine.play(c.deck); }, (c) => deckOf(c).playing && deckOf(c).sync),
+  play_sync: press('sync', 'Start in time with the other deck.', 'play_sync', (c) => { c.desk.engine.setSync(c.deck, true); c.desk.engine.play(c.deck, c.desk.engine.lag()); }, (c) => deckOf(c).playing && deckOf(c).sync),
   match_bpm: press('sync', 'Match only the tempo.', 'match_bpm', (c) => c.desk.engine.matchBpm(c.deck)),
 
   loop: {

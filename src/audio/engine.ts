@@ -1,6 +1,6 @@
 import { crossfaderGain, eqGain, faderGain, filterSetting, gainToDb, MASTER_DEFAULT, trimGain } from '@/shared/curves';
-import { beatAt, bpmAt, clamp, matchRate, mod, timeAt, wrap } from '@/shared/music';
-import { AUDIO, JUDGE } from '@/shared/tuning';
+import { beatAt, bpmAt, clamp, matchRate, mod, partAt, timeAt, wrap } from '@/shared/music';
+import { AUDIO, JUDGE, SYNC } from '@/shared/tuning';
 import {
   DECKS, other, STEMS,
   type CrossfaderCurve, type DeckId, type EffectName, type Grid, type HotCue, type OutputMode,
@@ -59,6 +59,8 @@ export interface EngineEvents {
   /** A hand moving the record. */
   scratch: { deck: DeckId; velocity: number; time: number };
   sample: { slot: number; time: number };
+  /** Sync let go of a deck, because the beat of a song changed to something it cannot follow. */
+  letgo: { deck: DeckId };
   meter: MeterReading;
 }
 
@@ -103,13 +105,20 @@ export class Engine {
   private readonly startsAt = [0, 0, 0];
   private seq = 0;
   private readonly syncOffset: [number, number] = [0, 0];
+  /** The parts of the two songs that were playing when Sync last looked. */
+  private readonly syncParts = ['', ''];
+  /** Seconds from this desk to the ear. Whoever plays by ear answers to what left the desk that long ago. */
+  lag: () => number = () => 0;
+  /** Audio time at which a deck last started, jumped or was loaded, and at which its loop closed. */
+  private readonly movedAt = [0, 0, 0];
+  private readonly loopedAt = [0, 0, 0];
   private glide: { to: number; speed: number } | null = null;
   private lastTick = 0;
   private readonly audio: (TrackAudio | null)[] = [null, null];
   private saved: { crossfader: number; decks: { deck: Deck; position: number }[] } | null = null;
   private house: StripSettings | null = null;
   private readonly listeners: { [K in keyof EngineEvents]: Set<Listener<K>> } = {
-    change: new Set(), load: new Set(), eject: new Set(), ended: new Set(), act: new Set(), scratch: new Set(), sample: new Set(), meter: new Set(),
+    change: new Set(), load: new Set(), eject: new Set(), ended: new Set(), act: new Set(), scratch: new Set(), sample: new Set(), letgo: new Set(), meter: new Set(),
   };
 
   constructor(readonly backend: Backend) {
@@ -148,6 +157,26 @@ export class Engine {
       p = m.loop.start + mod(p - m.loop.start, m.loop.end - m.loop.start);
     }
     return p / sr;
+  }
+
+  /**
+   * The place in the song that can be heard right now. The screen shows this one, so that what the eye sees lands
+   * together with what the ear hears, also on Bluetooth. A hand on the record sees its own moves at once.
+   */
+  heard(deck: DeckId, time = this.now()): number {
+    const m = this.models[deck]!;
+    const lag = clamp(this.lag(), 0, 0.5);
+    if (lag === 0 || !m.playing || m.mode !== 'normal') return this.position(deck, time);
+    const at = Math.max(time - lag, this.movedAt[deck]!);
+    const p = this.position(deck, at);
+    const { loop } = this.decks[deck];
+    return loop && p < loop.start && at > this.loopedAt[deck]! ? p + loop.end - loop.start : p;
+  }
+
+  /** The beat that can be heard right now. */
+  heardBeat(deck: DeckId): number | null {
+    const grid = this.grid(deck);
+    return grid ? beatAt(grid, this.heard(deck)) : null;
   }
 
   /** Real speed right now, including nudges and scratches. */
@@ -254,6 +283,8 @@ export class Engine {
     const deck = this.decks[id];
     const keep = { pitchRange: deck.pitchRange, keyLock: deck.keyLock, slip: deck.slip, vinyl: deck.vinyl, sync: deck.sync, knobs: deck.knobs, volume: deck.volume, pfl: deck.pfl, effect: { ...deck.effect, on: false }, loopBeats: deck.loopBeats };
     if (deck.playing) this.act(id, 'stop');
+    // The song the room is hearing keeps its speed. From here on the new one has to follow.
+    if (this.decks[other(id)].playing) this.decks[other(id)].sync = false;
     Object.assign(deck, newDeck(id), keep);
     deck.track = track;
     deck.hasStems = audio.parts.length > 1;
@@ -274,6 +305,9 @@ export class Engine {
     this.emit('load', { deck: id, track });
     this.changed(id);
   }
+
+  /** The cue point back to the first bar. */
+  freshCue(id: DeckId): void { const deck = this.decks[id]; if (deck.track) { deck.cue = this.firstBeat(deck.track); this.changed(id); } }
 
   private firstBeat(track: Track): number {
     const grid = track.analysis?.grid;
@@ -351,11 +385,13 @@ export class Engine {
   private jumpAt(id: DeckId, time: number, at: number): void {
     this.send(id, { type: 'seek', position: this.samples(time) }, at);
     this.predict(id, { position: this.samples(time), time: at });
+    this.movedAt[id] = at;
   }
 
   private startAt(id: DeckId, time: number, at: number): void {
     const deck = this.decks[id];
     this.startsAt[id] = at;
+    this.movedAt[id] = at;
     this.send(id, { type: 'play', position: this.samples(time) }, at);
     this.predict(id, { position: this.samples(time), time: at, playing: true, mode: 'normal', rate: this.rate(id) * (1 + deck.bend) });
     deck.playing = true;
@@ -364,7 +400,8 @@ export class Engine {
     this.changed(id);
   }
 
-  play(id: DeckId): void {
+  /** `lag` is for a press made by ear: the song joins in as if the press had come when the sound left the desk. */
+  play(id: DeckId, lag = 0): void {
     const deck = this.decks[id];
     if (!deck.track) return;
     deck.cueHeld = false;
@@ -374,11 +411,13 @@ export class Engine {
     const at = this.now() + AUDIO.startLead;
     let time = this.position(id);
     if (time >= deck.track.duration - 0.01) time = deck.cue;
+    const late = this.decks[other(id)].playing ? lag : 0;
     if (deck.sync) {
       this.matchTempo(id);
-      time = this.inPhase(id, time, at);
+      time = this.inPhase(id, time, at - late);
       this.syncOffset[id] = 0;
     }
+    time += late * this.rate(id);
     this.startAt(id, time, at);
   }
 
@@ -405,7 +444,7 @@ export class Engine {
   playPause(id: DeckId): void {
     const deck = this.decks[id];
     if (deck.playing && !deck.cueHeld && deck.hotCueHeld === null) this.pause(id);
-    else if (deck.playing) { deck.cueHeld = false; deck.hotCueHeld = null; this.changed(id); } else this.play(id);
+    else if (deck.playing) { deck.cueHeld = false; deck.hotCueHeld = null; this.changed(id); } else this.play(id, this.lag());
   }
 
   stop(id: DeckId): void {
@@ -516,8 +555,8 @@ export class Engine {
   /** Match the tempo only, leaving the beat where it is. */
   matchBpm(id: DeckId): void { this.matchTempo(id); this.changed(id); }
 
-  /** The time nearest `time` that puts this deck's beat in phase with the other at audio time `at`. */
-  private inPhase(id: DeckId, time: number, at: number): number {
+  /** The time nearest `time` that puts this deck's beat in phase with the other at audio time `at`. With `size` 4 also its bar. */
+  private inPhase(id: DeckId, time: number, at: number, size = 1): number {
     const grid = this.grid(id);
     const o = other(id);
     if (!grid || !this.decks[o].playing) return time;
@@ -526,9 +565,9 @@ export class Engine {
     if (theirs === null || theirBpm === null) return time;
     const mine = beatAt(grid, time);
     const ratio = Math.log2(theirBpm / (bpmAt(grid, time) * this.rate(id)));
-    const error = ratio > 0.5 ? wrap(mine * 2 - theirs, 1) / 2 : ratio < -0.5 ? wrap(mine - theirs * 2, 1) : wrap(mine - theirs, 1);
+    const error = ratio > 0.5 ? wrap(mine * 2 - theirs, size) / 2 : ratio < -0.5 ? wrap(mine - theirs * 2, size) : wrap(mine - theirs, size);
     let beat = mine - error;
-    if (timeAt(grid, beat) < 0) beat += 1;
+    if (timeAt(grid, beat) < 0) beat += size;
     return timeAt(grid, beat);
   }
 
@@ -540,10 +579,22 @@ export class Engine {
       this.syncOffset[id] = 0;
       if (this.matchTempo(id) && deck.playing) {
         const at = this.now() + AUDIO.startLead;
-        this.jumpAt(id, this.inPhase(id, this.position(id, at), at), at);
+        this.jumpAt(id, this.inPhase(id, this.position(id, at), at, this.bar), at);
       }
+      this.syncParts[id] = this.parts(id);
     }
     this.changed(null);
+  }
+
+  /** Two songs that both play fall into step bar on bar, so that kick meets kick and snare meets snare. */
+  private get bar(): number {
+    const [a, b] = DECKS.map((d) => this.grid(d)?.beatsPerBar);
+    return a !== undefined && a === b ? a : 1;
+  }
+
+  /** Which part of each song is playing, counted in cuts. */
+  private parts(id: DeckId, now = this.now()): string {
+    return [id, other(id)].map((d) => { const grid = this.grid(d as DeckId); return grid ? partAt(grid, this.position(d as DeckId, now)) : 0; }).join(' ');
   }
 
   /** Follow the other deck's tempo, and on tracks whose own tempo moves, keep pulling the beat back. */
@@ -551,15 +602,38 @@ export class Engine {
     const o = other(id);
     const mine = this.grid(id);
     if (!mine || !this.decks[o].track || this.decks[id].bend !== 0 || this.decks[o].bend !== 0) return;
+    const [a, b] = [this.decks[id], this.decks[o]];
+    // A song that plays alone keeps its speed, whatever is being done on the silent deck.
+    if (a.playing && !b.playing) return;
     const theirs = this.bpm(o, now);
     if (theirs === null) return;
     let rate = matchRate(bpmAt(mine, this.position(id, now)), theirs);
     const moving = mine.anchors.length > 1 || (this.grid(o)?.anchors.length ?? 0) > 1;
-    if (moving && this.decks[id].playing && this.decks[o].playing && this.decks[id].mode === 'normal' && this.decks[o].mode === 'normal') {
+    const parts = moving ? this.parts(id, now) : '';
+    const crossed = parts !== this.syncParts[id];
+    this.syncParts[id] = parts;
+    if (moving && a.playing && b.playing && a.mode === 'normal' && b.mode === 'normal') {
+      // One of the songs was cut here, or its beat changed. Pulling would take many beats, so fall back into step at once.
+      if (crossed && Math.abs(rate / this.rate(id) - 1) > SYNC.follow) { a.sync = false; this.changed(null); this.emit('letgo', { deck: id }); return; }
       const error = this.phaseError(id, now);
-      if (error !== null) rate *= 1 - clamp(wrap(error - this.syncOffset[id], 1) * 0.5, -0.03, 0.03);
+      const off = error === null ? 0 : wrap(error - this.syncOffset[id], 1);
+      if (crossed && Math.abs(off) > SYNC.jump && !a.loop && !b.loop) {
+        this.syncOffset[id] = 0;
+        this.setRate(id, (rate - 1) * 100);
+        const at = now + AUDIO.startLead;
+        this.jumpAt(id, this.inPhase(id, this.position(id, at), at, this.bar), at);
+        return;
+      }
+      // Between the last beat before a cut and the first one after it there is nothing to follow.
+      if (!this.atCut(id, now) && !this.atCut(o, now)) rate *= 1 - clamp(off * 0.5, -SYNC.pull, SYNC.pull);
     }
     if (Math.abs(rate - this.rate(id)) > 1e-10) this.setRate(id, (rate - 1) * 100);
+  }
+
+  private atCut(id: DeckId, now: number): boolean {
+    const time = this.position(id, now);
+    const next = this.grid(id)!.anchors.find((a) => a.time > time);
+    return next?.cut === true;
   }
 
   /** Lean on the record: -1 slower, 1 faster, 0 let go. */
@@ -669,6 +743,7 @@ export class Engine {
     const now = this.now();
     const position = this.samples(this.position(id, now));
     deck.loop = { start, end, beats };
+    this.loopedAt[id] = this.now() + (end - start) / this.rate(id);
     this.send(id, { type: 'loop', start: this.samples(start), end: this.samples(end), slip });
     const loop = { start: this.samples(start), end: this.samples(end) };
     const inside = position >= loop.end ? loop.start + mod(position - loop.start, loop.end - loop.start) : position;

@@ -185,7 +185,7 @@ const handover: Drill = {
 
 const findTheOne: Drill = {
   id: '2.1', level: 2, title: 'Find the one', skills: ['phrasing'],
-  why: 'You know the sam. DJs call it the one: the first beat of the bar, where everything comes together.',
+  why: 'Indian musicians call it the sam, DJs call it the one: the first beat of the bar, where everything comes together.',
   aim: (stars) => `Tap Space on the one of every bar. 8 hits within ${[0, 140, 90, 60][stars]} ms.`,
   steps: [{ text: 'Listen for four beats: 1, 2, 3, 4. Tap Space only on 1.', on: ['1.counter', 'waves', 'tap'] }],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),

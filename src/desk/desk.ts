@@ -6,7 +6,7 @@ import { DECKS, other, type CrossfaderCurve, type DeckId, type Grid, type Output
 import { actionName, comboName, keyMap, keyProblem, moveKey, resetKey, withoutKey, comboOf, type KeyLike } from '@/script/keys';
 import { Scripts, type Held } from '@/script/scripts';
 import { FULL_LEVEL, GEAR, type Gear } from './gear';
-import { GridEditor } from './grid-editor';
+import { BeatFix, GridEditor } from './grid-editor';
 import type { Library, SortKey } from './library';
 import { openPages, PAD_PAGES, padsOf, type PadPage } from './pads';
 import { addTo, moved, without, type Part, type Plan } from './plan';
@@ -26,7 +26,7 @@ export interface Host {
 const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, save: () => undefined, lag: () => 0 };
 
 /** What stands in the place of the track list. */
-export type Panel = 'grid' | 'pad' | 'keys' | 'midi';
+export type Panel = 'beat' | 'grid' | 'pad' | 'keys' | 'midi';
 export interface Draft extends PadSetup { index: number; problem: string | null }
 
 /** A name for a pad he did not name himself. */
@@ -127,6 +127,9 @@ export class Desk {
     this.activeDeck = deck;
     this.changed();
     try {
+      // It may have been tidied away into another folder, or be next in line for a better look at its beat.
+      if (found.missing) await this.library.findMoved();
+      await this.library.settled(id);
       const { audio } = await this.source.load(found);
       if (found.missing) void this.library.recheck();
       if (token !== this.tokens[deck]) return false;
@@ -139,7 +142,7 @@ export class Desk {
       // Until he has a Gain knob, songs of every loudness come in equally strong.
       if (!this.can('gain') && !found.source.startsWith('practice:') && found.analysis) this.engine.setKnob(deck, 'gain', trimKnob(OWN.loudness - found.analysis.loudness));
       this.ownMarks[deck] = this.marks(deck);
-      if (found.analysis?.drifts && !options.fresh) this.tell(`${found.title} was played by hand, so its tempo drifts. Sync can slip. Listen and nudge.`);
+      if (this.unsure(found) && this.can('beat')) this.tell(`The beat of ${found.title} was hard to hear. Press "Beat off?" on deck ${deck + 1} and tap along, so that Sync gets it right.`);
       return true;
     } catch (error) {
       if (token === this.tokens[deck]) this.tell(error instanceof Error ? error.message : String(error), 'warn');
@@ -163,12 +166,15 @@ export class Desk {
     } catch { /* the song on the deck keeps playing as it is */ }
   }
 
-  /** A repaired beatgrid, for the deck and for good. */
-  setGrid(deck: DeckId, grid: Grid): void {
+  /** Nobody can tell yet whether Sync will be right with this song. */
+  unsure(track: Track): boolean { return track.analysis?.sure === false && !track.gridChecked; }
+
+  /** A repaired beatgrid, for the deck and for good. In a drill the deck holds a copy, which only `keep` writes through. */
+  setGrid(deck: DeckId, grid: Grid, keep = false): void {
     const { track } = this.engine.decks[deck];
     if (!track?.analysis) return;
     this.engine.setGrid(deck, grid);
-    if (!this.fresh[deck]) this.library.update(track.id, { analysis: { ...track.analysis, grid } });
+    if (!this.fresh[deck] || keep) this.library.update(track.id, { analysis: { ...track.analysis, grid } });
   }
 
   get busy(): boolean { return this.loading.some((l) => l !== null); }
@@ -253,16 +259,36 @@ export class Desk {
 
   /** Open one of the editors in the place of the track list. The same button closes it. */
   openPanel(panel: Panel): void { const open = this.panel === panel; this.closePanel(); if (!open) this.panel = panel; this.changed(); }
-  closePanel(): void { this.panel = null; this.grid = null; this.draft = null; this.learning = null; this.changed(); }
+  closePanel(): void { const { grid } = this; this.panel = null; this.grid = null; grid?.leave(); this.draft = null; this.learning = null; this.changed(); }
 
   openGrid(deck: DeckId): void { this.closePanel(); this.panel = 'grid'; this.grid = new GridEditor(this, deck); this.changed(); }
+
+  /** "Beat off?" on a deck. The same button closes it. */
+  openBeat(deck: DeckId): void {
+    const open = this.grid instanceof BeatFix && this.grid.deck === deck;
+    this.closePanel();
+    if (open || !this.engine.decks[deck].track?.analysis) return;
+    this.panel = 'beat';
+    this.grid = new BeatFix(this, deck);
+    this.changed();
+  }
+  get fix(): BeatFix | null { return this.grid instanceof BeatFix ? this.grid : null; }
+
+  /** The beat has moved, so a cue point that nobody set moves along to the first bar. */
+  freshCue(deck: DeckId): void {
+    const { track } = this.engine.decks[deck];
+    if (!track) return;
+    if (track.cue === null) { this.ownMarks[deck] = ''; this.engine.freshCue(deck); this.ownMarks[deck] = this.marks(deck); }
+    this.engine.seek(deck, this.engine.decks[deck].cue);
+  }
 
   /** He has listened to the beatgrid of this song and says it is right. */
   checkGrid(deck: DeckId, on?: boolean): void {
     const { track } = this.engine.decks[deck];
     if (!track) return;
     const gridChecked = on ?? !track.gridChecked;
-    if (this.fresh[deck]) track.gridChecked = gridChecked; else this.library.update(track.id, { gridChecked });
+    if (this.fresh[deck]) track.gridChecked = gridChecked;
+    if (!this.fresh[deck] || this.fix) this.library.update(track.id, { gridChecked });
     this.changed();
   }
 

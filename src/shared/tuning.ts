@@ -101,7 +101,6 @@ export const CHAOS = {
 /** "Watch me": seconds until the drill comes back when the hands are finished without a result, or have not moved. */
 export const DEMO = { settle: 8, stuck: 90 } as const;
 
-/** His own songs in the drills. */
 /** Beatgrids of songs from files, in seconds. */
 export const BEAT = {
   /** Beats this close to a steady line are steady. Smaller than anybody hears. */
@@ -114,13 +113,38 @@ export const BEAT = {
   offBeat: 1.15,
   /** A snare tells where the bar is when it is this much stronger than what falls on the other beats. */
   snare: 1.25,
+  /** Two snares in a bar are about equally loud. */
+  pair: 0.6,
+  /** How much stronger the snare has to be on one side of the beat before a cut, and on the other side after it, for a cut of half a beat. */
+  turn: 1.5,
   /** On songs played by hand, how far a beat may lie from the grid before it gets a pin. */
   pin: 0.009,
+  /** How far the beat has to stand out before it is trusted, where 1 is chance: when the tempo is steady, and when it seems to move. Music without a beat reaches 4.6, but never with a steady tempo. */
+  sure: 3, sureMoving: 6,
+  /** Goes up when the beat finder gets better. Songs measured by an older one are then listened to again. */
+  version: 2,
 } as const;
 
+/** "Beat off?": how many taps it takes, and how close to them the tempo has to be that the app then finds. */
+export const FIX = { taps: 8, near: 0.06 } as const;
+
+/** Sync between two decks. */
+export const SYNC = {
+  /** Most that a deck is slowed or sped up to pull its beat back, as a share. */
+  pull: 0.03,
+  /** Beats two songs may lie apart after a cut before one of them jumps back into step. */
+  jump: 0.04,
+  /** When the beat of a song changes, Sync follows a new tempo up to this share away. Beyond that the other song would sound wrong. */
+  follow: 0.12,
+  /** Percent of change from which on Sync warns that the song will sound strange. */
+  strange: 12,
+} as const;
+
+/** The player's own songs in the drills. */
+
 export const OWN = {
-  /** With this many usable songs the practice songs leave the lists. */
-  enough: 4,
+  /** With this many usable songs the practice songs leave the lists. Two decks need two. */
+  enough: 2,
   /** A drill needs this many beats: the first drop, some room after it, and the end that is looped. */
   beats: 256,
   slowest: 60,

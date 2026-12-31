@@ -52,7 +52,7 @@ function Counter({ deck }: { deck: DeckId }): ReactNode {
   const last = useRef('');
   const beats = engine.grid(deck)?.beatsPerBar ?? 4;
   useFrame(() => {
-    const beat = engine.beat(deck);
+    const beat = engine.heardBeat(deck);
     const loaded = beat !== null;
     const inBar = loaded ? mod(Math.floor(beat + 0.02), beats) : -1;
     const bar = loaded ? mod(Math.floor((beat + 0.02) / beats), PHRASE_BARS) : -1;
@@ -82,7 +82,9 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
       {track?.hasCover && <img className="cover" src={`/cover/${encodeURIComponent(track.id)}`} alt="" />}
       <div className="deck-song">
         <strong>{loading ? `Loading ${loading.title}` : track?.title ?? `Deck ${deck + 1} is empty`}</strong>
-        <span>{track ? track.artist || 'Unknown artist' : loading ? 'One moment' : 'Pick a song below and press Load'}</span>
+        <span className="deck-artist"><span>{track ? track.artist || 'Unknown artist' : loading ? 'One moment' : 'Pick a song below and press Load'}</span>
+          <On gear="beat">{track?.analysis && !track.source.startsWith('practice:') && app.view.name !== 'gig' && <Press id={`${deck + 1}.beat`} className={`beat-off ${desk.unsure(track) ? 'unsure' : ''}`}>Beat off?</Press>}</On>
+        </span>
       </div>
       <On gear="counter"><Counter deck={deck} /></On>
       <div className="deck-numbers">
@@ -91,7 +93,6 @@ function Header({ deck }: { deck: DeckId }): ReactNode {
         {track && <Live className="time" label="Time left" read={left} />}
       </div>
       <Press id={`${deck + 1}.load`} className="load">Load</Press>
-      {track?.analysis?.drifts && desk.can('sync') && <span className="mark" title="Played by hand: the tempo moves, so Sync can slip. Listen and nudge.">Drifts</span>}
       {app.engine.decks[deck].hasStems && track && desk.can('stems') && app.loader.stems.ready[track.id] === 'rough' && <span className="mark" title="Made without the separator, so parts leak into each other.">Rough split</span>}
     </header>
   );

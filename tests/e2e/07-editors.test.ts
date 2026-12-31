@@ -1,5 +1,8 @@
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { IN_EDITORS, launch, shot, type Running } from './harness';
+import { IN_EDITORS, launch, ROOT, shot, type Running } from './harness';
+import { song as songFile } from './song-file';
 
 let run: Running;
 const pressed = new Set<string>();
@@ -19,6 +22,55 @@ const song = (page: Page, deck: 0 | 1, slug: string, at = 30): Promise<void> => 
   desk.browse({ list: null, search: '', selected: `practice-${s}` });
   engine.seek(d, t);
 }, [deck, slug, at] as const);
+
+test('C1 "Beat off?": eight taps on the space bar put a wrong beat right, and every button of the panel works', async () => {
+  const { page } = run;
+  const path = join(mkdtempSync(join(ROOT, '.tmp/data/songs-')), 'Off Beat.wav');
+  songFile(path, 94, 0.8);
+  await page.evaluate(async (file) => {
+    const { app } = window;
+    await app.importSongs([file]);
+    const track = [...app.library.tracks.values()].find((t) => t.title === 'Off Beat')!;
+    // As if the app had misheard it.
+    app.library.update(track.id, { analysis: { ...track.analysis!, sure: false, grid: { bpm: 123.5, beatsPerBar: 4, anchors: [{ beat: 0, time: 0.4 }] } } });
+    await app.desk.load(0, track.id, { force: true });
+    await app.desk.load(1, track.id, { force: true });
+  }, path);
+  await expect(page.locator('.notice')).toContainText('hard to hear');
+  // The practice songs have no such button, so both decks and the keyboard are tried here.
+  await press(page, '2.beat', 'keyboard');
+  await expect(page.locator('.beat-fix')).toContainText('Does it fit the song?');
+  await press(page, 'beat-done');
+  await page.evaluate(() => { const { app } = window; app.engine.eject(1); const t = [...app.library.tracks.values()].find((x) => x.title === 'Off Beat')!; app.library.update(t.id, { gridChecked: false }); });
+  await press(page, '1.beat');
+  await expect(page.locator('.beat-fix')).toContainText('Does it fit the song?');
+  const heard = (): Promise<number> => page.evaluate(() => { const { engine } = window.app; return ((engine.position(0) - window.app.latency - 0.1) * 94) / 60; });
+  await expect.poll(heard).toBeGreaterThan(2);
+  // On the beat that is heard, as a person does.
+  for (let i = 0; i < 8; i++) {
+    await page.waitForFunction((next) => ((window.app.engine.position(0) - window.app.latency - 0.1) * 94) / 60 >= next, Math.floor(await heard()) + 1, { polling: 4 });
+    await page.keyboard.press('Space');
+    if (i === 2) await expect(page.locator('.beat-say')).toHaveText('Keep going, 5 more.');
+  }
+  await expect(page.locator('.beat-say')).toContainText('Found it', { timeout: 30_000 });
+  await shot(page, 'beat-off');
+  const grid = (): Promise<{ bpm: number; first: number }> => page.evaluate(() => { const g = window.app.engine.grid(0)!; return { bpm: g.bpm, first: g.anchors[0]!.time }; });
+  const found = await grid();
+  expect(found.bpm).toBe(94);
+  const off = ((found.first - 0.1) * 94) / 60;
+  expect(Math.abs(off - Math.round(off)) * 638).toBeLessThan(12);
+  await press(page, 'beat-half'); expect((await grid()).first - found.first).toBeCloseTo(30 / 94, 4);
+  await press(page, 'beat-slower', 'keyboard'); expect((await grid()).bpm).toBe(47);
+  await press(page, 'beat-faster'); expect((await grid()).bpm).toBe(94);
+  await press(page, 'beat-undo'); expect((await grid()).bpm).toBe(123.5);
+  await press(page, 'beat-play'); expect(await page.evaluate(() => window.app.engine.decks[0].playing)).toBe(false);
+  await press(page, 'beat-play');
+  await press(page, 'beat-tap'); await expect(page.locator('.beat-say')).toHaveText('Keep going, 7 more.');
+  await press(page, 'beat-one'); expect(await page.evaluate(() => window.app.desk.fix?.changed)).toBeDefined();
+  await press(page, 'beat-done');
+  await expect(page.locator('.beat-fix')).toHaveCount(0);
+  expect(await page.evaluate(async () => { const { library, desk, engine } = window.app; const t = [...library.tracks.values()].find((x) => x.title === 'Off Beat')!; const { gridChecked } = t; engine.eject(0); desk.closePanel(); await library.remove([t.id]); return gridChecked; })).toBe(true);
+});
 
 test('C1 the beatgrid editor does what each button says, by mouse and by keyboard', async () => {
   const { page } = run;

@@ -83,7 +83,7 @@ export class RhythmPainter {
   private lane(ctx: CanvasRenderingContext2D, deck: DeckId, engine: Engine, wave: Waveform | null, grid: Grid | null, now: number, width: number, top: number, lane: number, ratio: number, scale: number): void {
     const state = engine.decks[deck];
     const color = COLORS.deck[deck];
-    const position = engine.position(deck, now);
+    const position = engine.heard(deck, now);
     const x = (time: number): number => width / 2 + (time - position) * scale;
     const from = position - width / 2 / scale;
     const to = position + width / 2 / scale;
@@ -157,7 +157,7 @@ export class OverviewPainter {
     if (wave && key.some((k, i) => k !== this.key[i])) { this.cache = this.draw(wave, Math.round(width * ratio), Math.round(height * ratio)); this.key = key; }
     if (wave && this.cache) ctx.drawImage(this.cache, 0, 0, width, height);
     const x = (time: number): number => (time / duration) * width;
-    const position = engine.position(this.deck);
+    const position = engine.heard(this.deck);
     ctx.fillStyle = `${COLORS.back}a8`;
     ctx.fillRect(0, 0, x(position), height);
     if (state.loop) { ctx.fillStyle = `${color}66`; ctx.fillRect(x(state.loop.start), 0, Math.max(3, x(state.loop.end) - x(state.loop.start)), height); }
@@ -201,7 +201,7 @@ export class JogPainter {
     ctx.clearRect(0, 0, size, size);
     ctx.drawImage(this.plate, 0, 0, size, size);
     const c = size / 2;
-    const angle = (engine.position(this.deck) / SECONDS_PER_TURN) * Math.PI * 2 - Math.PI / 2;
+    const angle = (engine.heard(this.deck) / SECONDS_PER_TURN) * Math.PI * 2 - Math.PI / 2;
     ctx.save();
     ctx.translate(c, c);
     ctx.rotate(angle);
