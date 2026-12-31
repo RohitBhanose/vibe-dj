@@ -69,14 +69,14 @@ if (status !== 0 || !existsSync(exe)) fail(`The installer ended with ${status} a
 console.log(`installer unpacked ${readdirSync(install).length} files and folders`);
 
 const dataA = join(work, 'data-installed');
-const app = await _electron.launch({ executablePath: exe, args: [], env: { ...env, VIBE_DJ_DATA: dataA } });
+const app = await _electron.launch({ executablePath: exe, args: ['--mute-audio'], env: { ...env, VIBE_DJ_DATA: dataA } });
 await play('installed', await app.firstWindow(), dataA, () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => m.pid)));
 await app.close();
 
 // The portable app is a shell around the real one, so it is reached through the debugging port instead.
 const dataB = join(work, 'data-portable');
 const port = 9400 + Math.floor(Math.random() * 400);
-const shell = spawn(found['portable app'], [`--remote-debugging-port=${port}`], { env: { ...env, VIBE_DJ_DATA: dataB }, stdio: 'ignore' });
+const shell = spawn(found['portable app'], ['--mute-audio', `--remote-debugging-port=${port}`], { env: { ...env, VIBE_DJ_DATA: dataB }, stdio: 'ignore' });
 let browser = null;
 for (let i = 0; i < 120 && !browser; i++) { try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); } catch { await new Promise((r) => { setTimeout(r, 500); }); } }
 if (!browser) { shell.kill(); fail('The portable app did not start within a minute'); }

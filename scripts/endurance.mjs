@@ -14,7 +14,7 @@ rmSync(data, { recursive: true, force: true });
 mkdirSync(data, { recursive: true });
 if (existsSync(join(root, '.tmp/seed'))) cpSync(join(root, '.tmp/seed'), data, { recursive: true });
 
-const app = await _electron.launch({ args: [root], env: { ...process.env, VIBE_DJ_DATA: data, VIBE_DJ_TEST: '1', VIBE_DJ_SIZE: '1536x816' } });
+const app = await _electron.launch({ args: ['--mute-audio', root], env: { ...process.env, VIBE_DJ_DATA: data, VIBE_DJ_TEST: '1', VIBE_DJ_QUIET: '1', VIBE_DJ_SIZE: '1536x816' } });
 const page = await app.firstWindow();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
