@@ -44,10 +44,11 @@
 - 31 December: my own songs did not sound together after Sync. Four causes, all fixed: the beat of real songs was often misheard, the sound delay was ignored by lines, counters and Play, loading a song changed the speed of the one that was playing, and songs with a cut or a tempo switch fell out of step (tests `real`, `beat-fix`, `engine`)
 - 31 December: "Beat off?" on each deck puts a wrong beat right in a few seconds: tap along, or move the click (`07-editors`). "Beat unsure" marks the songs that need it
 - 31 December: moved songs are found again by themselves, and one button adds the new songs of the Music folder (`13-own-songs`). Two own songs are enough to keep the practice songs out
+- 31 December: two more faults found on the way: a song taken off a deck while it was loading came back, and long titles with a cover pushed Load and Sync out of sight on small screens (`13-own-songs`)
+- 31 December: ready for everyone: PolyForm Noncommercial licence, `THIRD_PARTY.md`, README for everyone, comments that speak of the player. A fresh clone was installed, tested and started
 
 ## Next
-- I stopped testing on 27 December 2026 to start playing. The final app is in `release/VIBE DJ (final)`, the installer and the portable app in `release/`
-- Not done because of that, for later: a passing 15-minute endurance run (E6), `npm run verify` on the final code (the last full pass was on the commit "Take all 54 screens in both sizes again with the final code", before the app asked to go before other programs), `scripts/check-package.mjs` on the last build, and `ACCEPTANCE.md`
+- `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code
 
 ## Weakest moments of the play-through, all fixed
 1. Passing a level said "Level 2 is open" and not what had joined the desk. Now the card names it, and the new gear glows.
