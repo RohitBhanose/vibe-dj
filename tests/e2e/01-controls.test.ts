@@ -22,6 +22,8 @@ async function reset(page: Page): Promise<void> {
     desk.scripts.stopAll(); desk.releaseAll();
     if (engine.sandbox) engine.leaveSandbox();
     engine.setCrossfader(0.5); engine.setQuantize(true); desk.showAll();
+    // A song that an earlier press sent on its way would arrive in the middle of the next check.
+    while (desk.busy) await new Promise((r) => setTimeout(r, 20));
     for (const [deck, id] of [[0, 'practice-glass-garden'], [1, 'practice-last-local']] as const) {
       engine.resetDeck(deck); engine.stop(deck);
       if (engine.decks[deck].track?.id !== id) await desk.load(deck, id, { fresh: true, force: true });
@@ -207,7 +209,8 @@ test('E6 a song is handed to the audio thread, which never has to copy it while 
   const memory = await page.evaluate(async () => {
     const { app } = window;
     const { memory: kept } = app.engine.backend as unknown as { memory: { kept: number } };
-    await app.desk.load(1, 'practice-glass-garden', { force: true });
+    // Twice, so that what comes back is as large as what the deck gets next, whatever was played before this test.
+    for (let i = 0; i < 2; i++) await app.desk.load(1, 'practice-glass-garden', { force: true });
     await new Promise((r) => setTimeout(r, 200));
     const back = kept.kept;
     const real = window.ArrayBuffer;
