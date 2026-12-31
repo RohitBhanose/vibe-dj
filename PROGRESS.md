@@ -47,6 +47,8 @@
 - 31 December: two more faults found on the way: a song taken off a deck while it was loading came back, and long titles with a cover pushed Load and Sync out of sight on small screens (`13-own-songs`)
 - 31 December: ready for everyone: GNU AGPL 3.0, `THIRD_PARTY.md`, README for everyone, comments that speak of the player. A fresh clone was installed, tested and started
 
+- 31 December: the short gaps a few seconds after loading a song are fixed. The audio thread freed the old song and stood still for up to 28 ms. Now it gives the memory back and the next song uses it (`song-memory`, `01-controls` E6)
+
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code
 
@@ -63,8 +65,7 @@
 10. Texts that left the player guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
-- 31 December: the 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms in the sound. Cause not found yet, so E6 is still open
-- Very rarely a gap of about 10 to 20 ms in the sound while a new song is loaded (once in 5 to 15 minutes in the endurance run). The cause is not found yet. Next to try: a sound buffer of 20 ms instead of 10 (`latencyHint` in `src/ui/app.ts`)
+- 31 December: a 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms, while Windows Update was installing packages. The cause is not proven. E6 is still open: the run on the fixed code was stopped before its end
 
 ## Notes
 - Run vitest through `npm run test:*`; the scripts fix the lower-case drive letter that breaks it
