@@ -2,8 +2,8 @@ import { crossfaderGain, eqGain, faderGain, filterSetting, gainToDb, MASTER_DEFA
 import { beatAt, bpmAt, clamp, matchRate, mod, partAt, timeAt, wrap } from '@/shared/music';
 import { AUDIO, JUDGE, SYNC } from '@/shared/tuning';
 import {
-  DECKS, other, STEMS,
-  type CrossfaderCurve, type DeckId, type EffectName, type Grid, type HotCue, type OutputMode,
+  DECKS, DRUMS, other, STEMS,
+  type AudioPart, type CrossfaderCurve, type DeckId, type DrumName, type EffectName, type Grid, type HotCue, type OutputMode, type PartName,
   type SavedLoop, type StemName, type Track, type TrackAudio,
 } from '@/shared/types';
 import type { Backend, MeterReading, Player, StripSettings } from './backend';
@@ -46,6 +46,8 @@ export interface Deck {
   tailUntil: number;
   echoOut: boolean;
   stems: Record<StemName, boolean>;
+  /** The two halves of the drums. The drum stem is on while one of them is. */
+  drums: Record<DrumName, boolean>;
 }
 
 export interface EngineEvents {
@@ -77,7 +79,7 @@ function newDeck(id: DeckId): Deck {
     savedLoops: Array.from({ length: 8 }, () => null), loop: null, loopBeats: 4, loopIn: null, roll: null,
     knobs: { gain: 0.5, high: 0.5, mid: 0.5, low: 0.5, filter: 0.5 }, volume: 1, pfl: false,
     effect: { name: 'echo', on: false, amount: 0.6, length: 0.75 }, tailUntil: 0, echoOut: false,
-    stems: { vocal: true, drums: true, bass: true, melody: true },
+    stems: { vocal: true, drums: true, bass: true, melody: true }, drums: { kick: true, hihat: true },
   };
 }
 
@@ -279,7 +281,11 @@ export class Engine {
 
   // ---- loading
 
-  load(id: DeckId, track: Track, audio: TrackAudio): void {
+  /** Gets the sound ready for `load` and `upgrade`, which then take no time. */
+  async ready(audio: TrackAudio): Promise<AudioPart[] | undefined> { return this.backend.ahead?.(audio.parts); }
+
+  /** `ready` comes from the function of that name. */
+  load(id: DeckId, track: Track, audio: TrackAudio, ready?: AudioPart[]): void {
     const deck = this.decks[id];
     const keep = { pitchRange: deck.pitchRange, keyLock: deck.keyLock, slip: deck.slip, vinyl: deck.vinyl, sync: deck.sync, knobs: deck.knobs, volume: deck.volume, pfl: deck.pfl, effect: { ...deck.effect, on: false }, loopBeats: deck.loopBeats };
     if (deck.playing) this.act(id, 'stop');
@@ -293,7 +299,7 @@ export class Engine {
     deck.cue = track.cue ?? this.firstBeat(track);
     this.audio[id] = audio;
     this.startsAt[id] = 0;
-    this.send(id, { type: 'load', parts: audio.parts, length: audio.length });
+    this.send(id, { type: 'load', parts: ready ?? audio.parts, length: audio.length, owned: ready !== undefined });
     this.send(id, { type: 'keyLock', on: deck.keyLock });
     this.send(id, { type: 'slip', on: deck.slip });
     this.send(id, { type: 'grid', grid: track.analysis?.grid ?? null });
@@ -320,17 +326,13 @@ export class Engine {
   }
 
   /** True when better audio, usually finished stems, was swapped in without a jump. */
-  upgrade(id: DeckId, audio: TrackAudio): boolean {
+  upgrade(id: DeckId, audio: TrackAudio, ready?: AudioPart[]): boolean {
     const deck = this.decks[id];
-    if (!deck.track || deck.playing) return false;
-    const position = this.position(id);
+    if (!deck.track) return false;
     this.audio[id] = audio;
     deck.hasStems = audio.parts.length > 1;
-    this.send(id, { type: 'load', parts: audio.parts, length: audio.length });
-    this.send(id, { type: 'keyLock', on: deck.keyLock });
-    this.send(id, { type: 'grid', grid: this.grid(id) });
-    this.send(id, { type: 'rate', value: this.rate(id) });
-    this.place(id, position);
+    this.send(id, { type: 'swap', parts: ready ?? audio.parts, length: audio.length, owned: ready !== undefined });
+    this.sendParts(id, id);
     this.changed(id);
     return true;
   }
@@ -358,6 +360,7 @@ export class Engine {
     this.send(id, { type: 'keyLock', on: true });
     this.send(id, { type: 'slip', on: false });
     this.send(id, { type: 'gate', on: false, amount: 0.6, beats: 0.75 });
+    this.sendParts(id, id);
     this.applyStrip(id);
     this.changed(id);
   }
@@ -916,7 +919,7 @@ export class Engine {
   /** How open the bass of a deck is, from the low knob, the high-pass side of the filter and the bass stem. */
   bassOpen(id: DeckId): number {
     const deck = this.decks[id];
-    if (deck.hasStems && !deck.stems.bass && !deck.stems.drums) return 0;
+    if (deck.hasStems && !deck.stems.bass && !deck.drums.kick) return 0;
     const { highpass } = filterSetting(deck.knobs.filter);
     return eqGain(deck.knobs.low) * Math.min(1, (90 / Math.max(90, highpass)) ** 2);
   }
@@ -959,16 +962,51 @@ export class Engine {
     const deck = this.decks[id];
     if (!deck.hasStems) return;
     deck.stems[stem] = on;
-    this.send(id, { type: 'stem', stem, gain: on ? 1 : 0 });
+    if (stem === 'drums') { deck.drums = { kick: on, hihat: on }; this.sendParts(id, id); } else this.send(id, { type: 'stem', stem, gain: on ? 1 : 0 });
     this.act(id, 'stem');
     this.changed(id);
   }
 
-  /** Solo a stem, or bring everything back when it is already alone. */
-  onlyStem(id: DeckId, stem: StemName): void {
+  /** The kick, or everything of the drums above it. With both off the drums are off. */
+  setDrum(id: DeckId, drum: DrumName, on: boolean): void {
     const deck = this.decks[id];
-    const alone = STEMS.every((s) => deck.stems[s] === (s === stem));
-    for (const s of STEMS) this.setStem(id, s, alone || s === stem);
+    if (!deck.hasStems) return;
+    deck.drums[drum] = on;
+    deck.stems.drums = deck.drums.kick || deck.drums.hihat;
+    this.sendParts(id, id);
+    this.act(id, 'stem');
+    this.changed(id);
+  }
+
+  setPart(id: DeckId, part: PartName, on: boolean): void { if (part === 'kick' || part === 'hihat') this.setDrum(id, part, on); else this.setStem(id, part, on); }
+  partOn(id: DeckId, part: PartName): boolean { const { stems, drums } = this.decks[id]; return part === 'kick' || part === 'hihat' ? drums[part] : stems[part]; }
+
+  /** Which parts of a deck are heard, for the deck itself or for the hidden one that stands in for it. */
+  private sendParts(id: DeckId, player: Player): void {
+    const { stems, drums } = this.decks[id];
+    for (const stem of STEMS) this.send(player, { type: 'stem', stem, gain: stems[stem] ? 1 : 0 });
+    // While the drums fade out they stay as they are, so that the other half is not heard for a moment.
+    if (stems.drums) for (const drum of DRUMS) this.send(player, { type: 'drum', drum, gain: drums[drum] ? 1 : 0 });
+  }
+
+  /** Exactly these parts are heard and no others. */
+  hears(id: DeckId, wanted: readonly PartName[]): boolean {
+    const { stems, drums } = this.decks[id];
+    const all = wanted.includes('drums');
+    return STEMS.every((s) => s === 'drums' || stems[s] === wanted.includes(s)) && DRUMS.every((d) => drums[d] === (all || wanted.includes(d)));
+  }
+
+  /** Solo a stem, or bring everything back when it is already alone. */
+  onlyStem(id: DeckId, part: PartName): void {
+    const alone = this.hears(id, [part]);
+    for (const s of STEMS) this.setStem(id, s, alone || s === part);
+    if (!alone && (part === 'kick' || part === 'hihat')) this.setDrum(id, part, true);
+  }
+
+  /** The song without its singer, or all of it when that is what is heard already. */
+  instrumental(id: DeckId): void {
+    const already = this.hears(id, ['drums', 'bass', 'melody']);
+    for (const s of STEMS) this.setStem(id, s, already || s !== 'vocal');
   }
 
   stemsOn(id: DeckId): boolean {
@@ -994,6 +1032,7 @@ export class Engine {
     this.house = { ...this.stripSettings(house), preview: 0, room: 1 };
     this.backend.strip(2, this.house);
     this.send(2, { type: 'load', parts: audio.parts, length: audio.length });
+    this.sendParts(house, 2);
     this.send(2, { type: 'rate', value: this.rate(house) });
     this.send(2, { type: 'grid', grid: this.grid(house) });
     const loop = this.decks[house].loop;
@@ -1026,7 +1065,7 @@ export class Engine {
       Object.assign(this.decks[id], deck, { track: tracks, mode: 'normal', cueHeld: false, hotCueHeld: null });
       this.send(id, { type: 'loopOff', back: false });
       this.setRate(id, deck.pitch);
-      for (const stem of STEMS) this.send(id, { type: 'stem', stem, gain: deck.stems[stem] ? 1 : 0 });
+      this.sendParts(id, id);
       if (id === house) {
         this.startAt(id, position, at);
         if (deck.loop) this.setLoopTimes(id, deck.loop.start, deck.loop.end, deck.loop.beats, false);

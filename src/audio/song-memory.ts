@@ -1,5 +1,6 @@
+import { breathe } from '@/shared/breathe';
 import { SONG_MEMORY } from '@/shared/tuning';
-import type { AudioPart } from '@/shared/types';
+import type { AudioPart, Samples } from '@/shared/types';
 
 /** The memory of these channels, each piece once. */
 export const buffersOf = (parts: AudioPart[]): ArrayBuffer[] => [...new Set(parts.flatMap((part) => part.channels.map((c) => c.buffer as ArrayBuffer)))];
@@ -26,12 +27,32 @@ export class SongMemory {
     return best < 0 ? new ArrayBuffer(bytes) : this.free.splice(best, 1)[0]!;
   }
 
+  private room(from: Samples): Samples {
+    const buffer = this.take(from.byteLength);
+    return from instanceof Int16Array ? new Int16Array(buffer, 0, from.length) : new Float32Array(buffer, 0, from.length);
+  }
+
+  /** The same copy in small steps with a pause between them, so that the desk keeps moving meanwhile. */
+  async copySlowly(parts: AudioPart[]): Promise<AudioPart[]> {
+    const copies: AudioPart[] = [];
+    for (const part of parts) {
+      const channels: Samples[] = [];
+      for (const from of part.channels) {
+        const to = this.room(from);
+        for (let at = 0; at < from.length; at += SONG_MEMORY.step) { to.set(from.subarray(at, at + SONG_MEMORY.step), at); await breathe(); }
+        channels.push(to);
+      }
+      copies.push({ ...part, channels });
+    }
+    return copies;
+  }
+
   /** A copy that can be handed to the audio thread. */
   copy(parts: AudioPart[]): AudioPart[] {
     return parts.map((part) => ({ ...part, channels: part.channels.map((from) => {
-      const room = this.take(from.byteLength);
-      if (from instanceof Int16Array) { const to = new Int16Array(room, 0, from.length); to.set(from); return to; }
-      const to = new Float32Array(room, 0, from.length); to.set(from); return to;
+      const to = this.room(from);
+      to.set(from);
+      return to;
     }) }));
   }
 }

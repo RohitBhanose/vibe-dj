@@ -12,6 +12,8 @@ export class StemQueue {
   version = 0;
   private readonly listeners = new Set<() => void>();
   private busy = false;
+  /** Songs whose parts somebody is waiting for at a deck. */
+  private readonly asked = new Set<string>();
 
   constructor(private readonly library: Library, private readonly loader: Loader, private readonly desk: Desk, private readonly bridge: { cancel(): Promise<void>; pause(on: boolean): Promise<void> }) {}
 
@@ -35,6 +37,18 @@ export class StemQueue {
     this.changed();
     void this.work();
     return fresh.length;
+  }
+
+  /** Somebody pressed Acapella or Instrumental on a song in one piece. Says what happens now. */
+  ask(id: string): string {
+    const title = this.library.get(id)?.title ?? 'This song';
+    const already = this.has(id);
+    this.asked.add(id);
+    // Its stems are on disk, so they only have to join.
+    if (!this.lacks(id)) { this.asked.delete(id); for (const deck of DECKS) if (this.desk.engine.decks[deck].track?.id === id) void this.desk.refresh(deck); return `The parts of ${title} are ready and join now. Press again in a moment.`; }
+    if (!already) this.add([id]);
+    if (this.paused) return `${title} is still in one piece. It is taken apart once the gig is over.`;
+    return already ? `${title} is still being taken apart. You will be told when it is ready.` : `Taking ${title} apart first. It plays on, and you will be told when it is ready.`;
   }
 
   cancel(id: string): void {
@@ -75,7 +89,11 @@ export class StemQueue {
       } catch (error) {
         if (this.jobs.includes(job)) { job.state = 'failed'; job.note = said(error); }
       }
-      for (const deck of DECKS) if (this.desk.engine.decks[deck].track?.id === track.id) void this.desk.refresh(deck);
+      for (const deck of DECKS) {
+        if (this.desk.engine.decks[deck].track?.id !== track.id) continue;
+        const joined = await this.desk.refresh(deck);
+        if (joined && this.asked.delete(track.id)) this.desk.tell(`${track.title} is in parts now. Acapella and Instrumental work.`, 'good');
+      }
       this.changed();
     }
     this.busy = false;

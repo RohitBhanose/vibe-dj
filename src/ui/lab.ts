@@ -202,6 +202,9 @@ const scenarios = {
     add('beatjump', (e) => e.beatjump(0, 4)); add('beatjump back', (e) => e.beatjump(0, -2));
     add('roll', (e) => e.rollDown(0, 0.25), 0.5); add('roll off', (e) => e.rollUp(0));
     add('mute vocal', (e) => e.setStem(0, 'vocal', false)); add('mute bass', (e) => e.setStem(0, 'bass', false));
+    add('kick out', (e) => e.setDrum(0, 'kick', false)); add('kick back', (e) => e.setDrum(0, 'kick', true)); add('hi-hat out', (e) => e.setDrum(0, 'hihat', false)); add('hi-hat back', (e) => e.setDrum(0, 'hihat', true));
+    add('acapella', (e) => e.onlyStem(0, 'vocal')); add('all of it', (e) => e.onlyStem(0, 'vocal')); add('instrumental', (e) => e.instrumental(0)); add('only kick', (e) => e.onlyStem(0, 'kick'));
+    add('new stems', (e) => e.upgrade(0, stemTones(40))); add('everything', (e) => { for (const s of STEMS) e.setStem(0, s, true); });
     add('vocal back', (e) => e.setStem(0, 'vocal', true)); add('bass back', (e) => e.setStem(0, 'bass', true));
     add('seek', (e) => e.seek(0, 7.123)); add('key lock', (e) => e.setKeyLock(0, !keyLock)); add('key lock back', (e) => e.setKeyLock(0, keyLock));
     add('scratch', (e) => e.scratch(0, -2)); add('scratch forward', (e) => e.scratch(0, 3)); add('scratch hold', (e) => e.scratch(0, 0)); add('let go', (e) => e.scratchEnd(0));

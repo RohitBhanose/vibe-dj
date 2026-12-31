@@ -4,7 +4,7 @@ import type { Desk } from '@/desk/desk';
 import type { Gear } from '@/desk/gear';
 import { PAD_PAGES, type PadPage } from '@/desk/pads';
 import { clamp } from '@/shared/music';
-import { EFFECTS, other, STEMS, type DeckId, type EffectName, type StemName } from '@/shared/types';
+import { DRUMS, EFFECTS, other, STEMS, type DeckId, type EffectName, type PartName } from '@/shared/types';
 import { ScriptError, type Arg, type Call } from './parser';
 
 export type Value = number | string | boolean;
@@ -26,6 +26,8 @@ export interface Verb {
   get?: (c: VerbContext) => Value;
 }
 
+const PARTS: readonly PartName[] = [...STEMS, ...DRUMS];
+
 // ---- reading arguments, with sentences for mistakes
 
 const fail = (c: VerbContext, message: string): never => { throw new ScriptError(`${message} Example: ${VERBS[c.call.verb]!.example}`); };
@@ -35,6 +37,13 @@ function number(c: VerbContext, index: number, what: string): Extract<Arg, { kin
   const a = arg(c, index);
   if (a?.kind !== 'number') return fail(c, `"${c.call.verb}" needs ${what}.`);
   return a;
+}
+/** Every part of the song back to how it is now. */
+function keepParts(c: VerbContext): () => void {
+  const { engine } = c.desk;
+  const was = PARTS.map((part) => [part, engine.partOn(c.deck, part)] as const);
+  // The drums come first, because the kick and the hi-hat have the last word.
+  return () => { for (const [part, on] of was) if (engine.partOn(c.deck, part) !== on) engine.setPart(c.deck, part, on); };
 }
 const optional = (c: VerbContext, index: number): number | null => { const a = arg(c, index); return a?.kind === 'number' ? a.value : null; };
 
@@ -239,24 +248,24 @@ export const VERBS: Record<string, Verb> = {
   mute_stem: {
     gear: 'stems', about: 'Take a part out of the song, or bring it back.', example: "mute_stem 'vocal'",
     run: (c) => {
-      const stem: StemName = name(c, 0, STEMS, 'a stem');
-      const was = deckOf(c).stems[stem];
-      c.desk.engine.setStem(c.deck, stem, !flag(c, 1, !was));
-      return () => c.desk.engine.setStem(c.deck, stem, was);
+      const { engine } = c.desk;
+      const part = name(c, 0, PARTS, 'a stem');
+      const back = keepParts(c);
+      engine.setPart(c.deck, part, !flag(c, 1, !engine.partOn(c.deck, part)));
+      return back;
     },
-    get: (c) => !deckOf(c).stems[name(c, 0, STEMS, 'a stem')],
+    get: (c) => !c.desk.engine.partOn(c.deck, name(c, 0, PARTS, 'a stem')),
   },
   only_stem: {
     gear: 'stems', about: 'Keep one part of the song, or bring everything back.', example: "only_stem 'vocal'",
     run: (c) => {
-      const stem: StemName = name(c, 0, STEMS, 'a stem');
-      const was = { ...deckOf(c).stems };
-      c.desk.engine.onlyStem(c.deck, stem);
-      return () => { for (const s of STEMS) c.desk.engine.setStem(c.deck, s, was[s]); };
+      const back = keepParts(c);
+      c.desk.engine.onlyStem(c.deck, name(c, 0, PARTS, 'a stem'));
+      return back;
     },
-    get: (c) => { const stem = name(c, 0, STEMS, 'a stem'); return STEMS.every((s) => deckOf(c).stems[s] === (s === stem)); },
+    get: (c) => c.desk.engine.hears(c.deck, [name(c, 0, PARTS, 'a stem')]),
   },
-  all_stems: press('stems', 'Bring every part back.', 'all_stems', (c) => { for (const s of STEMS) c.desk.engine.setStem(c.deck, s, true); }, (c) => STEMS.every((s) => deckOf(c).stems[s])),
+  all_stems: press('stems', 'Bring every part back.', 'all_stems', (c) => { for (const s of STEMS) c.desk.engine.setStem(c.deck, s, true); }, (c) => c.desk.engine.hears(c.deck, STEMS)),
   sampler_play: { gear: 'sampler', shared: true, about: 'Play a sound of the sampler.', example: 'sampler_play 4', run: (c) => { c.desk.engine.playSample(slot(c, 0, 'the sound')); return undefined; } },
   sampler_stop: { gear: 'sampler', shared: true, about: 'Stop a sound of the sampler.', example: 'sampler_stop 4', run: (c) => { c.desk.engine.backend.stopSample(slot(c, 0, 'the sound')); return undefined; } },
   slip_mode: toggle('slip', 'Keep the song moving underneath loops and scratches.', 'slip_mode', (c) => deckOf(c).slip, (c, on) => c.desk.engine.setSlip(c.deck, on)),

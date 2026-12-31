@@ -49,6 +49,9 @@
 
 - 31 December: the short gaps a few seconds after loading a song are fixed. The audio thread freed the old song and stood still for up to 28 ms. Now it gives the memory back and the next song uses it (`song-memory`, `01-controls` E6)
 
+- 31 December: Acapella and Instrumental on each deck, Kick and Hi-hat on the Stems pads. Pressing one on a song in one piece takes it apart while it plays, and the parts join without a stop (`parts`, `15-parts`, tried on the RTX 4050 with a song of the player's)
+- 31 December: the freeze is fixed. Load pressed ten times stopped the picture for up to 2.9 s, now for about 0.1 s (`15-parts`)
+
 ## Next
 - `ACCEPTANCE.md` is not filled in, and `npm run verify` has not run as one piece on the final code
 

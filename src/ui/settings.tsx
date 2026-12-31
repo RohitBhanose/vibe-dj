@@ -130,8 +130,8 @@ function Music(): ReactNode {
       </Row>
       <Row
         name="Stems" about={engine.kind === 'rough'
-          ? <>Rough split. {engine.reason} Voice, drums, bass and melody still come apart on this computer, only less cleanly. The README tells how to install the separator.</>
-          : engine.kind === 'gpu' ? 'Your graphics card takes songs apart into voice, drums, bass and melody. A song takes well under a minute.' : 'The processor takes songs apart into voice, drums, bass and melody. That needs a few minutes for each song.'}
+          ? <>Rough split. {engine.reason} Voice, drums, bass and instruments still come apart on this computer, only less cleanly. The README tells how to install the separator.</>
+          : engine.kind === 'gpu' ? 'Your graphics card takes songs apart into voice, drums, bass and instruments. A song takes well under a minute.' : 'The processor takes songs apart into voice, drums, bass and instruments. That needs a few minutes for each song.'}
       >
         {stems.jobs.length > 0 ? <><span>{stems.jobs.length} to go</span><button type="button" className="soft" onClick={() => stems.cancelAll()}>Cancel</button></> : <span className="quiet">{made === 0 ? 'None made yet' : made === 1 ? '1 song ready' : `${made} songs ready`}</span>}
       </Row>

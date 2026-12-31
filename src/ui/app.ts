@@ -94,7 +94,7 @@ export class App {
     this.judge = new Judge(engine);
     this.booth = { desk, engine, controls: this.controls, library, judge: this.judge };
     this.lessons = new Lessons(this);
-    desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, save: (settings) => this.keep(settings), lag: () => this.latency };
+    desk.host = { record: (on) => { void this.record(on); }, microphone: (on) => { void this.useMicrophone(on); }, save: (settings) => this.keep(settings), split: (id) => this.stems.ask(id), lag: () => this.latency };
     // The hands of a demo know the time of the desk. A person knows what arrives at the ear.
     engine.lag = () => (this.lessons.phase === 'demo' ? 0 : this.latency);
     engine.on('letgo', ({ deck }) => desk.tell(`The beat changes here, so Sync let go of deck ${deck + 1}. Press it again once both songs have settled.`, 'warn'));

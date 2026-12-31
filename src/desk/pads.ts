@@ -7,7 +7,7 @@ import type { Gear } from './gear';
 export type PadPage = 'hotcues' | 'beatjump' | 'looproll' | 'stems' | 'stemsfx' | 'slicer' | 'sampler' | 'savedloops' | 'custom';
 
 export interface Pad { label: string; script: string; clear?: string }
-export interface PadView { label: string; detail: string; lit: boolean; filled: boolean; script: string; clear: string | null }
+export interface PadView { label: string; detail: string; lit: boolean; filled: boolean; /** A part of the song that is taken out. */ out: boolean; script: string; clear: string | null }
 
 const beats = (n: number): string => (n < 1 ? `1/${Math.round(1 / n)}` : String(n));
 
@@ -19,7 +19,7 @@ export const PAD_PAGES: { id: PadPage; name: string; gear: Gear; about: string }
   { id: 'beatjump', name: 'Beatjump', gear: 'beatjump', about: 'Jump back or forward by whole beats without losing the groove.' },
   { id: 'looproll', name: 'Loop Roll', gear: 'looproll', about: 'Repeats while you hold, then carries on where the song would have been.' },
   { id: 'savedloops', name: 'Saved Loops', gear: 'savedloops', about: 'Empty pad: keep this loop. Filled pad: jump into it. Shift-click clears it.' },
-  { id: 'stems', name: 'Stems', gear: 'stems', about: 'Top row takes parts out. Bottom row keeps only one.' },
+  { id: 'stems', name: 'Stems', gear: 'stems', about: 'Press a part to take it out, and again to bring it back: vocal, drums, bass, instruments (Instru), or only the kick or the hi-hat of the drums.' },
   { id: 'stemsfx', name: 'Stems+FX', gear: 'stemsfx', about: 'A stem and an effect in one press. The bottom row works while you hold.' },
   { id: 'slicer', name: 'Slicer', gear: 'slicer', about: 'The eight beats around the needle, one per pad. Hold to repeat one.' },
   { id: 'sampler', name: 'Sampler', gear: 'sampler', about: 'Eight sounds to throw over the mix.' },
@@ -28,9 +28,9 @@ export const PAD_PAGES: { id: PadPage; name: string; gear: Gear; about: string }
 
 const STEM_PADS: Pad[] = [
   { label: 'Vocal', script: "mute_stem 'vocal'" }, { label: 'Drums', script: "mute_stem 'drums'" },
-  { label: 'Bass', script: "mute_stem 'bass'" }, { label: 'Melody', script: "mute_stem 'melody'" },
-  { label: 'Only vocal', script: "only_stem 'vocal'" }, { label: 'Only drums', script: "only_stem 'drums'" },
-  { label: 'Only bass', script: "only_stem 'bass'" }, { label: 'All back', script: 'all_stems' },
+  { label: 'Bass', script: "mute_stem 'bass'" }, { label: 'Instru', script: "mute_stem 'melody'" },
+  { label: 'Acapella', script: "only_stem 'vocal'" }, { label: 'Kick', script: "mute_stem 'kick'" },
+  { label: 'Hi-hat', script: "mute_stem 'hihat'" }, { label: 'All back', script: 'all_stems' },
 ];
 
 const STEM_FX_PADS: Pad[] = [
@@ -69,6 +69,9 @@ export function padViews(desk: Desk, deck: DeckId): PadView[] {
     let detail = '';
     let filled = pad.script !== '';
     let lit = desk.scripts.lit(pad.script, deck);
+    // A lamp would say that the part is playing, so a part that is out goes dark.
+    const out = page === 'stems' && lit && pad.script.startsWith('mute_stem');
+    if (out) { lit = false; detail = 'out'; }
     if (page === 'hotcues') {
       const cue = state.hotCues[i];
       filled = Boolean(cue);
@@ -80,7 +83,7 @@ export function padViews(desk: Desk, deck: DeckId): PadView[] {
       detail = loop ? `${beats(loop.beats)} at ${formatTime(loop.start)}` : 'Save';
       lit = Boolean(loop && state.loop && Math.abs(state.loop.start - loop.start) < 0.005);
     } else if (page === 'custom' && !pad.script) label = 'Add';
-    return { label, detail, filled, lit: filled && lit, script: pad.script, clear: pad.clear ?? null };
+    return { label, detail, filled, lit: filled && lit, out, script: pad.script, clear: pad.clear ?? null };
   });
 }
 

@@ -20,10 +20,12 @@ export interface Host {
   microphone(on: boolean): void;
   /** Keep the settings for the next time. */
   save(settings: Settings): void;
+  /** Take this song apart into its parts, if nobody has asked yet. The answer is what to tell the player. */
+  split(id: string): string;
   /** Seconds between the audio clock and the player's ears. */
   lag(): number;
 }
-const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, save: () => undefined, lag: () => 0 };
+const NO_HOST: Host = { record: () => undefined, microphone: () => undefined, save: () => undefined, split: () => '', lag: () => 0 };
 
 /** What stands in the place of the track list. */
 export type Panel = 'beat' | 'grid' | 'pad' | 'keys' | 'midi';
@@ -80,13 +82,14 @@ export class Desk {
   private readonly fresh: [boolean, boolean] = [false, false];
   private readonly held = new Map<string, Held>();
   private readonly ownMarks: [string, string] = ['', ''];
-  private readonly stale: [boolean, boolean] = [false, false];
+  /** What each deck is busy loading. The next song waits for it. */
+  private readonly turns: [Promise<boolean>, Promise<boolean>] = [Promise.resolve(false), Promise.resolve(false)];
+  private readonly asFresh: [boolean, boolean] = [false, false];
 
   constructor(readonly engine: Engine, readonly library: Library, private readonly source: Source, settings: Settings = DEFAULT_SETTINGS) {
     this.settings = settings;
     library.preferOwn = settings.ownSongs;
     this.scripts = new Scripts(this);
-    engine.on('act', ({ deck, name }) => { if (name === 'stop' && this.stale[deck]) void this.refresh(deck); });
     engine.on('change', ({ deck }) => { if (deck !== null) this.keepMarks(deck); this.changed(); });
   }
 
@@ -122,10 +125,22 @@ export class Desk {
       this.tell(`The room is listening to deck ${deck + 1}. Load deck ${other(deck) + 1}, or pause this one first.`, 'warn');
       return false;
     }
+    // Pressed again while it is on its way: it is the same song, so nothing starts over.
+    if (this.loading[deck] === id && this.asFresh[deck] === (options.fresh ?? false)) return this.turns[deck];
     const token = ++this.tokens[deck];
+    this.asFresh[deck] = options.fresh ?? false;
     this.loading[deck] = id;
     this.activeDeck = deck;
     this.changed();
+    // A song is a second of work and up to a gigabyte of memory. Pressed ten times in a row, only the last one is worth it.
+    const before = this.turns[deck];
+    const mine = before.then(() => (token === this.tokens[deck] ? this.bring(deck, found, token, options) : false));
+    this.turns[deck] = mine;
+    return mine;
+  }
+
+  private async bring(deck: DeckId, found: Track, token: number, options: LoadOptions): Promise<boolean> {
+    const { id } = found;
     try {
       // It may have been tidied away into another folder, or be next in line for a better look at its beat.
       if (found.missing) await this.library.findMoved();
@@ -133,12 +148,13 @@ export class Desk {
       const { audio } = await this.source.load(found);
       if (found.missing) void this.library.recheck();
       if (token !== this.tokens[deck]) return false;
+      const ready = await this.engine.ready(audio);
+      if (token !== this.tokens[deck]) return false;
       const none = (): null[] => Array.from({ length: 8 }, () => null);
       this.fresh[deck] = options.fresh ?? false;
       const track = options.fresh ? { ...found, cue: null, hotCues: none(), savedLoops: none() } : found;
       this.ownMarks[deck] = '';
-      this.stale[deck] = false;
-      this.engine.load(deck, track, audio);
+      this.engine.load(deck, track, audio, ready);
       // Until the player has a Gain knob, songs of every loudness come in equally strong.
       if (!this.can('gain') && !found.source.startsWith('practice:') && found.analysis) this.engine.setKnob(deck, 'gain', trimKnob(OWN.loudness - found.analysis.loudness));
       this.ownMarks[deck] = this.marks(deck);
@@ -154,16 +170,26 @@ export class Desk {
     }
   }
 
-  /** New sound for the song that is already loaded, usually its finished stems. Waits until the deck stops. */
-  async refresh(deck: DeckId): Promise<void> {
-    const { track, playing } = this.engine.decks[deck];
-    if (!track) return;
-    this.stale[deck] = playing;
-    if (playing) return;
+  /** New sound for the song that is already loaded, usually its finished stems. A song that plays goes on playing. */
+  async refresh(deck: DeckId): Promise<boolean> {
+    const { track } = this.engine.decks[deck];
+    if (!track) return false;
     try {
       const { audio } = await this.source.load(track);
-      if (this.engine.decks[deck].track?.id === track.id && !this.engine.upgrade(deck, audio)) this.stale[deck] = true;
-    } catch { /* the song on the deck keeps playing as it is */ }
+      const ready = await this.engine.ready(audio);
+      return this.engine.decks[deck].track?.id === track.id && this.engine.upgrade(deck, audio, ready);
+    } catch { return false; /* the song on the deck keeps playing as it is */ }
+  }
+
+  /** The buttons Acapella and Instrumental. A song that is still in one piece is taken apart first. */
+  voiceOnly(deck: DeckId): void { if (this.inParts(deck)) this.engine.onlyStem(deck, 'vocal'); }
+  voiceOut(deck: DeckId): void { if (this.inParts(deck)) this.engine.instrumental(deck); }
+
+  private inParts(deck: DeckId): boolean {
+    const { track, hasStems } = this.engine.decks[deck];
+    if (!track) this.tell('Load a song on this deck first.', 'warn');
+    else if (!hasStems) this.tell(this.host.split(track.id));
+    return hasStems;
   }
 
   /** Nobody can tell yet whether Sync will be right with this song. */

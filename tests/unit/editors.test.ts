@@ -163,7 +163,7 @@ describe('B5 the stem queue', () => {
     const queue = new StemQueue(library, loader as never, desk, { cancel: () => Promise.resolve(), pause: () => Promise.resolve() });
     await desk.load(0, 'a', { force: true });
     const seen: number[] = [];
-    desk.refresh = (deck) => { seen.push(deck); return Promise.resolve(); };
+    desk.refresh = (deck) => { seen.push(deck); return Promise.resolve(true); };
     queue.add(['a']); await settle();
     expect(queue.jobs).toMatchObject([{ id: 'a', state: 'failed', note: 'Out of memory' }]);
     expect(seen).toEqual([0]);

@@ -1,5 +1,5 @@
 import { dbToGain } from '@/shared/curves';
-import type { OutputMode } from '@/shared/types';
+import type { AudioPart, OutputMode } from '@/shared/types';
 import { FLAT_STRIP, type Backend, type MeterReading, type Player, type StripSettings } from './backend';
 import type { DeckAction, DeckReport } from './deck-core';
 import { buffersOf, SongMemory } from './song-memory';
@@ -300,12 +300,15 @@ export class AudioGraph implements Backend {
 
   send(player: Player, command: DeckAction & { at?: number; seq: number }): void {
     const { port } = this.strips[player]!.player;
-    if (command.type !== 'load') { port.postMessage(command); return; }
+    if (command.type !== 'load' && command.type !== 'swap') { port.postMessage(command); return; }
     // A song is about 90 MB. Sent as it is, the audio thread would have to copy it, which takes longer than one buffer of
     // sound and can leave a hole when both decks load at once. So the copy is made here and only changes hands there.
-    const parts = this.memory.copy(command.parts);
+    const parts = command.owned ? command.parts : this.memory.copy(command.parts);
     port.postMessage({ ...command, parts }, buffersOf(parts));
   }
+
+  /** The copy for the audio thread made ahead of time, so that putting a song on a deck takes no time at all. */
+  ahead(parts: AudioPart[]): Promise<AudioPart[]> { return this.memory.copySlowly(parts); }
 
   onReport(listener: (player: Player, report: DeckReport) => void): void { this.reportListener = listener; }
   onMeter(listener: (reading: MeterReading) => void): void { this.meterListener = listener; }

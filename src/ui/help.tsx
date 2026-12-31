@@ -23,7 +23,8 @@ const WORDS: { title: string; words: Entry[] }[] = [
     ['Intro and outro', 'The start and the end with few parts in them. Made for blending.'],
     ['Drop', 'The moment everything comes back in.'],
     ['Breakdown', 'The part where the drums leave and the song breathes.'],
-    ['Stems', 'The song in four parts: vocal, drums, bass and melody.'],
+    ['Stems', 'The song in parts: vocal, drums, bass and instruments. The drums come apart once more, into the kick and the hi-hat with everything else above it.'],
+    ['Acapella and Instrumental', 'Only the singer, or everything but the singer. Press again to bring the whole song back.'],
     ['Key', 'The scale a song is in, written as 8A or 5B. It is there for information. Your ear decides.', 'sur'],
   ] },
   { title: 'Two songs at once', words: [
@@ -120,8 +121,8 @@ export const MOVING: { title: string; rows: Entry[] }[] = [
     ['Sandbox', 'The same idea: try the next mix in your headphones while the room hears nothing of it.'],
   ] },
   { title: 'Stems', rows: [
-    ['Melody', 'Called Instruments there.'],
-    ['Drums', 'Can be taken apart into Kick and HiHat.'],
+    ['The parts', 'The same ones, on the Stems pads. Your kick and hi-hat are the drums split by height, so a little of one stays in the other.'],
+    ['Acapella and Instrumental', 'On the Stems pads there. Here they are also on the deck, whatever the pads show.'],
   ] },
   { title: 'Keys, commands and controllers', rows: [
     ['Alt+1, Alt+Q and the rest', 'The keys you use here are the ones it starts with. You find them under Controllers in the settings.'],

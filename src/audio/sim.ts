@@ -26,7 +26,7 @@ export class SimBackend implements Backend {
 
   send(player: Player, command: DeckAction & { at?: number; seq: number }): void {
     const core = this.cores[player]!;
-    core.post(command.type === 'load' ? { ...command, parts: [] } : command);
+    core.post(command.type === 'load' || command.type === 'swap' ? { ...command, parts: [] } : command);
     core.runDue(this.time);
     this.report(player, core.report(this.time));
   }

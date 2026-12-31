@@ -141,7 +141,7 @@ describe('C2 the keyboard of section 8', () => {
     down('Alt+KeyA'); run(0.3); expect(engine.decks[0].playing).toBe(true); up('Alt+KeyA'); expect(engine.decks[0].playing).toBe(false);
     tap('Alt+KeyG'); expect(desk.padPage[0]).toBe('beatjump'); tap('Alt+Quote'); expect(desk.padPage[1]).toBe('beatjump');
     desk.browser.selected = 'practice-paper-boats';
-    tap('Ctrl+ArrowLeft'); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    tap('Ctrl+ArrowLeft'); await new Promise((r) => setTimeout(r));
     expect(engine.decks[0].track?.title).toBe('Paper Boats');
     tap('Alt+ArrowLeft'); run(1.5); expect(engine.crossfader).toBe(0); tap('Alt+ArrowRight'); run(1.5); expect(engine.crossfader).toBe(1);
     tap('Alt+ArrowUp'); expect(engine.decks[0].pitch).toBeCloseTo(0.5); tap('Alt+ArrowDown'); expect(engine.decks[1].pitch).toBeCloseTo(0, 1);

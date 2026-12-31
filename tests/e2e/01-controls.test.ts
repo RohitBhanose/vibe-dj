@@ -46,7 +46,7 @@ test('C3 every control appears at exactly the level listed', async () => {
     1: ['load', 'play', 'cue', 'volume', 'crossfader', 'overview', 'tracks'], 2: ['waves', 'counter', 'pad1'], 3: ['sync'], 4: ['gain', 'high', 'mid', 'low', 'filter', 'master'],
     5: ['pfl', 'output', 'pitch', 'jog', 'nudge-', 'nudge+', 'keylock', 'range', 'preview'],
     6: ['loop', 'loophalf', 'loopdouble', 'loopin', 'loopout', 'pad2', 'pad8', 'page-beatjump', 'page-looproll', 'page-savedloops', 'quantize', 'stop', 'padpage'],
-    7: ['fx-echo', 'fx-reverb', 'fx-flanger', 'fx-cut', 'fxamount', 'fxlength', 'echoout', 'backspin', 'brake'], 8: ['page-stems', 'page-stemsfx', 'page-slicer', 'page-sampler'],
+    7: ['fx-echo', 'fx-reverb', 'fx-flanger', 'fx-cut', 'fxamount', 'fxlength', 'echoout', 'backspin', 'brake'], 8: ['acapella', 'instrumental', 'page-stems', 'page-stemsfx', 'page-slicer', 'page-sampler'],
     9: ['vinyl', 'curve', 'slip'], 10: ['grid-open', 'list-add', 'filter-add', 'energy'], 11: ['page-custom', 'keys-open', 'midi-open'], 12: ['record', 'sandbox', 'mic', 'limiter', 'plan-open'],
   };
   await reset(page);

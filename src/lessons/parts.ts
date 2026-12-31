@@ -1,6 +1,6 @@
 import { SAMPLE_NAMES } from '@/pack/samples';
 import { wrap } from '@/shared/music';
-import { STEMS, type DeckId, type StemName } from '@/shared/types';
+import { DRUMS, STEMS, type DeckId, type PartName } from '@/shared/types';
 import { Caller } from './caller';
 import { setTempo } from './ears';
 import { beatsText, offsetGauge } from './mixes';
@@ -20,8 +20,9 @@ function stay(s: Stage, deck: DeckId, from: number, size = 32): void {
   const { playing, loop, mode } = s.engine.decks[deck];
   if (playing && !loop && mode === 'normal' && s.engine.beat(deck)! >= from + size) s.engine.beatjump(deck, -size);
 }
-const missing = (s: Stage, deck: DeckId): StemName[] => STEMS.filter((x) => !s.engine.decks[deck].stems[x]);
+const missing = (s: Stage, deck: DeckId): PartName[] => [...STEMS, ...(s.engine.partOn(deck, 'drums') ? DRUMS : [])].filter((x) => !s.engine.partOn(deck, x));
 const ofBeat = (limit: number): string => (limit === 1 ? '1 beat' : `${limit} of a beat`);
+const SPOKEN: Partial<Record<PartName, string>> = { melody: 'instruments', hihat: 'hi-hat' };
 const ONE = 'It plays a practice song because none of your own has stems yet.';
 const TWO = 'It plays practice songs because fewer than two of your own have stems.';
 
@@ -88,7 +89,7 @@ const dropVocal: Drill = {
         if (wrong.length > 0) {
           out = null;
           for (const stem of STEMS) engine.setStem(0, stem, true);
-          s.miss('wrong part', `That took out the ${wrong[0]}. Only the voice should go. It is the first pad.`);
+          s.miss('wrong part', `That took out the ${SPOKEN[wrong[0]!] ?? wrong[0]}. Only the voice should go. It is the first pad.`);
           return;
         }
         if (held(engine.now()) > 14) {
@@ -121,7 +122,7 @@ const borrowVoice: Drill = {
   aim: (stars) => `Lay the voice of deck 2 over the beat of deck 1 for ${[0, 16, 32, 32][stars]} beats, never more than 20 ms apart.${stars === 3 ? ' Sync is put away.' : ''}`,
   steps: [
     { text: 'On the Stems page of deck 1, press Vocal to take its voice out.', on: pads(0, 'stems', 1) },
-    { text: 'On the Stems page of deck 2, press Only vocal.', on: pads(1, 'stems', 5) },
+    { text: 'On the Stems page of deck 2, press Acapella.', on: ['2.acapella'] },
     { text: 'Match the tempo of deck 2 and start it on the one.', on: ['2.sync', '2.play'] },
     { text: 'Open the crossfader halfway, and let them stay together.', on: ['crossfader'] },
   ],
@@ -166,9 +167,8 @@ const borrowVoice: Drill = {
     yield* padPage(h, 0, 'stems');
     h.say('First, the voice of this song takes a break.');
     yield* h.press('1.pad1');
-    yield* padPage(h, 1, 'stems');
     h.say('From the other song, only the voice.');
-    yield* h.press('2.pad5');
+    yield* h.press('2.acapella');
     if (s.stars < 3) yield* h.press('2.sync'); else yield* setTempo(h, 1);
     h.say('Start on the phrase, so that the sung lines fall where lines should fall.');
     yield* h.startOn(1, 32, 3);
@@ -224,8 +224,8 @@ const liveMashup: Drill = {
   why: 'Two songs, eight parts, and your hands decide who plays.',
   aim: (stars) => `Both songs are heard. Make three changes with the Stems pads, each on a bar line within ${ofBeat([1, 1, 0.6, 0.35][stars]!)}, inside 64 beats.`,
   steps: [
-    { text: 'Deck 2 runs in step, unheard. Turn its pads to Stems, press Only vocal, then open the crossfader halfway.', on: (s) => [...pads(1, 'stems', 5)(s), 'crossfader'] },
-    { text: 'On a bar line, take a part out or bring one back, on either deck. Three times.', on: pads(0, 'stems', 1, 2, 3, 4, 8) },
+    { text: 'Deck 2 runs in step, unheard. Press its Acapella, then open the crossfader halfway.', on: ['2.acapella', 'crossfader'] },
+    { text: 'On a bar line, take a part out or bring one back, on either deck. Three times.', on: pads(0, 'stems', 1, 2, 3, 4, 6, 7, 8) },
   ],
   hide: (stars) => (stars === 3 ? ['waves', 'counter'] : []),
   async play(s) {
@@ -268,13 +268,12 @@ const liveMashup: Drill = {
     };
   },
   *demo(h) {
-    yield* padPage(h, 1, 'stems');
     h.say('Only the voice of deck 2.');
-    yield* h.press('2.pad5');
+    yield* h.press('2.acapella');
     yield* padPage(h, 0, 'stems');
     h.say('Now the room hears both.');
     yield* h.move('crossfader', 0.5, 1);
-    h.say('On the line: melody out. Voice over drums and bass.');
+    h.say('On the line: Instru out, the instruments. Voice over drums and bass.');
     yield* h.pressOnLine('1.pad4', 0, 4, 6);
     yield* h.beats(0, 6);
     h.say('Drums out. Everybody holds their breath.');

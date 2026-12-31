@@ -95,6 +95,9 @@ export class Controls {
       button('loopin', 'loop', 'Loop in', () => engine.loopIn(deck), () => state().loopIn !== null);
       button('loopout', 'loop', 'Loop out', () => engine.loopOut(deck));
 
+      button('acapella', 'stems', 'Acapella', () => desk.voiceOnly(deck), () => state().hasStems && engine.hears(deck, ['vocal']));
+      button('instrumental', 'stems', 'Instrumental', () => desk.voiceOut(deck), () => state().hasStems && engine.hears(deck, ['drums', 'bass', 'melody']));
+
       for (const effect of EFFECTS) button(`fx-${effect}`, 'effect', effect[0]!.toUpperCase() + effect.slice(1), () => engine.setEffect(deck, { name: effect, on: !(state().effect.on && state().effect.name === effect) }), () => state().effect.on && state().effect.name === effect);
       slide('fxamount', 'effect', 'Effect amount', () => state().effect.amount, (v) => engine.setEffect(deck, { amount: v }), 0.6);
       slide('fxlength', 'effect', 'Effect length', () => lengthPosition(state().effect.length), (v) => engine.setEffect(deck, { length: lengthAt(v) }), lengthPosition(0.75), 1 / (EFFECT_LENGTHS.length - 1));

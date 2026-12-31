@@ -1,14 +1,17 @@
 import { beatAt, clamp, mod } from '@/shared/music';
 import { AUDIO } from '@/shared/tuning';
-import type { AudioPart, Grid, StemName } from '@/shared/types';
+import type { AudioPart, DrumName, Grid, StemName } from '@/shared/types';
 import { STEMS } from '@/shared/types';
+import { DrumSplit } from './drum-split';
 import type { Stretcher } from './stretch';
 
 export type DeckMode = 'normal' | 'scratch' | 'spin' | 'brake';
 
 /** Positions are in samples of the track. `at` is an exact audio time in seconds. */
 export type DeckAction =
-  | { type: 'load'; parts: AudioPart[]; length: number }
+  | { type: 'load'; parts: AudioPart[]; length: number; owned?: boolean }
+  /** The same song in other parts, usually its finished stems. It plays on. */
+  | { type: 'swap'; parts: AudioPart[]; length: number; owned?: boolean }
   | { type: 'unload' }
   | { type: 'play'; position?: number }
   | { type: 'pause'; position?: number }
@@ -24,6 +27,7 @@ export type DeckAction =
   | { type: 'spin'; seconds: number }
   | { type: 'brake' }
   | { type: 'stem'; stem: StemName; gain: number }
+  | { type: 'drum'; drum: DrumName; gain: number }
   | { type: 'grid'; grid: Grid | null }
   | { type: 'gate'; on: boolean; amount: number; beats: number };
 
@@ -73,6 +77,12 @@ export class DeckCore {
   private channelMap: { samples: AudioPart['channels'][number]; scale: number; part: number; side: 0 | 1 | 2 }[] = [];
   private readonly stemTarget: Record<StemName, number> = { vocal: 1, drums: 1, bass: 1, melody: 1 };
   private stemGain: number[] = [];
+  private readonly drumTarget: Record<DrumName, number> = { kick: 1, hihat: 1 };
+  /** How much of the split is heard, then the kick and the hi-hat in it. */
+  private drumGain: [number, number, number] = [0, 1, 1];
+  private readonly drumSplit: DrumSplit;
+  private readonly drumRamps = [new Float32Array(CHUNK), new Float32Array(CHUNK), new Float32Array(CHUNK)] as const;
+  private readonly line = new Float32Array(CHUNK);
   private queue: DeckCommand[] = [];
 
   private grid: Grid | null = null;
@@ -95,6 +105,7 @@ export class DeckCore {
   constructor(private readonly sampleRate: number) {
     this.fadeOut = Math.round((AUDIO.fadeOutMs / 1000) * sampleRate);
     this.fadeIn = Math.round((AUDIO.fadeInMs / 1000) * sampleRate);
+    this.drumSplit = new DrumSplit(AUDIO.kickSplit, sampleRate);
     this.tail = [new Float32Array(this.fadeOut), new Float32Array(this.fadeOut)];
     this.scratchBuffer = [new Float32Array(CHUNK), new Float32Array(CHUNK)];
   }
@@ -179,13 +190,17 @@ export class DeckCore {
         this.slipPosition = null;
         this.bend = 0;
         for (const stem of STEMS) this.stemTarget[stem] = 1;
-        this.stemGain = command.parts.map(() => 1);
-        this.channelMap = command.parts.flatMap((part, p) => part.channels.map((samples, c) => ({
-          samples, part: p, scale: samples instanceof Int16Array ? 1 / 32767 : 1,
-          side: (part.channels.length === 1 ? 2 : c) as 0 | 1 | 2,
-        })));
-        if (this.channelMap.length > 0) this.stretcher?.configure(this.channelMap.length);
-        this.restartStretch();
+        this.drumTarget.kick = this.drumTarget.hihat = 1;
+        this.drumGain = [0, 1, 1];
+        this.mapChannels();
+        break;
+      case 'swap':
+        if (this.length === 0) { this.onDone?.(command.parts); break; }
+        this.cut();
+        this.giveBack();
+        this.parts = command.parts;
+        this.length = command.length;
+        this.mapChannels();
         break;
       case 'unload':
         this.cut();
@@ -266,9 +281,20 @@ export class DeckCore {
         this.loop = null;
         break;
       case 'stem': this.stemTarget[command.stem] = command.gain; break;
+      case 'drum': this.drumTarget[command.drum] = command.gain; break;
       case 'grid': this.grid = command.grid; break;
       case 'gate': this.gate = { on: command.on, amount: command.amount, beats: command.beats }; break;
     }
+  }
+
+  private mapChannels(): void {
+    this.stemGain = this.parts.map((part) => (part.stem === 'mix' ? 1 : this.stemTarget[part.stem]));
+    this.channelMap = this.parts.flatMap((part, p) => part.channels.map((samples, c) => ({
+      samples, part: p, scale: samples instanceof Int16Array ? 1 / 32767 : 1,
+      side: (part.channels.length === 1 ? 2 : c) as 0 | 1 | 2,
+    })));
+    if (this.channelMap.length > 0) this.stretcher?.configure(this.channelMap.length);
+    this.restartStretch();
   }
 
   private returnFromSlip(): void {
@@ -304,7 +330,9 @@ export class DeckCore {
     const moving = this.playing || this.mode === 'scratch';
     if (moving && this.channelMap.length > 0) {
       const level = 1 - this.fadeInLeft / this.fadeIn;
-      const saved = { position: this.position, velocity: this.velocity, gate: this.gateGain, gains: [...this.stemGain], mix: this.stretchMix, warm: this.warm };
+      const saved = { position: this.position, velocity: this.velocity, gate: this.gateGain, gains: [...this.stemGain], drums: this.drumGain, mix: this.stretchMix, warm: this.warm };
+      this.drumSplit.save();
+      this.drumGain = [...saved.drums];
       for (let done = 0; done < this.fadeOut; done += CHUNK) {
         const n = Math.min(CHUNK, this.fadeOut - done);
         this.fillPositions(n);
@@ -321,6 +349,8 @@ export class DeckCore {
       this.velocity = saved.velocity;
       this.gateGain = saved.gate;
       this.stemGain = saved.gains;
+      this.drumGain = saved.drums;
+      this.drumSplit.restore();
       this.stretchMix = saved.mix;
       this.warm = saved.warm;
     }
@@ -475,9 +505,11 @@ export class DeckCore {
     let ready = -1;
     for (let c = 0; c < this.channelMap.length; c++) {
       const { samples, scale, part, side } = this.channelMap[c]!;
+      const { stem } = this.parts[part]!;
+      const { line } = this;
       if (part !== ready) {
         ready = part;
-        const stem = this.parts[part]!.stem;
+        if (stem === 'drums') this.rampDrums(n, stemStep);
         const goal = stem === 'mix' ? 1 : this.stemTarget[stem];
         let gain = this.stemGain[part]!;
         for (let i = 0; i < n; i++) {
@@ -507,12 +539,28 @@ export class DeckCore {
           const m = mixAt(i);
           value = value * (1 - m) + stretched[i]! * m;
         }
-        value *= ramp[i]!;
+        line[i] = value;
+      }
+      if (stem === 'drums') this.drumSplit.process(line, n, side === 1 ? 1 : 0, ...this.drumRamps);
+      for (let i = 0; i < n; i++) {
+        const value = line[i]! * ramp[i]!;
         if (side !== 1) left[offset + i]! += value;
         if (side !== 0) right[offset + i]! += value;
       }
     }
     this.applyGate(left, right, offset, n);
+  }
+
+  /** The drums are left exactly as they are while both halves are on. */
+  private rampDrums(n: number, step: number): void {
+    const { kick, hihat } = this.drumTarget;
+    const goals = [kick === 1 && hihat === 1 ? 0 : 1, kick, hihat] as const;
+    for (const k of [0, 1, 2] as const) {
+      let gain = this.drumGain[k];
+      const ramp = this.drumRamps[k];
+      for (let i = 0; i < n; i++) { gain += (goals[k] - gain) * step; ramp[i] = gain; }
+      this.drumGain[k] = Math.abs(goals[k] - gain) < 1e-5 ? goals[k] : gain;
+    }
   }
 
   private readonly readWindow = (channel: number, start: number, target: Float32Array): void => {

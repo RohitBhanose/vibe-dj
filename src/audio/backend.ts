@@ -1,4 +1,4 @@
-import type { OutputMode } from '@/shared/types';
+import type { AudioPart, OutputMode } from '@/shared/types';
 import type { DeckAction, DeckReport } from './deck-core';
 
 /** Deck 2 is the hidden house deck that keeps the room playing in the sandbox. */
@@ -40,6 +40,8 @@ export interface Backend {
   readonly sampleRate: number;
   now(): number;
   send(player: Player, command: DeckAction & { at?: number; seq: number }): void;
+  /** Get the sound of a song ready, so that `load` and `swap` with `owned` can hand it over at once. */
+  ahead?(parts: AudioPart[]): Promise<AudioPart[]>;
   onReport(listener: (player: Player, report: DeckReport) => void): void;
   onMeter(listener: (reading: MeterReading) => void): void;
   strip(player: Player, settings: StripSettings): void;

@@ -1,7 +1,8 @@
 /** Every threshold in one place. A changed number is logged in DECISIONS.md. */
 
-/** Memory of songs that left the decks and wait for the next ones: two channels of four stems, and how much too large a piece may be. */
-export const SONG_MEMORY = { pieces: 8, waste: 2 } as const;
+/** Memory of songs that left the decks and wait for the next ones: two channels of four stems, how much too large a piece may be,
+ * and how many samples are copied before the desk gets a turn, about 2 ms of work. */
+export const SONG_MEMORY = { pieces: 8, waste: 2, step: 2_000_000 } as const;
 
 export const AUDIO = {
   sampleRate: 44100,
@@ -11,6 +12,8 @@ export const AUDIO = {
   fadeInMs: 2,
   scratchSmoothMs: 4,
   stemSmoothMs: 10,
+  /** Where the kick ends and the rest of the drums begins, in Hz. A snare starts at about 180. */
+  kickSplit: 150,
   /** A backspin lasts two beats, within these limits. */
   backspinSeconds: 1.1,
   backspinLongest: 1.5,
@@ -23,6 +26,11 @@ export const AUDIO = {
   nudgeBend: 0.03,
   minLoopBeats: 1 / 32,
   maxLoopBeats: 64,
+} as const;
+
+export const DESK = {
+  /** The desk may never stand still for longer than this, whatever is pressed. */
+  standstillMs: 250,
 } as const;
 
 export const JUDGE = {

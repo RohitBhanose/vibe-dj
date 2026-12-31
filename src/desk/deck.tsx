@@ -119,7 +119,7 @@ function Tempo({ deck }: { deck: DeckId }): ReactNode {
 function NoStems({ track }: { track: Track }): ReactNode {
   const stems = useStems();
   const job = stems.jobs.find((j) => j.id === track.id);
-  if (!stems.lacks(track.id)) return <p className="pad-note">The stems are ready. They join when this deck stops.</p>;
+  if (!stems.lacks(track.id)) return <p className="pad-note">The stems are ready and join in a moment.</p>;
   if (job && job.state !== 'failed') return <p className="pad-note">{job.state === 'working' ? `Taking this song apart, ${Math.round(job.progress * 100)}%.` : 'This song waits to be taken apart.'}</p>;
   return <p className="pad-note">{job ? job.note : 'This song has no stems yet.'} <button type="button" className="plain" onClick={() => stems.add([track.id])}>Make stems</button></p>;
 }
@@ -154,7 +154,7 @@ function Pads({ deck }: { deck: DeckId }): ReactNode {
         {views.map((v, i) => (
           <button
             key={i} type="button" data-control={`${n}.pad${i + 1}`} disabled={needsStems}
-            className={`pad ${v.filled ? 'filled' : ''} ${v.lit ? 'lit' : ''}`} aria-label={`Pad ${i + 1}: ${v.label} ${v.detail}`} title={v.script || 'Write a command for this pad'}
+            className={`pad ${v.filled ? 'filled' : ''} ${v.lit ? 'lit' : ''} ${v.out ? 'out' : ''}`} aria-label={`Pad ${i + 1}: ${v.label} ${v.detail}`} title={v.script || 'Write a command for this pad'}
             onPointerDown={(e) => { if (e.button !== 0) return; if (e.shiftKey) { desk.padClear(deck, i); return; } e.currentTarget.setPointerCapture(e.pointerId); desk.padDown(deck, i); }}
             onPointerUp={() => desk.padUp(deck, i)} onPointerCancel={() => desk.padUp(deck, i)}
             onContextMenu={(e) => { e.preventDefault(); desk.padClear(deck, i); }}
@@ -180,6 +180,20 @@ function Loops({ deck }: { deck: DeckId }): ReactNode {
       <Press id={`${n}.loopdouble`} className="small">×2</Press>
       <Press id={`${n}.loopin`}>In</Press>
       <Press id={`${n}.loopout`}>Out</Press>
+    </div>
+  );
+}
+
+/** The singer alone, or the band alone, whatever the pads show. */
+function Parts({ deck }: { deck: DeckId }): ReactNode {
+  const desk = useDesk();
+  const n = deck + 1;
+  if (!desk.can('stems')) return null;
+  return (
+    <div className="row parts">
+      <span className="row-name">Stems</span>
+      <Press id={`${n}.acapella`}>Acapella</Press>
+      <Press id={`${n}.instrumental`}>Instrumental</Press>
     </div>
   );
 }
@@ -240,7 +254,7 @@ export function DeckPanel({ deck }: { deck: DeckId }): ReactNode {
             </div>
           )}
         </div>
-        {middle && <div className="perform"><Loops deck={deck} /><Effects deck={deck} /><Pads deck={deck} /></div>}
+        {middle && <div className="perform"><Loops deck={deck} /><Parts deck={deck} /><Effects deck={deck} /><Pads deck={deck} /></div>}
       </div>
     </section>
   );

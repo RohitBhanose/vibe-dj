@@ -4,6 +4,10 @@ export const other = (deck: DeckId): DeckId => (deck === 0 ? 1 : 0);
 
 export type StemName = 'vocal' | 'drums' | 'bass' | 'melody';
 export const STEMS: readonly StemName[] = ['vocal', 'drums', 'bass', 'melody'];
+/** The drums come apart once more: the kick, and everything above it. */
+export type DrumName = 'kick' | 'hihat';
+export const DRUMS: readonly DrumName[] = ['kick', 'hihat'];
+export type PartName = StemName | DrumName;
 
 export type BeatsPerBar = 3 | 4 | 6 | 7;
 

@@ -115,7 +115,7 @@ function Songs({ note }: { note: string | undefined }): ReactNode {
   const line = failed ? `${brief(failed.title)}: ${failed.note}` : refused ?? unsplit ?? note;
   return (<>
     {problem ? <p className="quiet">{refused}</p> : needs.length > 0 && busy ? <p className="quiet" role="status">{`${busy.progress === 0 ? `Getting ready to take ${brief(busy.title)} apart.` : `Taking ${brief(busy.title)} apart, ${Math.round(busy.progress * 100)}%.`}${jobs.length > 1 ? ` ${jobs.length - 1} more to go.` : ''}${note ? ' You can start with practice songs meanwhile.' : ' You can start already.'}`}</p>
-      : line && <p className="quiet">{line}{split.length > 0 && <>{' '}<button type="button" className="plain" data-control="card-stems" title="Take a few of your songs apart into voice, drums, bass and melody, so that this drill can play them." onClick={() => app.stems.add(split)}>Make stems</button></>}</p>}
+      : line && <p className="quiet">{line}{split.length > 0 && <>{' '}<button type="button" className="plain" data-control="card-stems" title="Take a few of your songs apart into voice, drums, bass and instruments, so that this drill can play them." onClick={() => app.stems.add(split)}>Make stems</button></>}</p>}
     <div className="songs-row">
       {own.length === 0 && (!note || split.length > 0) && <span className="quiet">{note ? 'Load the songs you want taken apart, or just press Start.' : 'Load the songs you want on the decks, or just press Start.'}</span>}
       {own.map(({ deck, track }) => <span key={deck} className={`pick deck-${deck + 1}`}><b>{deck + 1}</b><span>{track.title}</span><button type="button" aria-label={`Take ${track.title} off deck ${deck + 1}`} onClick={() => app.lessons.choose(deck, null)}>×</button></span>)}

@@ -117,14 +117,13 @@ export function* mashup(h: Hands, beats = 20): Script {
   const from = h.s.room, to = other(from);
   yield* closeSide(h, from);
   yield* syncOn(h, to);
-  yield* padPage(h, to, 'stems');
-  yield* h.press(at(to, 'pad5'));
+  yield* h.press(at(to, 'acapella'));
   yield* h.startOn(to, 32, 3);
   yield* padPage(h, from, 'stems');
   yield* h.press(at(from, 'pad1'));
   yield* h.move('crossfader', 0.5, 1);
   yield* h.beats(from, beats);
-  yield* h.press(at(to, 'pad8'));
+  yield* h.press(at(to, 'acapella'));
   yield* h.move('crossfader', h.side(to), 1);
   yield* h.wait_(0.8);
 }
