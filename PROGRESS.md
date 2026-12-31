@@ -63,6 +63,7 @@
 10. Texts that left the player guessing: "to it" in 1.3, no "press" in 2.3, "Saved after 1 seconds", "Pick a song below" while one was loading.
 
 ## Known bugs
+- 31 December: the 15-minute endurance run stopped after 5.7 minutes with one gap of 351 ms in the sound. Cause not found yet, so E6 is still open
 - Very rarely a gap of about 10 to 20 ms in the sound while a new song is loaded (once in 5 to 15 minutes in the endurance run). The cause is not found yet. Next to try: a sound buffer of 20 ms instead of 10 (`latencyHint` in `src/ui/app.ts`)
 
 ## Notes
